@@ -3889,6 +3889,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "roxmltree"
+version = "0.19.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3cd14fd5e3b777a7422cca79358c57a8f6e3a703d9ac187448d0daf220c2407f"
+
+[[package]]
 name = "rust-argon2"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4443,8 +4449,14 @@ dependencies = [
 name = "src-wasm"
 version = "0.1.0"
 dependencies = [
+ "base64 0.21.7",
  "console_error_panic_hook",
+ "flate2",
  "js-sys",
+ "roxmltree",
+ "serde",
+ "serde_json",
+ "tar",
  "wasm-bindgen",
  "wasm-bindgen-test",
 ]

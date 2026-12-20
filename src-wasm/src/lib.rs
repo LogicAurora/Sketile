@@ -5,6 +5,285 @@ use std::collections::HashSet;
 use js_sys::{Float64Array, Uint32Array};
 use wasm_bindgen::prelude::*;
 
+use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
+use flate2::read::GzDecoder;
+use flate2::write::GzEncoder;
+use flate2::Compression;
+use roxmltree::Document;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::io::{Read, Write};
+
+const GZIP_MAGIC: [u8; 2] = [0x1f, 0x8b];
+const META_ENTRY: &str = "meta.json";
+const BODY_ENTRY: &str = "body.json";
+const COMPONENT_DIR: &str = "ComponentsData";
+
+#[derive(Serialize, Deserialize)]
+pub struct MdrfMeta {
+    pub title: String,
+    pub description: String,
+    pub tag: Vec<String>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct ParsedArchive {
+    meta: MdrfMeta,
+    content: String,
+    #[serde(rename = "componentData")]
+    component_data: HashMap<String, HashMap<String, String>>,
+}
+
+fn escape_xml(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for ch in value.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+fn serialize_meta_xml(meta: &MdrfMeta) -> String {
+    let tags: String = meta
+        .tag
+        .iter()
+        .map(|tag| format!("<tag>{}</tag>", escape_xml(tag)))
+        .collect();
+    format!(
+        "<meta><title>{}</title><description>{}</description>{}</meta>",
+        escape_xml(&meta.title),
+        escape_xml(&meta.description),
+        tags
+    )
+}
+
+fn serialize_body_xml(content: &str) -> String {
+    format!("<body><content>{}</content></body>", escape_xml(content))
+}
+
+fn collect_text(node: roxmltree::Node) -> String {
+    let mut out = String::new();
+    for child in node.children() {
+        if child.is_text() {
+            if let Some(text) = child.text() {
+                out.push_str(text);
+            }
+        }
+    }
+    out
+}
+
+fn parse_meta_xml(xml: &str) -> Result<MdrfMeta, String> {
+    let doc = Document::parse(xml).map_err(|e| format!("笔记内容不是合法 XML: {}", e))?;
+    let root = doc.root_element();
+    if root.tag_name().name() != "meta" {
+        return Err("meta 根节点名不符".into());
+    }
+    let mut title = String::new();
+    let mut description = String::new();
+    let mut tags = Vec::new();
+    for child in root.children() {
+        if !child.is_element() {
+            continue;
+        }
+        match child.tag_name().name() {
+            "title" => title = collect_text(child),
+            "description" => description = collect_text(child),
+            "tag" => tags.push(collect_text(child)),
+            _ => {}
+        }
+    }
+    Ok(MdrfMeta { title, description, tag: tags })
+}
+
+fn parse_body_xml(xml: &str) -> Result<String, String> {
+    let doc = Document::parse(xml).map_err(|e| format!("笔记内容不是合法 XML: {}", e))?;
+    let root = doc.root_element();
+    if root.tag_name().name() != "body" {
+        return Err("body 根节点名不符".into());
+    }
+    for child in root.children() {
+        if child.is_element() && child.tag_name().name() == "content" {
+            return Ok(collect_text(child));
+        }
+    }
+    Ok(String::new())
+}
+
+fn compress(data: &[u8]) -> Result<Vec<u8>, String> {
+    let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
+    encoder.write_all(data).map_err(|e| e.to_string())?;
+    encoder.finish().map_err(|e| e.to_string())
+}
+
+fn decompress(data: &[u8]) -> Result<Vec<u8>, String> {
+    // 按 gzip 魔数判断；未压缩的旧归档直接透传
+    if data.len() < 2 || data[0] != GZIP_MAGIC[0] || data[1] != GZIP_MAGIC[1] {
+        return Ok(data.to_vec());
+    }
+    let mut decoder = GzDecoder::new(data);
+    let mut out = Vec::new();
+    decoder.read_to_end(&mut out).map_err(|e| e.to_string())?;
+    Ok(out)
+}
+
+fn build_tar(files: &[(String, Vec<u8>)], mtime: u64) -> Result<Vec<u8>, String> {
+    let mut builder = tar::Builder::new(Vec::new());
+    for (name, data) in files {
+        let mut header = tar::Header::new_ustar();
+        header.set_size(data.len() as u64);
+        header.set_mode(0o644);
+        header.set_mtime(mtime);
+        header.set_uid(0);
+        header.set_gid(0);
+        header.set_entry_type(tar::EntryType::Regular);
+        // set_path 内部会自动做 USTAR prefix/name 拆分；超长会返回错误
+        header
+            .set_path(name)
+            .map_err(|e| format!("组件数据路径过长，无法写入归档: {}", e))?;
+        header.set_cksum();
+        builder
+            .append(&header, data.as_slice())
+            .map_err(|e| e.to_string())?;
+    }
+    // into_inner 会补齐结束用的两个 512 字节全零块
+    builder.into_inner().map_err(|e| e.to_string())
+}
+
+fn parse_tar(data: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
+    let mut archive = tar::Archive::new(data);
+    let mut entries = Vec::new();
+    for entry in archive.entries().map_err(|e| e.to_string())? {
+        let mut entry = entry.map_err(|e| e.to_string())?;
+        let path = entry
+            .path()
+            .map_err(|e| e.to_string())?
+            .to_string_lossy()
+            .into_owned();
+        let mut content = Vec::new();
+        entry.read_to_end(&mut content).map_err(|e| e.to_string())?;
+        entries.push((path, content));
+    }
+    Ok(entries)
+}
+
+fn is_safe_path(name: &str) -> bool {
+    if name.starts_with('/') || name.starts_with('\\') {
+        return false;
+    }
+    name.split('/')
+        .all(|seg| !seg.is_empty() && seg != "." && seg != "..")
+}
+
+#[cfg(target_arch = "wasm32")]
+fn current_mtime() -> u64 {
+    (js_sys::Date::now() / 1000.0) as u64
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn current_mtime() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+#[wasm_bindgen(js_name = buildMdrf)]
+pub fn build_mdrf(
+    meta_json: &str,
+    content: &str,
+    components_json: &str,
+) -> Result<Vec<u8>, JsError> {
+    let meta: MdrfMeta =
+        serde_json::from_str(meta_json).map_err(|e| JsError::new(&e.to_string()))?;
+    let components: HashMap<String, HashMap<String, String>> =
+        serde_json::from_str(components_json).map_err(|e| JsError::new(&e.to_string()))?;
+
+    let mut files: Vec<(String, Vec<u8>)> = vec![
+        (
+            META_ENTRY.to_string(),
+            serialize_meta_xml(&meta).into_bytes(),
+        ),
+        (
+            BODY_ENTRY.to_string(),
+            serialize_body_xml(content).into_bytes(),
+        ),
+    ];
+
+    // 排序只为输出确定性；tar 内顺序对解包无影响
+    let mut uuids: Vec<_> = components.keys().collect();
+    uuids.sort();
+    for uuid in uuids {
+        let entries = &components[uuid];
+        let mut paths: Vec<_> = entries.keys().collect();
+        paths.sort();
+        for path in paths {
+            let data = BASE64
+                .decode(&entries[path])
+                .map_err(|e| JsError::new(&e.to_string()))?;
+            files.push((format!("{}/{}/{}", COMPONENT_DIR, uuid, path), data));
+        }
+    }
+
+    let tar = build_tar(&files, current_mtime()).map_err(|e| JsError::new(&e))?;
+    let gz = compress(&tar).map_err(|e| JsError::new(&e))?;
+    Ok(gz)
+}
+
+#[wasm_bindgen(js_name = parseMdrf)]
+pub fn parse_mdrf(data: &[u8]) -> Result<String, JsError> {
+    let tar_bytes = decompress(data).map_err(|e| JsError::new(&e))?;
+    let entries = parse_tar(&tar_bytes).map_err(|e| JsError::new(&e))?;
+
+    let mut meta_bytes: Option<Vec<u8>> = None;
+    let mut body_bytes: Option<Vec<u8>> = None;
+    let mut component_data: HashMap<String, HashMap<String, String>> = HashMap::new();
+
+    for (name, content) in entries {
+        if !is_safe_path(&name) {
+            continue;
+        }
+        if name == META_ENTRY && meta_bytes.is_none() {
+            meta_bytes = Some(content);
+        } else if name == BODY_ENTRY && body_bytes.is_none() {
+            body_bytes = Some(content);
+        } else if let Some(rest) = name
+            .strip_prefix(COMPONENT_DIR)
+            .and_then(|r| r.strip_prefix('/'))
+        {
+            let mut parts = rest.splitn(2, '/');
+            if let (Some(uuid), Some(path)) = (parts.next(), parts.next()) {
+                component_data
+                    .entry(uuid.to_string())
+                    .or_default()
+                    .insert(path.to_string(), BASE64.encode(&content));
+            }
+        }
+    }
+
+    let meta_bytes = meta_bytes.ok_or_else(|| JsError::new("归档缺少 meta.json 或 body.json"))?;
+    let body_bytes = body_bytes.ok_or_else(|| JsError::new("归档缺少 meta.json 或 body.json"))?;
+
+    let meta_xml = std::str::from_utf8(&meta_bytes).map_err(|e| JsError::new(&e.to_string()))?;
+    let body_xml = std::str::from_utf8(&body_bytes).map_err(|e| JsError::new(&e.to_string()))?;
+
+    let meta = parse_meta_xml(meta_xml).map_err(|e| JsError::new(&e))?;
+    let content = parse_body_xml(body_xml).map_err(|e| JsError::new(&e))?;
+
+    let archive = ParsedArchive {
+        meta,
+        content,
+        component_data,
+    };
+    serde_json::to_string(&archive).map_err(|e| JsError::new(&e.to_string()))
+}
+
 #[derive(Clone, Copy)]
 struct Edge {
     coordinate: f64,
