@@ -56,7 +56,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  A["urlOf(uuid, path)"] --> U["mdrfcd://笔记名/uuid/path"]
+  A["urlOf(uuid, path)"] --> U["skncd://笔记名/uuid/path"]
   U --> B["writeFile / readFile / readText"]
   U --> C["deleteFile / hasFile"]
   D["listFiles(uuid 或根 URL)"] --> E["归档 ComponentsData/uuid/"]

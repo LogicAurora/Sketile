@@ -2,7 +2,7 @@
 
 # 06 私有文件
 
-附件、图片、大文本放 `ctx.files`，文件落在当前 `.mdrf` 的 `ComponentsData/<uuid>/`，随笔记一起走。
+附件、图片、大文本放 `ctx.files`，文件落在当前 `.skn` 的 `ComponentsData/<uuid>/`，随笔记一起走。
 
 ```ts
 const files = ctx.files;
@@ -14,7 +14,7 @@ const imageUrl = files.url('assets/cover.png'); // 直接给 <img :src>
 
 | 方法                                | 说明                                             |
 | ----------------------------------- | ------------------------------------------------ |
-| `url(path)`                         | 生成 `mdrfcd://<笔记名>/<uuid>/<path>`           |
+| `url(path)`                         | 生成 `skncd://<笔记名>/<uuid>/<path>`            |
 | `write(path, string \| Uint8Array)` | 写入文本或二进制，单文件上限 64 MiB              |
 | `readText(path)`                    | 读 UTF-8 文本                                    |
 | `readBinary(path)`                  | 读二进制                                         |
@@ -46,7 +46,7 @@ await ctx.files.write(`images/${Date.now()}.png`, buffer);
 ctx.setConfig({ path: `images/${Date.now()}.png` });
 ```
 
-`config` 里只存相对路径，渲染时 `ctx.files.url(path)` 现拼 URL。不要手写 `mdrfcd://` 字符串。
+`config` 里只存相对路径，渲染时 `ctx.files.url(path)` 现拼 URL。不要手写 `skncd://` 字符串。
 
 ## 注意
 

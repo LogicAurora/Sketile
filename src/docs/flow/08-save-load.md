@@ -38,7 +38,7 @@ flowchart TD
 ```
 
 - `documentEpoch` 参与块 key：复制出的笔记与原笔记 uuid 可能相同，切文档时仍能强制卸载重建块实例。
-- 标签切换在同一 `Editor` / `MdrCanvas` 实例内完成：旧标签用 `MdrCanvas.save()` 写入内存快照（含未保存改动），目标标签优先用快照经 `MdrCanvas.load()` 恢复；不触发路由过渡、不弹保存确认，也不强制落盘。
+- 标签切换在同一 `Editor` / `SkCanvas` 实例内完成：旧标签用 `SkCanvas.save()` 写入内存快照（含未保存改动），目标标签优先用快照经 `SkCanvas.load()` 恢复；不触发路由过渡、不弹保存确认，也不强制落盘。
 
 ## 图 8.8 打开前的块预加载
 
@@ -51,7 +51,7 @@ flowchart TD
   E --> F["blockDefinitionOf 校验已知块"]
   F --> G["preloadBlockComponent 触发记忆化异步 loader"]
   G --> H["块组件 chunk 与 richTextExtension 在过渡帘内就绪"]
-  H --> I["MdrCanvas.load 挂载时直接命中已解析组件"]
+  H --> I["SkCanvas.load 挂载时直接命中已解析组件"]
 ```
 
 - 非 raw 块在 `canvasComponents.ts` 注册时用记忆化 loader（同一 loading Promise 共享预加载与 `defineAsyncComponent`），避免挂载时二次 import。
@@ -61,7 +61,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  A["load 完成"] --> B["MdrCanvas.save 建立已保存快照，isLoaded = true"]
+  A["load 完成"] --> B["SkCanvas.save 建立已保存快照，isLoaded = true"]
   C["输入 / 指针 / 组合输入事件"] --> D["1.2s 防抖触发"]
   D --> E{"序列化内容与快照不同？"}
   E -->|否| F["保持已保存"]
@@ -79,13 +79,13 @@ flowchart TD
 - 标签切换改为在同一编辑器实例内保存/加载内存快照，未保存改动随标签保留，不经过离开守卫；关闭任意未保存标签页、离开编辑页或退出应用才触发保存确认。选择「不保存」离开时会把该标签快照退回上次落盘内容，避免再次打开时复原已放弃的改动。
 - 标签页控件通过 `unsavedTabKeys` 展示未保存圆点：当前标签在编辑事件、失焦、自动保存比对后同步，非当前标签由切走时快照的 `body !== savedBody` 决定；关闭非当前未保存标签会直接保存其快照正文，无需切回该标签。
 
-- 自动保存只比对 `MdrCanvas.save()` 的序列化结果，纯浏览、平移不会写盘；1.2s 防抖仅在交互事件后触发一次比对。
+- 自动保存只比对 `SkCanvas.save()` 的序列化结果，纯浏览、平移不会写盘；1.2s 防抖仅在交互事件后触发一次比对。
 - 默认画布始终自动保存；工作区/外部文件默认关闭自动保存，需在设置「界面 → 笔记自动保存」开启（设置键 `editor:auto-save`，默认关）。关闭时工具栏显示「未保存」，离开编辑页会弹「保存并离开 / 不保存 / 继续编辑」确认框。
 - 自动保存传 `recordActivity: false`，避免每次防抖写盘污染热力图与连续创作统计；手动保存仍记录活动。
 - 离开编辑页路由守卫与关闭当前标签在自动保存开启时先尝试立即刷盘，失败才弹确认框；窗口 blur、`visibilitychange=hidden` 仅在允许自动保存时写盘。`editorFlush.ts` 把当前编辑器刷盘句柄暴露给 `App.vue`：退出应用时自动保存开启则静默刷盘，关闭时若未保存则弹「保存并离开 / 不保存 / 继续编辑」，取消会中止退出；浏览器 `beforeunload` 对关闭自动保存的未保存改动触发原生确认。
-- 新建空白笔记在 `blankNote.ts` 记入待定集合；首次成功写盘（正文、元信息、另存为或手动保存）即清除标记。离开编辑页、关闭标签或退出应用时若标记仍在，说明文件从未写入内容，直接删除该 `.mdrf` 并清掉最近打开记录。
+- 新建空白笔记在 `blankNote.ts` 记入待定集合；首次成功写盘（正文、元信息、另存为或手动保存）即清除标记。离开编辑页、关闭标签或退出应用时若标记仍在，说明文件从未写入内容，直接删除该 `.skn` 并清掉最近打开记录。
 - 路由守卫取消导航时，编辑器过渡流程必须识别 `router.push` 返回的导航失败并结束，不能继续等待新编辑页的加载完成信号。
-- 多标签页由 `editorTabs.ts` 维护同会话打开列表与正文快照（`body` 当前内存内容 + `savedBody` 最近落盘内容）；标签切换在同一 `Editor` 实例内串行执行：取消自动保存 → 等 `saveChain` → 保存当前 `MdrCanvas.save()` 快照 → 更新笔记上下文 → `MdrCanvas.load()` 目标快照或磁盘正文，随后 `router.replace` 同步当前路由。路由监听负责处理外部 `useOpenNote` 的编辑页内打开，并在切换完成后结束过渡帘；`App.vue` 的编辑页 key 固定为 `editor`，路由变更不再重建编辑页。
+- 多标签页由 `editorTabs.ts` 维护同会话打开列表与正文快照（`body` 当前内存内容 + `savedBody` 最近落盘内容）；标签切换在同一 `Editor` 实例内串行执行：取消自动保存 → 等 `saveChain` → 保存当前 `SkCanvas.save()` 快照 → 更新笔记上下文 → `SkCanvas.load()` 目标快照或磁盘正文，随后 `router.replace` 同步当前路由。路由监听负责处理外部 `useOpenNote` 的编辑页内打开，并在切换完成后结束过渡帘；`App.vue` 的编辑页 key 固定为 `editor`，路由变更不再重建编辑页。
 - 关闭任意未保存标签都会弹「继续编辑 / 不保存 / 保存并关闭」确认；关闭当前标签切到相邻标签或 `/home`，关闭最后一个标签时跳过路由离开守卫避免重复确认；关闭非当前标签在未保存时保存其快照正文后移除。进入/离开编辑页仍由 `App.vue` 的 `<Transition mode="out-in">` 处理，避免 `.canvas-container` 内 Teleport 浮层挂到旧容器后在卸载时消失。
 
 ## 图 8.3 normalizeLoadedItem 数据分支
@@ -101,8 +101,8 @@ flowchart TD
 
 ## 组件私有文件（ComponentsData）
 
-- 归档内固定结构：`meta.json`、`body.json`、`ComponentsData/<组件 UUID>/<相对路径>`，随 `.mdrf` 一起打包。
-- 前端唯一入口 `src/utils/componentDataStore.ts`，URL 形如 `mdrfcd://<笔记名>/<组件 UUID>/<相对路径>`。
+- 归档内固定结构：`meta.json`、`body.json`、`ComponentsData/<组件 UUID>/<相对路径>`，随 `.skn` 一起打包。
+- 前端唯一入口 `src/utils/componentDataStore.ts`，URL 形如 `skncd://<笔记名>/<组件 UUID>/<相对路径>`。
 - 写入/删除：与正文共用同一份命名缓存（命中则不解包）→ 改文件 → 原子重打包，不再额外失效暂存区。
 - 读取/list/exists 直接从归档流里找条目，不落盘。
 
@@ -111,16 +111,16 @@ flowchart TD
 ```mermaid
 flowchart TD
   subgraph 读路径
-    L["fetch_file_list（目录扫描）"] --> M["get_mdr_file_meta"]
+    L["fetch_file_list（目录扫描）"] --> M["get_skn_meta"]
     M --> M1{"缓存签名匹配？"}
     M1 -->|是| M2["直读缓存 meta.json"]
     M1 -->|否| M3["extract_meta 流式扫描到 meta.json"]
-    D["get_mdr_file_body"] --> D1{"缓存签名匹配？"}
+    D["get_skn_body"] --> D1{"缓存签名匹配？"}
     D1 -->|是| D2["直读缓存 body.json"]
     D1 -->|否| D3["整包解包到命名缓存 + 写签名"]
   end
   subgraph 写路径
-    W["set_mdr_file_body / set_mdr_file_meta / 组件数据写删"] --> W1["open_note_cache"]
+    W["set_skn_body / set_skn_meta / 组件数据写删"] --> W1["open_note_cache"]
     W1 --> W2["改缓存内文件"]
     W2 --> W3["pack_cache_atomic 整包重写"]
     W3 --> W4["刷新缓存签名"]
@@ -128,37 +128,37 @@ flowchart TD
 ```
 
 - 缓存目录 `Sketile_<pid>_<归档路径>` 跨调用存活；签名文件 `<目录>.synced` 记录归档大小与 mtime，
-  放在目录外避免被 `pack_cache` 打进 `.mdrf`。归档被外部改写时签名不匹配，自动整包重解。
-- **打包不可省**：`.mdrf` 是整包 tar(+gzip)，任何写入都要全量重写；优化点只在「不重复解包」——
+  放在目录外避免被 `pack_cache` 打进 `.skn`。归档被外部改写时签名不匹配，自动整包重解。
+- **打包不可省**：`.skn` 是整包 tar(+gzip)，任何写入都要全量重写；优化点只在「不重复解包」——
   打开→保存→关闭→再打开只需一次解包。
-- 失效点：`move_*` / `delete_mdrf_file` 调 `invalidate_named`；`rename_mdrf_file` 把缓存目录一起改名（签名不变，继续可用），
+- 失效点：`move_*` / `delete_skn_file` 调 `invalidate_named`；`rename_skn_file` 把缓存目录一起改名（签名不变，继续可用），
   需要同时改标题时在改名前后的同一份缓存上再打包一次。
-- 重命名只在「标题 == 旧文件名」时才传 `mdrFileInfo`，用户自定义过标题的笔记纯改名不会整包重写。
+- 重命名只在「标题 == 旧文件名」时才传 `sknFileInfo`，用户自定义过标题的笔记纯改名不会整包重写。
 
 ## 笔记定位（工作区 / 外部文件）
 
 - 前端文件接口集中在 `src/fileOperations/`：`types.ts` 定义请求类型，`index.ts` 路由到 Tauri IPC 或浏览器端 `browserStore.ts`；界面层使用命名方法，不直接传命令名和参数对象。
 - 默认工作区：只传 `fileName`，后端拼到用户文档目录 `Sketile/`。
-- 自定义工作区：额外传 `dir`（绝对目录），归档为 `dir/<fileName>.mdrf`。
+- 自定义工作区：额外传 `dir`（绝对目录），归档为 `dir/<fileName>.skn`。
 - 外部文件：传 `filePath`（绝对路径），后端直接读写该归档，保存写回原文件。
-- 默认草稿：`NoteFileLocation` 新增 `draft`，后端固定指向应用配置目录的 `default.mdrf`（与 `settings.json` 同目录），不在任何工作区列表中；首次读取或写入时自动初始化空归档，不进入工作区文件扫描。
+- 默认草稿：`NoteFileLocation` 新增 `draft`，后端固定指向应用配置目录的 `default.skn`（与 `settings.json` 同目录），不在任何工作区列表中；首次读取或写入时自动初始化空归档，不进入工作区文件扫描。
 - 启动路由 `/` 由 `Startup.vue` 占据：先消费系统关联文件待处理请求，没有再按「设置 → 界面 → 启动页面」打开首页（`/home`，默认）、默认画布（`useOpenNote({ kind: 'draft' })`）或便签集（`/set`）；首页同时作为导航与异常回退页。
-- 另存为通过 `save_mdr_file_as` 把当前归档复制到目标工作区并重写元信息，默认草稿保留；成功后路由替换到新文件并重命名当前标签。
+- 另存为通过 `save_skn_as` 把当前归档复制到目标工作区并重写元信息，默认草稿保留；成功后路由替换到新文件并重命名当前标签。
 - 概览、最近打开、统计与工作区分别由 `/home`、`/set?workspace=recent`、`/stats`、`/workspaces` 承担；`fetch_file_list` 逻辑不变。
 - 文件 IPC 统一收 `request` 结构体；`WorkspaceLocation` 用 `default` / `custom { dir }` 区分工作区，`NoteFileLocation` 用 `workspace { fileName, workspace }` / `externalFile { fileName, filePath }` 区分归档来源，互斥位置不再由多个可空字段表达。缓存键改用归档绝对路径，避免不同工作区同名笔记互相覆盖。
-- 网页端上传的 `.mdrf` 解包后只作为**外部文件副本**存进 IndexedDB（不写文件索引），打开与保存都按副本名读写。
-- 「移动到工作区」入口在便签卡片的更多操作菜单：工作区内的笔记与外部文件共用 `move_mdr_file`，由 `NoteFileLocation` 区分来源；网页端副本由 `moveLocalNoteToWorkspace` 把副本名补进文件索引。
+- 网页端上传的 `.skn` 解包后只作为**外部文件副本**存进 IndexedDB（不写文件索引），打开与保存都按副本名读写。
+- 「移动到工作区」入口在便签卡片的更多操作菜单：工作区内的笔记与外部文件共用 `move_skn`，由 `NoteFileLocation` 区分来源；网页端副本由 `moveLocalNoteToWorkspace` 把副本名补进文件索引。
 
 ## 图 8.7 操作系统关联打开
 
 ```mermaid
 flowchart TD
-  A["双击 .mdrf / 命令行参数"] --> B["Rust mdrf_open 解析路径"]
+  A["双击 .skn / 命令行参数"] --> B["Rust skn_open 解析路径"]
   B --> C{"应用已运行？"}
   C -->|否| D["setup 读取启动参数"]
   C -->|是| E["single-instance 回调收到 argv"]
   F["macOS RunEvent::Opened"] --> B
-  D --> G["登记待取请求 + 发送 mdrf-open-file"]
+  D --> G["登记待取请求 + 发送 skn-open-file"]
   E --> G
   G --> H["App.vue watchOsOpenFile（按 id 去重）"]
   H --> I{"事件未被接收？"}
@@ -166,12 +166,12 @@ flowchart TD
   I -->|否| K["useOpenNote(externalFile)"]
   J --> K
   K --> L["编辑器路由 ?path=<绝对路径>"]
-  L --> M["保存写回原 .mdrf"]
+  L --> M["保存写回原 .skn"]
 ```
 
-- 关联声明在 `src-tauri/tauri.conf.json` 的 `bundle.fileAssociations`，扩展名 `mdrf`，MIME `application/x-sketile-mdrf`。
-- Linux 打包额外安装 shared-mime-info 定义与 `application-x-sketile-mdrf` 图标（源自 `file-icon.svg`），deb/rpm 的 postinst/postrm 刷新 MIME、图标与 desktop 数据库。
-- Windows 由 NSIS 钩子把 `.mdrf` 的 `DefaultIcon` 指向随包分发的 `mdrf.ico`；macOS 用 `macos-info.plist` 覆写文档类型并指定 `CFBundleTypeIconFile=mdrf.icns`。
+- 关联声明在 `src-tauri/tauri.conf.json` 的 `bundle.fileAssociations`，扩展名 `skn`，MIME `application/x-sketile-skn`。
+- Linux 打包额外安装 shared-mime-info 定义与 `application-x-sketile-skn` 图标（源自 `file-icon.svg`），deb/rpm 的 postinst/postrm 刷新 MIME、图标与 desktop 数据库。
+- Windows 由 NSIS 钩子把 `.skn` 的 `DefaultIcon` 指向随包分发的 `skn.ico`；macOS 用 `macos-info.plist` 覆写文档类型并指定 `CFBundleTypeIconFile=skn.icns`。
 - 启动早期前端监听尚未挂载，因此请求同时留在 `PENDING_OPEN_FILE`，由 `take_pending_open_file` 兜底；事件与兜底拉取共用请求 id，避免同一次打开执行两遍。
 
 ## 图 8.4 跨画布剪贴板

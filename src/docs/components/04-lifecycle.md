@@ -6,9 +6,9 @@
 
 ```mermaid
 sequenceDiagram
-  participant MC as MdrCanvas
+  participant MC as SkCanvas
   participant H as PluginBlockHost
-  participant B as BlockShell（= MdrCanvasComponentBase）
+  participant B as BlockShell（= SkCanvasComponentBase）
   participant C as 你的组件
   MC->>H: config、base、virtualized、snapshot
   H->>H: provide ctx + 壳层描述

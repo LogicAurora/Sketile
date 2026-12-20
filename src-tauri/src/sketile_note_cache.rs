@@ -3,12 +3,12 @@
 //!
 //! ```no_run
 //! use std::fs::File;
-//! use sketile_lib::sketile_file_cache::SketileFileCache;
-//! use sketile_lib::sketile_file_tar::pack_cache;
+//! use sketile_lib::sketile_note_cache::SketileFileCache;
+//! use sketile_lib::sketile_note_tar::pack_cache;
 //!
 //! let cache = SketileFileCache::new()?;
 //! cache.write_file("meta.json", b"<meta/>")?;
-//! pack_cache(cache.path(), File::create("out.mdrf")?, true)?;
+//! pack_cache(cache.path(), File::create("out.skn")?, true)?;
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
@@ -19,7 +19,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-// 签名必须放在缓存目录外，否则会被 pack_cache 当成笔记内容一起打进 .mdrf
+// 签名必须放在缓存目录外，否则会被 pack_cache 当成笔记内容一起打进 .skn
 const SIGNATURE_SUFFIX: &str = ".synced";
 
 pub struct SketileFileCache {
@@ -92,7 +92,7 @@ impl Drop for SketileFileCache {
     }
 }
 
-/// 外部改写 .mdrf 后同名暂存区已过期，所以删掉它让下次保存重新解包
+/// 外部改写 .skn 后同名暂存区已过期，所以删掉它让下次保存重新解包
 pub fn invalidate_named(key: &str) {
     let Some(cache_base) = cache_base_dir() else {
         return;

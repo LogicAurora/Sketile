@@ -24,7 +24,7 @@ flowchart TB
 
 ```mermaid
 sequenceDiagram
-  participant MC as MdrCanvas
+  participant MC as SkCanvas
   participant PM as ProseMirror DOM
   participant Ext as hover 扩展
   participant BH as block-handle

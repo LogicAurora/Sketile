@@ -96,7 +96,7 @@ flowchart TD
   A["useDocChange / RO 回调"] --> B["RichTextEditor.syncAutoHeight()"]
   B --> C["测 .editor-scroll.offsetHeight + 10"]
   C --> D["componentController.resizeTo({ height })"]
-  D --> E["MdrCanvas resizeBlockTo → applyBlockSize"]
+  D --> E["SkCanvas resizeBlockTo → applyBlockSize"]
   E --> F["propagateLinkedEdges 联结群<br/>heightChangable=false 的块不改高"]
   F --> G["pushOverlapped<br/>按起始方位：右侧推右 / 下方推下"]
   G --> G2["pruneDetachedLinks<br/>剔除已不贴合的链接"]

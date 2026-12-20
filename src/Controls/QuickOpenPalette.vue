@@ -38,7 +38,7 @@ const paletteItems = computed(() => {
   const recentKeys = new Set(recentEntries.value.map(noteKeyOf));
   const toItem = (note: NoteSetEntry) => ({
     title: note.name,
-    subtitle: `${note.draft ? '默认画布' : `${note.fileName}.mdrf`}${note.description ? ` · ${note.description}` : ''}`,
+    subtitle: `${note.draft ? '默认画布' : `${note.fileName}.skn`}${note.description ? ` · ${note.description}` : ''}`,
     prependIcon: mdiFileDocumentOutline,
     onClick: () => void openSelectedNote(note),
   });

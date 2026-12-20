@@ -203,7 +203,7 @@ export function useHoverUi(options: {
     forcedHidden.value = false;
     updateHoverUi();
   }
-  // 高亮是 fixed 视口定位、需随画布重算，所以监听 MdrCanvas 的画布变换事件
+  // 高亮是 fixed 视口定位、需随画布重算，所以监听 SkCanvas 的画布变换事件
   function onCanvasTransform() {
     // 平移中 popup/高亮被全局隐藏，落定后还会补派一次事件，期间测量全是白工
     if (document.body.classList.contains('canvas-panning')) return;

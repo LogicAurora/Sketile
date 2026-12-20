@@ -5,7 +5,7 @@
 ## 一定会踩的
 
 - **不要直接改 `ctx.config`**：它是原始对象，改了不重渲染也不会落盘，一律 `ctx.setConfig(patch)`。
-- **不要再包一层 `MdrCanvasComponentBase`**：根用 `BlockShell` 就够，再包会出现双层边框与两套手柄。
+- **不要再包一层 `SkCanvasComponentBase`**：根用 `BlockShell` 就够，再包会出现双层边框与两套手柄。
 - **不要自己写 `v-if="!virtualized"`**：壳已经接管虚拟化，块内只写内容。
 - **不要自己监听 window 指针事件**：画布每个编辑器都在捕获阶段监听，再叠一份会随块数线性劣化。
 - **`#settings` 不写就不出设置按钮**，写了才会出现。
@@ -39,7 +39,7 @@
 - canvas / WebGL / iframe 类必须自绘，DOM 克隆是空白。
 - **表单控件的值不进入内联 HTML**：`input` / `textarea` 的 value 是 property，DOM 克隆出来的快照里表格是空格子、任务行是空串。这类块必须用函数式 `snapshot` 自己拼文本（参考 `TableBlock.block.ts`）。
 - 运行时生成的 blob URL（图片预览）会在 `onBeforeUnmount` 里被 revoke，克隆里的 `<img>` 变成破图；快照改用占位卡片（参考 `FileBlock.block.ts`）。
-- 快照 HTML 经 `v-html` 注入，文本来自用户输入或外部 `.mdrf`，拼接前必须 `escapeHtml`。
+- 快照 HTML 经 `v-html` 注入，文本来自用户输入或外部 `.skn`，拼接前必须 `escapeHtml`。
 
 ## 设置面板
 

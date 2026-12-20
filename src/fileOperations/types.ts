@@ -5,7 +5,7 @@ export type NoteFileLocation =
   | { kind: 'externalFile'; fileName: string; filePath: string }
   | { kind: 'draft' };
 
-// 草稿固定落在应用配置目录的 default.mdrf，前端用固定名参与路由与组件数据 URL
+// 草稿固定落在应用配置目录的 default.skn，前端用固定名参与路由与组件数据 URL
 export const DEFAULT_DRAFT_FILE_NAME = 'default';
 
 export interface NoteFileContext {

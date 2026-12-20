@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { computed, provide, shallowRef, watch } from 'vue';
 
-import type { MdrCanvasComponentShellProps } from '../Core/MdrCanvasComponentBase.types.ts';
+import type { SkCanvasComponentShellProps } from '../Core/SkCanvasComponentBase.types.ts';
 
 import { createBlockFiles } from './blockFiles.ts';
 import { BLOCK_CONTEXT_KEY, BLOCK_SHELL_KEY, type BlockShellProvide } from './blockContext.ts';
@@ -14,7 +14,7 @@ import type { BlockContext, BlockDefinition, BlockDropHandlers } from './block.t
 const props = defineProps<{
   definition: BlockDefinition;
   config: Record<string, unknown>;
-  base: MdrCanvasComponentShellProps;
+  base: SkCanvasComponentShellProps;
   virtualized?: boolean;
   snapshot?: string;
 }>();

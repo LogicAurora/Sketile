@@ -6,8 +6,8 @@
 
 ```mermaid
 flowchart TD
-  A["MdrCanvasComponentBase 拖拽栏 pointerdown"] --> A2["emit dragstart"]
-  A2 --> B["MdrCanvas startCustomDrag(item, e)"]
+  A["SkCanvasComponentBase 拖拽栏 pointerdown"] --> A2["emit dragstart"]
+  A2 --> B["SkCanvas startCustomDrag(item, e)"]
   B --> C["selectForDrag 选中"]
   C --> C2["收集 customDragGroup"]
   C2 --> D["collectLinkedUuids 联结块"]

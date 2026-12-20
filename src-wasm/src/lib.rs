@@ -20,7 +20,7 @@ const BODY_ENTRY: &str = "body.json";
 const COMPONENT_DIR: &str = "ComponentsData";
 
 #[derive(Serialize, Deserialize)]
-pub struct MdrfMeta {
+pub struct SknMeta {
     pub title: String,
     pub description: String,
     pub tag: Vec<String>,
@@ -28,7 +28,7 @@ pub struct MdrfMeta {
 
 #[derive(Serialize, Deserialize)]
 struct ParsedArchive {
-    meta: MdrfMeta,
+    meta: SknMeta,
     content: String,
     #[serde(rename = "componentData")]
     component_data: HashMap<String, HashMap<String, String>>,
@@ -49,7 +49,7 @@ fn escape_xml(value: &str) -> String {
     out
 }
 
-fn serialize_meta_xml(meta: &MdrfMeta) -> String {
+fn serialize_meta_xml(meta: &SknMeta) -> String {
     let tags: String = meta
         .tag
         .iter()
@@ -79,7 +79,7 @@ fn collect_text(node: roxmltree::Node) -> String {
     out
 }
 
-fn parse_meta_xml(xml: &str) -> Result<MdrfMeta, String> {
+fn parse_meta_xml(xml: &str) -> Result<SknMeta, String> {
     let doc = Document::parse(xml).map_err(|e| format!("笔记内容不是合法 XML: {}", e))?;
     let root = doc.root_element();
     if root.tag_name().name() != "meta" {
@@ -99,7 +99,7 @@ fn parse_meta_xml(xml: &str) -> Result<MdrfMeta, String> {
             _ => {}
         }
     }
-    Ok(MdrfMeta {
+    Ok(SknMeta {
         title,
         description,
         tag: tags,
@@ -198,13 +198,13 @@ fn current_mtime() -> u64 {
         .unwrap_or(0)
 }
 
-#[wasm_bindgen(js_name = buildMdrf)]
-pub fn build_mdrf(
+#[wasm_bindgen(js_name = buildSkn)]
+pub fn build_skn(
     meta_json: &str,
     content: &str,
     components_json: &str,
 ) -> Result<Vec<u8>, JsError> {
-    let meta: MdrfMeta =
+    let meta: SknMeta =
         serde_json::from_str(meta_json).map_err(|e| JsError::new(&e.to_string()))?;
     let components: HashMap<String, HashMap<String, String>> =
         serde_json::from_str(components_json).map_err(|e| JsError::new(&e.to_string()))?;
@@ -240,8 +240,8 @@ pub fn build_mdrf(
     Ok(gz)
 }
 
-#[wasm_bindgen(js_name = parseMdrf)]
-pub fn parse_mdrf(data: &[u8]) -> Result<String, JsError> {
+#[wasm_bindgen(js_name = parseSkn)]
+pub fn parse_skn(data: &[u8]) -> Result<String, JsError> {
     let tar_bytes = decompress(data).map_err(|e| JsError::new(&e))?;
     let entries = parse_tar(&tar_bytes).map_err(|e| JsError::new(&e))?;
 

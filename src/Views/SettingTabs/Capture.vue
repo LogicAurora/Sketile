@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue';
 import { isTauri } from '@tauri-apps/api/core';
 import { mdiCameraOutline } from '@mdi/js';
 
-import MdrSettingsPageBase from './MdrSettingsPageBase.vue';
+import SkSettingsPageBase from './SkSettingsPageBase.vue';
 import { invokeCommand } from '../../utils/invoke';
 import { getSetting, setSetting } from '../../utils/settingsStore';
 
@@ -42,7 +42,7 @@ const saveShortcut = async () => {
 </script>
 
 <template>
-  <MdrSettingsPageBase
+  <SkSettingsPageBase
     title="截图速记"
     subtitle="系统级快捷入口与截图目标。"
     :icon="mdiCameraOutline"
@@ -92,7 +92,7 @@ const saveShortcut = async () => {
         截图会离线写入目标笔记；若笔记正在编辑，系统会拦截本次写入。关闭主窗口时可选择缩小到悬浮球或退出应用。
       </div>
     </section>
-  </MdrSettingsPageBase>
+  </SkSettingsPageBase>
 </template>
 
 <style scoped>

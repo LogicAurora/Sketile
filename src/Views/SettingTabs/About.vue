@@ -26,7 +26,7 @@ import { useTheme } from 'vuetify';
 import packageInfo from '../../../package.json';
 import appIconUrl from '../../../src-tauri/icons/source/app-icon.svg';
 import AboutUpdatePanel from './AboutUpdatePanel.vue';
-import MdrSettingsPageBase from './MdrSettingsPageBase.vue';
+import SkSettingsPageBase from './SkSettingsPageBase.vue';
 import { useSecretKnock } from '../../utils/easterEggs';
 import { saveDeveloperMode } from '../../utils/developerMode';
 import { pendingSettingsTab } from '../../utils/settingsTabIntent';
@@ -189,7 +189,7 @@ const knockVersion = useSecretKnock(openDeveloperTab);
 </script>
 
 <template>
-  <MdrSettingsPageBase>
+  <SkSettingsPageBase>
     <template #header>
       <section class="about-hero">
         <div class="about-hero-main">
@@ -397,7 +397,7 @@ const knockVersion = useSecretKnock(openDeveloperTab);
     <v-snackbar v-model="snackbar" :timeout="SNACKBAR_DURATION" location="bottom">
       已开启开发者模式
     </v-snackbar>
-  </MdrSettingsPageBase>
+  </SkSettingsPageBase>
 </template>
 
 <style scoped>

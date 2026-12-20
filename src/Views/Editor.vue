@@ -61,7 +61,7 @@
     </Teleport>
 
     <EditorTabs @select="onSelectTab" @close="onCloseTab" />
-    <MdrCanvas ref="MdrCRef" />
+    <SkCanvas ref="SkCRef" />
     <CanvasStatusBar
       :interaction-state="interactionState"
       :is-edit-mode="isEditMode"
@@ -88,7 +88,7 @@
     />
 
     <AddBlockPicker
-      v-if="!hasSelection && MdrCRef?.isEditMode && !annotationMode"
+      v-if="!hasSelection && SkCRef?.isEditMode && !annotationMode"
       :options="addOptions"
       :model-value="addIdx"
       :visible="true"
@@ -187,7 +187,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { error as logError } from '@tauri-apps/plugin-log';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
-import MdrCanvas from '../Controls/Canvas/Core/MdrCanvas.vue';
+import SkCanvas from '../Controls/Canvas/Core/SkCanvas.vue';
 import CanvasStatusBar from '../Controls/Canvas/CanvasStatusBar.vue';
 import type { CanvasInteractionState } from '../Controls/Canvas/Core/canvasInteractionState.ts';
 import type { AnnotationTool } from '../Controls/Canvas/Core/annotationModel.ts';
@@ -246,24 +246,24 @@ import { isEditorAutoSaveEnabled, loadEditorAutoSavePreference } from '../utils/
 
 const noteLoadController = inject(noteLoadControllerKey);
 
-const MdrCRef = ref<InstanceType<typeof MdrCanvas> | null>();
+const SkCRef = ref<InstanceType<typeof SkCanvas> | null>();
 
-const isEditMode = computed(() => MdrCRef.value?.isEditMode ?? false);
-const zoom = computed(() => MdrCRef.value?.zoom ?? 1);
-const hasSelection = computed(() => (MdrCRef.value?.state.selectedIds.size ?? 0) > 0);
-const selectionCount = computed(() => MdrCRef.value?.state.selectedIds.size ?? 0);
+const isEditMode = computed(() => SkCRef.value?.isEditMode ?? false);
+const zoom = computed(() => SkCRef.value?.zoom ?? 1);
+const hasSelection = computed(() => (SkCRef.value?.state.selectedIds.size ?? 0) > 0);
+const selectionCount = computed(() => SkCRef.value?.state.selectedIds.size ?? 0);
 const interactionState = computed<CanvasInteractionState>(
-  () => MdrCRef.value?.interactionState ?? 'idle',
+  () => SkCRef.value?.interactionState ?? 'idle',
 );
-const annotationTool = computed<AnnotationTool>(() => MdrCRef.value?.annotationTool ?? 'pen');
-const isDroppingIntoRichText = computed(() => MdrCRef.value?.isDroppingIntoRichText ?? false);
-const selectedBlockHint = computed(() => MdrCRef.value?.selectedBlockHint ?? null);
+const annotationTool = computed<AnnotationTool>(() => SkCRef.value?.annotationTool ?? 'pen');
+const isDroppingIntoRichText = computed(() => SkCRef.value?.isDroppingIntoRichText ?? false);
+const selectedBlockHint = computed(() => SkCRef.value?.selectedBlockHint ?? null);
 const canOperateSelection = computed(() => isEditMode.value && hasSelection.value);
 
-const annotationMode = computed(() => MdrCRef.value?.isAnnotationMode ?? false);
+const annotationMode = computed(() => SkCRef.value?.isAnnotationMode ?? false);
 
 const toggleAnnotationMode = () => {
-  MdrCRef.value?.setAnnotationMode(!annotationMode.value);
+  SkCRef.value?.setAnnotationMode(!annotationMode.value);
 };
 
 // 添加类型单源
@@ -292,9 +292,9 @@ watch(addOptions, (options) => {
 
 // 添加预览随当前类型/选中/编辑态同步
 watch(
-  [addIdx, hasSelection, () => MdrCRef.value?.isEditMode],
+  [addIdx, hasSelection, () => SkCRef.value?.isEditMode],
   () => {
-    const ojc = MdrCRef.value;
+    const ojc = SkCRef.value;
     if (!ojc) return;
     ojc.setAddPreview(
       hasSelection.value || !ojc.isEditMode ? null : (addOptions.value[addIdx.value]?.key ?? null),
@@ -306,7 +306,7 @@ watch(
 // 把视口鼠标坐标换算为画布 content 坐标
 const canvasPointFromMouse = (e: MouseEvent): { x: number; y: number } | null => {
   const cont = document.querySelector<HTMLElement>('.canvas-container');
-  const ojc = MdrCRef.value;
+  const ojc = SkCRef.value;
   if (!cont || !ojc) return null;
   return screenToContent(
     { zoom: ojc.zoom, origin: ojc.origin, pan: ojc.pan },
@@ -340,33 +340,33 @@ const onMouseUp = (e: MouseEvent) => {
   if (hasSelection.value) return;
   // 取消多选的点击已在 mouseup 前清空选中，所以此处拦截避免误入添加分支
   if (isDeselectClick || isBlockPress) return;
-  if (!MdrCRef.value?.isEditMode || e.button !== 0) return;
+  if (!SkCRef.value?.isEditMode || e.button !== 0) return;
   const target = e.target instanceof Element ? e.target : null;
   if (!target?.closest('.canvas-container')) return;
   // 仅位移小于阈值的简单点击才添加
   if (Math.hypot(e.clientX - mouseDownX, e.clientY - mouseDownY) > CLICK_DRAG_THRESHOLD) return;
   const key = addOptions.value[addIdx.value]?.key;
-  if (key) MdrCRef.value?.addComponent(key, canvasPointFromMouse(e) ?? undefined);
+  if (key) SkCRef.value?.addComponent(key, canvasPointFromMouse(e) ?? undefined);
 };
 
 const toggleEditMode = () => {
-  MdrCRef.value!.isEditMode = !MdrCRef.value!.isEditMode;
+  SkCRef.value!.isEditMode = !SkCRef.value!.isEditMode;
 };
 
 // 中转一次，避免模板里写嵌套 ref 赋值
 const setZoom = (value: number) => {
   if (!Number.isFinite(value) || value <= 0) return;
-  MdrCRef.value!.zoom = value;
+  SkCRef.value!.zoom = value;
 };
 
 const copySelectedBlocks = () => {
-  const snapshot = MdrCRef.value?.copySelection();
+  const snapshot = SkCRef.value?.copySelection();
   if (!snapshot) return;
   pushClipboardEntry(snapshot);
 };
 
 const pasteEntry = (entry: ClipboardEntry) => {
-  MdrCRef.value?.pasteBlocks(entry);
+  SkCRef.value?.pasteBlocks(entry);
 };
 
 const route = useRoute();
@@ -411,7 +411,7 @@ const openExport = (mode: ExportFormat) => {
   exportOpen.value = true;
 };
 const captureExportSnapshot = async (): Promise<ExportCanvasSnapshot> => {
-  const canvas = MdrCRef.value;
+  const canvas = SkCRef.value;
   if (!canvas) throw new Error('画布尚未就绪');
   return canvas.buildExportSnapshot();
 };
@@ -492,7 +492,7 @@ let loadGeneration = 0;
 let hasUserEdited = false;
 let initialLoadPromise: Promise<void> | null = null;
 
-const serializeContent = (): string => MdrCRef.value?.save() ?? '';
+const serializeContent = (): string => SkCRef.value?.save() ?? '';
 
 const isDirty = (): boolean =>
   isLoaded && lastSavedContent !== null && serializeContent() !== lastSavedContent;
@@ -811,7 +811,7 @@ const clearDraft = async (): Promise<void> => {
   try {
     await fileOperations.resetDefaultDraft();
     invalidateNoteSetEntries();
-    await MdrCRef.value?.load('');
+    await SkCRef.value?.load('');
     const content = serializeContent();
     lastSavedContent = content;
     setTabSnapshot(tabKey, { body: content, savedBody: content });
@@ -884,7 +884,7 @@ const loadNoteContent = async (): Promise<void> => {
     content = raw.content ?? '';
   }
   if (generation !== loadGeneration || key !== tabKey) return;
-  const canvasLoad = MdrCRef.value?.load(content);
+  const canvasLoad = SkCRef.value?.load(content);
   hasPendingChanges.value = false;
   // 快照来自本会话已加载过的标签，块 chunk 已缓存，不必再解析正文做预加载
   if (!snapshot) void preloadNoteBlocks(content);
@@ -1092,7 +1092,7 @@ watch(
 );
 
 const deleteSelected = () => {
-  MdrCRef.value?.deleteSelected();
+  SkCRef.value?.deleteSelected();
 };
 
 const initializeEditor = async () => {

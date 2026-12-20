@@ -1,13 +1,13 @@
 import { inject, type InjectionKey } from 'vue';
 
-import type { MdrCanvasComponentShellProps } from '../Core/MdrCanvasComponentBase.types.ts';
+import type { SkCanvasComponentShellProps } from '../Core/SkCanvasComponentBase.types.ts';
 import type { BlockContext } from './block.types.ts';
 
-export const BLOCK_CONTEXT_KEY: InjectionKey<BlockContext> = Symbol('mdr:block-context');
-export const BLOCK_SHELL_KEY: InjectionKey<BlockShellProvide> = Symbol('mdr:block-shell');
+export const BLOCK_CONTEXT_KEY: InjectionKey<BlockContext> = Symbol('sk:block-context');
+export const BLOCK_SHELL_KEY: InjectionKey<BlockShellProvide> = Symbol('sk:block-shell');
 
 export interface BlockShellProvide {
-  readonly base: MdrCanvasComponentShellProps;
+  readonly base: SkCanvasComponentShellProps;
   readonly icon: string;
   readonly title: string;
   readonly widthChangable: boolean;

@@ -11,7 +11,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useTheme } from 'vuetify';
 import { mdiCheckCircle, mdiImageFilterHdr, mdiPaletteOutline } from '@mdi/js';
 import { isTauri } from '@tauri-apps/api/core';
-import MdrSettingsPageBase from './MdrSettingsPageBase.vue';
+import SkSettingsPageBase from './SkSettingsPageBase.vue';
 import { invokeCommand } from '../../utils/invoke';
 import { getSetting, setSetting } from '../../utils/settingsStore';
 import {
@@ -296,7 +296,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <MdrSettingsPageBase title="外观" subtitle="调整画布与界面的视觉呈现。" :icon="mdiPaletteOutline">
+  <SkSettingsPageBase title="外观" subtitle="调整画布与界面的视觉呈现。" :icon="mdiPaletteOutline">
     <section class="settings-section">
       <div class="settings-section-head">
         <div>
@@ -420,7 +420,7 @@ onMounted(() => {
         </div>
       </v-card>
     </section>
-  </MdrSettingsPageBase>
+  </SkSettingsPageBase>
 </template>
 <style scoped>
 .theme-preview {

@@ -16,7 +16,7 @@
     :dragging="dragging"
     :z-index="zIndex"
     :zoom="zoom"
-    class="drag-wrapper mdr-canvas-component"
+    class="drag-wrapper sk-canvas-component"
     :class="{
       selected: active,
       'popup-open': popupOpen,
@@ -126,7 +126,7 @@ import {
   layoutToViewportY,
 } from '../Components/RichEditor/extensions/blockHandleUtils.ts';
 import { Z_LAYER } from './zIndex.ts';
-import type { MdrCanvasComponentBaseProps } from './MdrCanvasComponentBase.types.ts';
+import type { SkCanvasComponentBaseProps } from './SkCanvasComponentBase.types.ts';
 import {
   CANVAS_CONTROLLER_KEY,
   COMPONENT_CONTROLLER_KEY,
@@ -139,7 +139,7 @@ const SETTINGS_MENU_WIDTH = 240;
 const SETTINGS_MENU_GAP = 6;
 const SETTINGS_MENU_MARGIN = 8;
 
-const props = withDefaults(defineProps<MdrCanvasComponentBaseProps>(), {
+const props = withDefaults(defineProps<SkCanvasComponentBaseProps>(), {
   minWidth: 0,
   minHeight: 0,
   maxWidth: null,
@@ -377,17 +377,17 @@ const onHandleDown = (event: PointerEvent) => {
 
 /* 块内（编辑器输入/滚动/RO 改高）的布局变化不该向上传播到 .canvas 重排整画布，所以隔离布局与样式作用域；
    刻意不含 paint：会裁剪 RichTextEditor 用负边距外扩 64/80px 的左右 gutter（hover 命中与 popup 参考依赖它） */
-.mdr-canvas-component {
+.sk-canvas-component {
   contain: layout style;
 }
 
 /* 拖拽中的块会盖住落点处的编辑器，所以让其命中穿透 */
-.mdr-canvas-component.drag-passthrough {
+.sk-canvas-component.drag-passthrough {
   pointer-events: none;
 }
 
 /* VDR 用内联 display 控制手柄，所以需 !important 覆盖 */
-.mdr-canvas-component.popup-open :deep(.handle-tm) {
+.sk-canvas-component.popup-open :deep(.handle-tm) {
   display: none !important;
 }
 
@@ -404,7 +404,7 @@ const onHandleDown = (event: PointerEvent) => {
 }
 
 /* 描边环已负责外框，所以 border 置透明（保留占位避免内容跳动） */
-.mdr-canvas-component.selected .block-container {
+.sk-canvas-component.selected .block-container {
   border-color: transparent;
 }
 

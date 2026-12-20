@@ -9,7 +9,7 @@
 ```mermaid
 flowchart LR
   subgraph 派发方
-    MC["MdrCanvas"]
+    MC["SkCanvas"]
     RTE["RichTextEditor"]
     BH["block-handle"]
     UBD["useBlockDrag"]
@@ -37,13 +37,13 @@ flowchart LR
 
 | 事件名                        | 派发方         | 监听方                                                     | 目的                 |
 | ----------------------------- | -------------- | ---------------------------------------------------------- | -------------------- |
-| `Sketile:canvas-transform`    | MdrCanvas      | RichTextEditor / block-handle / useHoverState / useHoverUi | pan/zoom 变化        |
-| `Sketile:block-selection`     | MdrCanvas      | useHoverUi                                                 | 块选中变化           |
-| `Sketile:block-popup`         | block-handle   | MdrCanvas                                                  | popup 遮挡 tm 手柄   |
-| `Sketile:block-popup-top`     | block-handle   | MdrCanvas                                                  | popup 上方开启       |
-| `Sketile:block-handle-active` | block-handle   | MdrCanvas                                                  | popup 激活           |
-| `Sketile:canvas-pan`          | useBlockDrag   | MdrCanvas                                                  | 拖拽贴边驱动画布平移 |
-| `Sketile:extract-component`   | vue-component  | MdrCanvas                                                  | 插入组件拖出成块     |
+| `Sketile:canvas-transform`    | SkCanvas       | RichTextEditor / block-handle / useHoverState / useHoverUi | pan/zoom 变化        |
+| `Sketile:block-selection`     | SkCanvas       | useHoverUi                                                 | 块选中变化           |
+| `Sketile:block-popup`         | block-handle   | SkCanvas                                                   | popup 遮挡 tm 手柄   |
+| `Sketile:block-popup-top`     | block-handle   | SkCanvas                                                   | popup 上方开启       |
+| `Sketile:block-handle-active` | block-handle   | SkCanvas                                                   | popup 激活           |
+| `Sketile:canvas-pan`          | useBlockDrag   | SkCanvas                                                   | 拖拽贴边驱动画布平移 |
+| `Sketile:extract-component`   | vue-component  | SkCanvas                                                   | 插入组件拖出成块     |
 | `Sketile:rich-text-read-only` | RichTextEditor | vue-component                                              | 只读态同步           |
 | `Sketile:scrollbar-drag`      | RichTextEditor | block-handle                                               | 滚动条拖拽时收 popup |
 
@@ -52,7 +52,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   P["块内容 / 设置组件"] -->|"ctx.setConfig(patch)"| H["PluginBlockHost"]
-  H -->|"handlers.writeConfig"| MC["MdrCanvas"]
+  H -->|"handlers.writeConfig"| MC["SkCanvas"]
   MC -->|"snapshotHtml()"| H
   MC -->|"flushConfig()"| H
   H -->|"applyConfig(config)"| H
@@ -79,8 +79,8 @@ flowchart LR
 - 拖出成块（`Sketile:extract-component`）携带 `detail.uuid`，画布直接沿用该 uuid 新建块，组件数据目录无需搬迁；
   仅当 uuid 已被占用（节点被复制过）时才新起 uuid 并 `copyComponentFiles` 复制目录。
 
-- 块组件根是 `BlockShell`（`MdrCanvasComponentBase` 的自动属性版），设置面板写 `#settings` 插槽；`useBlockContext()` 取 ctx。
-- 虚拟化由壳统一：`virtualized` / `snapshot` 经 `BlockShell` 传给 `MdrCanvasComponentBase`，块内不再写 `v-if`。
+- 块组件根是 `BlockShell`（`SkCanvasComponentBase` 的自动属性版），设置面板写 `#settings` 插槽；`useBlockContext()` 取 ctx。
+- 虚拟化由壳统一：`virtualized` / `snapshot` 经 `BlockShell` 传给 `SkCanvasComponentBase`，块内不再写 `v-if`。
 - `titleOf` / `iconOf` 让拖拽栏标题随 config 变化，缺省用注册项的 `title` / `icon`。
 - `statusHintOf` 提供单选该块时的状态条提示，缺省走通用提示。
 - 富文本内嵌组件按 `embed.nodeName` 反查同一注册表（`embeddedBlockOf`），不再有第二份组件映射。
@@ -92,8 +92,8 @@ flowchart LR
 ```mermaid
 flowchart TB
   subgraph 定义方
-    MC["MdrCanvas 定义<br/>.canvas-container<br/>.canvas<br/>.handle-tm<br/>.selected-outline<br/>.selected-outline-union<br/>.outline-band-outer<br/>.outline-band-inner"]
-    MCB["MdrCanvasComponentBase 定义<br/>.floating-handle<br/>.side-settings<br/>.block-container"]
+    MC["SkCanvas 定义<br/>.canvas-container<br/>.canvas<br/>.handle-tm<br/>.selected-outline<br/>.selected-outline-union<br/>.outline-band-outer<br/>.outline-band-inner"]
+    MCB["SkCanvasComponentBase 定义<br/>.floating-handle<br/>.side-settings<br/>.block-container"]
     RB["ResizeBox 定义<br/>.drag-wrapper[data-uuid]"]
     RTE["RichTextEditor 定义<br/>.editor-wrapper<br/>.editor-scroll<br/>.editor-scroll-shell<br/>.custom-scrollbar"]
     PK["ProseKit 定义<br/>.ProseMirror"]
@@ -106,7 +106,7 @@ flowchart TB
     UHU["useHoverUi"]
     BHU["blockHandleUtils"]
     BH2["block-handle"]
-    MC2["MdrCanvas"]
+    MC2["SkCanvas"]
   end
 
   MC --> UBD
@@ -132,21 +132,21 @@ flowchart TB
 
 ### 选择器明细
 
-| 选择器                                                                    | 定义处                                                    | 读取方                                                                           |
-| ------------------------------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `.canvas-container`                                                       | MdrCanvas                                                 | useBlockDrag / blockHandleUtils / useHoverState                                  |
-| `.canvas`                                                                 | MdrCanvas                                                 | block-handle（Teleport 目标） / blockHandleUtils                                 |
-| `.drag-wrapper[data-uuid]`                                                | ResizeBox                                                 | 几乎全部                                                                         |
-| `.component-settings-menu`                                                | MdrCanvasComponentBase                                    | 块设置菜单（挂 body、视觉坐标）                                                  |
-| `.editor-wrapper`                                                         | RichTextEditor                                            | useBlockDrag / useHoverUi                                                        |
-| `.editor-scroll`                                                          | RichTextEditor                                            | blockHandleUtils / useHoverUi                                                    |
-| `.ProseMirror`                                                            | ProseKit                                                  | 所有 hook                                                                        |
-| `.block-handle-popup[data-uuid]`                                          | block-handle                                              | block-handle / useBlockDrag                                                      |
-| `.block-handle-positioner[data-owner]`                                    | block-handle                                              | blockHandleUtils                                                                 |
-| `.handle-tm` / `.floating-handle` / `.side-settings`                      | MdrCanvas（`.handle-tm`）/ MdrCanvasComponentBase（浮层） | useHoverState / useHoverUi                                                       |
-| `.selected-outline[data-uuid]`                                            | MdrCanvas                                                 | MdrCanvas（单选描边环、拖拽期命令式跟随）                                        |
-| `.selected-outline-union` / `.outline-band-outer` / `.outline-band-inner` | MdrCanvas                                                 | MdrCanvas（多选并集轮廓、拖拽期命令式跟随；整层画不出归属块，故 z 恒低于拖拽栏） |
-| `.custom-scrollbar` / `.editor-scroll-shell`                              | RichTextEditor                                            | block-handle                                                                     |
+| 选择器                                                                    | 定义处                                                  | 读取方                                                                          |
+| ------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `.canvas-container`                                                       | SkCanvas                                                | useBlockDrag / blockHandleUtils / useHoverState                                 |
+| `.canvas`                                                                 | SkCanvas                                                | block-handle（Teleport 目标） / blockHandleUtils                                |
+| `.drag-wrapper[data-uuid]`                                                | ResizeBox                                               | 几乎全部                                                                        |
+| `.component-settings-menu`                                                | SkCanvasComponentBase                                   | 块设置菜单（挂 body、视觉坐标）                                                 |
+| `.editor-wrapper`                                                         | RichTextEditor                                          | useBlockDrag / useHoverUi                                                       |
+| `.editor-scroll`                                                          | RichTextEditor                                          | blockHandleUtils / useHoverUi                                                   |
+| `.ProseMirror`                                                            | ProseKit                                                | 所有 hook                                                                       |
+| `.block-handle-popup[data-uuid]`                                          | block-handle                                            | block-handle / useBlockDrag                                                     |
+| `.block-handle-positioner[data-owner]`                                    | block-handle                                            | blockHandleUtils                                                                |
+| `.handle-tm` / `.floating-handle` / `.side-settings`                      | SkCanvas（`.handle-tm`）/ SkCanvasComponentBase（浮层） | useHoverState / useHoverUi                                                      |
+| `.selected-outline[data-uuid]`                                            | SkCanvas                                                | SkCanvas（单选描边环、拖拽期命令式跟随）                                        |
+| `.selected-outline-union` / `.outline-band-outer` / `.outline-band-inner` | SkCanvas                                                | SkCanvas（多选并集轮廓、拖拽期命令式跟随；整层画不出归属块，故 z 恒低于拖拽栏） |
+| `.custom-scrollbar` / `.editor-scroll-shell`                              | RichTextEditor                                          | block-handle                                                                    |
 
 ## 维护提示
 

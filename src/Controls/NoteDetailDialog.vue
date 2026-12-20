@@ -102,7 +102,7 @@ async function submit() {
 <template>
   <v-dialog v-model="dialog" max-width="560">
     <v-card>
-      <v-card-title>便签详情 : 「{{ fileName + '.mdrf' }}」</v-card-title>
+      <v-card-title>便签详情 : 「{{ fileName + '.skn' }}」</v-card-title>
       <v-card-text>
         <v-form ref="formRef">
           <v-text-field v-model="title" :counter="TITLE_MAX_LEN" :rules="titleRules" label="标题" />

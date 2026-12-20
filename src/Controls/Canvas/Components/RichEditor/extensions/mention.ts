@@ -20,7 +20,7 @@ interface MentionAttrs {
   color: string;
 }
 
-// 外部 .mdrf 与粘贴内容里的属性不可信，超长或非法值会污染整个文档，所以在解析入口收口
+// 外部 .skn 与粘贴内容里的属性不可信，超长或非法值会污染整个文档，所以在解析入口收口
 const normalizeMentionAttrs = (source: {
   kind: string | null;
   label: string;

@@ -4,7 +4,7 @@
 
 ## 心智模型
 
-1. **MdrCanvas.vue 是唯一状态源**：块布局、选中、链接、缩放都在这里。
+1. **SkCanvas.vue 是唯一状态源**：块布局、选中、链接、缩放都在这里。
 2. **跨组件通信靠两套契约**：`Sketile:*` CustomEvent + DOM 选择器（详见 02-contracts）。
 3. **坐标系是最大认知负担**：画布侧 content/screen/visual 三态，编辑器侧 layout/viewport 两态。
 
@@ -13,7 +13,7 @@
 ```mermaid
 flowchart TB
   subgraph Canvas["画布层"]
-    MC["MdrCanvas.vue"]
+    MC["SkCanvas.vue"]
     ZI["zIndex.ts"]
     CC["utils/canvasCoords.ts"]
     AN["AnnotationLayer.vue"]
@@ -22,7 +22,7 @@ flowchart TB
   end
 
   subgraph Block["块渲染层"]
-    MCB["MdrCanvasComponentBase.vue<br/>通用壳 + 浮层 + controller"]
+    MCB["SkCanvasComponentBase.vue<br/>通用壳 + 浮层 + controller"]
     RB["ResizeBox.vue"]
     RTE["RichTextEditor.vue<br/>自身使用 base"]
     CODE["EditableCodeBlock.vue<br/>自身使用 base"]
@@ -80,8 +80,8 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-  MC["MdrCanvas.vue"] --> RB["ResizeBox.vue"]
-  MC --> MCB["MdrCanvasComponentBase.vue"]
+  MC["SkCanvas.vue"] --> RB["ResizeBox.vue"]
+  MC --> MCB["SkCanvasComponentBase.vue"]
   MC --> CC["canvasCoords.ts"]
   MC --> ZI["zIndex.ts"]
   MC --> BHU["blockHandleUtils.ts"]
@@ -96,7 +96,7 @@ flowchart LR
   MCB --> GEO["blockFloatGeometry.ts"]
   MCB --> CTRL["canvasComponentControllers.ts"]
   MCB --> ZI
-  RTE_B["MdrCanvasComponentBaseRichText.vue"] --> MCB
+  RTE_B["SkCanvasComponentBaseRichText.vue"] --> MCB
   RTE_B --> RTE["RichTextEditor.vue"]
   COD["RichTextEditor.vue"] --> MCB
   RTE --> CTRL
@@ -127,13 +127,13 @@ flowchart LR
 
 ## 层职责
 
-- **画布层**：MdrCanvas 管布局/会话/缩放；zIndex 定层；canvasCoords 管换算；ViewportEdgeMarkers 把视口外块的方向映射到容器描边（见 01-coordinates 图 1.4）。
-- **块渲染层**：MdrCanvas 按注册表决定挂 `PluginBlockHost` 或块组件自身；`PluginBlockHost` 统一包 `MdrCanvasComponentBase`（尺寸、拖拽栏、设置插槽、controller）并注入 `BlockContext`；具体块组件（RichText/Code/Image/测试台/插件探针）只关心自身 config、可变形与设置 UI；ImageBlock 的图片二进制经 componentDataStore 存入 `.mdrf` 的 `ComponentsData/<UUID>/`；ResizeBox 提供缩放手柄；RichTextEditor 承载 ProseMirror。
+- **画布层**：SkCanvas 管布局/会话/缩放；zIndex 定层；canvasCoords 管换算；ViewportEdgeMarkers 把视口外块的方向映射到容器描边（见 01-coordinates 图 1.4）。
+- **块渲染层**：SkCanvas 按注册表决定挂 `PluginBlockHost` 或块组件自身；`PluginBlockHost` 统一包 `SkCanvasComponentBase`（尺寸、拖拽栏、设置插槽、controller）并注入 `BlockContext`；具体块组件（RichText/Code/Image/测试台/插件探针）只关心自身 config、可变形与设置 UI；ImageBlock 的图片二进制经 componentDataStore 存入 `.skn` 的 `ComponentsData/<UUID>/`；ResizeBox 提供缩放手柄；RichTextEditor 承载 ProseMirror。
 - **浮层几何**：blockFloatGeometry 是拖拽栏/设置栏/遮罩几何与 z 的唯一来源，画布命中测试与 basRichTextEditor / EditableCodeBlock 在自己的定义里使用 base，并自行处理 config、可变形、设置 UI 与自动高度；ResizeBox 提供缩放手柄。
 - **浮层几何**：blockFloatGeometry 是拖拽栏/设置栏/遮罩几何与 z 的唯一来源，画布命中测试与 base 渲染共用。
 - **控制器契约**：canvasComponentControllers 定义块内组件向画布申请移动/改尺寸/平移/缩放/读视图的接口（provide/inject），自动高度与光标跟随都由块组件自己调用
 - **工具层**：blockHandleUtils 是编辑器侧唯一坐标与几何入口；editorGlobalEvents 把富文本相关的 window/document 监听收敛成全局共享派发（见 09-perf 图 9.1b）；noteExport 负责把画布克隆清洗成独立 HTML / 分页 PDF（见 13-export）。
-- **批注层**：AnnotationLayer 只负责绘制与指针会话，annotationModel 提供连接线端点/贝塞尔/命中几何；数据存于 MdrCanvas 并随 `body.json` 持久化（见 12-annotation）。
+- **批注层**：AnnotationLayer 只负责绘制与指针会话，annotationModel 提供连接线端点/贝塞尔/命中几何；数据存于 SkCanvas 并随 `body.json` 持久化（见 12-annotation）。
 
 ## 维护提示
 

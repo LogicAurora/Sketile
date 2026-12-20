@@ -26,7 +26,7 @@ flowchart TD
   E --> I[commit_screenshot]
   I --> R[编辑会话拦截]
   R --> A[追加 ImageBlock]
-  A --> T[原子写入 .mdrf]
+  A --> T[原子写入 .skn]
   T --> X[结束截图会话]
   E -- 取消 --> X
 ```

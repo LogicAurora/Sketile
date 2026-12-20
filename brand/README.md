@@ -22,12 +22,12 @@
 | `symbol/sketile-mark-{mono,black,white}.svg`            | 单色 / 黑色 / 白色，S 为真实镂空，可任意换色                                                                                                        |
 | `symbol/sketile-mark-small.svg`                         | 小尺寸切图：单层瓦片轮廓 + 白色 S，用于 16–24 px                                                                                                    |
 | `lockup/sketile-lockup-{horizontal,stacked}*.svg`       | 横排 / 竖排组合，含彩色、单色、黑色、白色                                                                                                           |
-| `file/sketile-file-{color,mono,black,white}.svg`        | `.mdrf` 文件图标主稿                                                                                                                                |
+| `file/sketile-file-{color,mono,black,white}.svg`        | `.skn` 文件图标主稿                                                                                                                                 |
 | `web/`                                                  | `favicon.ico`、`favicon.svg`、16/32/48 PNG、`apple-touch-icon.png`、`icon-192/512.png`、`maskable-512.png`、`site.webmanifest`、`head-snippet.html` |
 | `presentation/brand-board.html`、`presentation/slides/` | 5 页品牌展示板（readme、app-icon、website、terminal、sticker、social 场景）                                                                         |
 | `overview.html`、`overview.png`                         | 本总览图的 HTML 源与成图                                                                                                                            |
 
-各平台可直接使用的应用图标在 `src-tauri/icons/`，`.mdrf` 系统级图标（32–512 PNG、`mdrf.ico`、`mdrf.icns`、scalable SVG）在 `src-tauri/icons/mimetypes/`。
+各平台可直接使用的应用图标在 `src-tauri/icons/`，`.skn` 系统级图标（32–512 PNG、`skn.ico`、`skn.icns`、scalable SVG）在 `src-tauri/icons/mimetypes/`。
 
 ## 使用规则
 

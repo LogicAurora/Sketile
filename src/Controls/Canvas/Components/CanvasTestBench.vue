@@ -210,7 +210,7 @@ const RESIZE_STEP = 40;
 const PAN_STEP = 60;
 const ZOOM_PRESETS = [0.5, 1, 2, 3];
 const DATA_TEST_PATH = 'test/hello.txt';
-const DATA_TEST_CONTENT = 'hello mdrfcd';
+const DATA_TEST_CONTENT = 'hello skncd';
 const DATA_TEST_IDLE = '未测试';
 const SCROLL_ROWS = Array.from({ length: 60 }, (_, index) => index + 1);
 const PREVIEW_ROLES = ['primary', 'secondary', 'success', 'warning', 'info', 'error'] as const;

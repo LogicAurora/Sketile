@@ -1,6 +1,6 @@
 <!-- 最后验证: 2026-12-14 -->
 
-# 03 交互会话状态机（MdrCanvas 内部）
+# 03 交互会话状态机（SkCanvas 内部）
 
 > 这个文件里有 5 个会话变量互相抢鼠标，是 bug 高发区。
 
@@ -112,7 +112,7 @@ flowchart TD
 
 ## 派生交互状态（状态条）
 
-`MdrCanvas` 额外把上面五个会话汇总成只读的 `interactionState`（`annotation | dragging | resizing | selecting | panning | idle`），
+`SkCanvas` 额外把上面五个会话汇总成只读的 `interactionState`（`annotation | dragging | resizing | selecting | panning | idle`），
 只供 `Editor.vue` 底部的 `CanvasStatusBar` 渲染提示，不参与任何守卫或会话判定。
 
 - 优先级：批注模式 > 拖块 > 缩放 > 框选 > 平移 > 待机。

@@ -19,7 +19,7 @@ const noteSourceOf = (fileName: string, location?: NoteLocation) => {
 };
 
 // URL 自带笔记名：块组件拿不到路由参数，且 URL 可能存进 config 后再读回
-export const MDRFCD_SCHEME = 'mdrfcd://';
+export const SKNCD_SCHEME = 'skncd://';
 
 // 一次性展开超大数组会爆调用栈，所以分块拼二进制串
 const BASE64_CHUNK_SIZE = 0x8000;
@@ -31,7 +31,7 @@ const INVALID_PATH_CHARS = /[\\:*?"<>|\u0000-\u001f]/;
 /** 校验组件数据目录名；外部粘贴的节点 uuid 必须先过这一关才能拼进路径 */
 export const isValidComponentUuid = (uuid: string): boolean => COMPONENT_UUID_PATTERN.test(uuid);
 
-export interface MdrfcdLocation {
+export interface SkncdLocation {
   fileName: string;
   uuid: string;
   path: string;
@@ -76,12 +76,12 @@ const validatePathSegments = (path: string): void => {
   if (hasBadSegment) throw new Error('组件数据路径含非法片段');
 };
 
-/** 解析已持久化的 mdrfcd URL，供组件读取自己存过的文件位置 */
-export function parseMdrfcdUrl(url: string): MdrfcdLocation {
-  if (!url.startsWith(MDRFCD_SCHEME)) {
-    throw new Error(`组件数据 URL 必须以 ${MDRFCD_SCHEME} 开头`);
+/** 解析已持久化的 skncd URL，供组件读取自己存过的文件位置 */
+export function parseSkncdUrl(url: string): SkncdLocation {
+  if (!url.startsWith(SKNCD_SCHEME)) {
+    throw new Error(`组件数据 URL 必须以 ${SKNCD_SCHEME} 开头`);
   }
-  const [rawFileName, uuid, ...pathSegments] = url.slice(MDRFCD_SCHEME.length).split('/');
+  const [rawFileName, uuid, ...pathSegments] = url.slice(SKNCD_SCHEME.length).split('/');
   if (!rawFileName || !uuid) throw new Error('组件数据 URL 缺少笔记名或组件 UUID');
   if (!COMPONENT_UUID_PATTERN.test(uuid)) throw new Error('组件数据 URL 的组件 UUID 非法');
   // 先按 '/' 切再解码，笔记名里编码过的 %2F 不能变回路径分隔符
@@ -90,7 +90,7 @@ export function parseMdrfcdUrl(url: string): MdrfcdLocation {
   return { fileName: decodeURIComponent(rawFileName), uuid, path };
 }
 
-/** 组件私有文件入口：URL 对应 `.mdrf` 归档内 `ComponentsData/<组件 UUID>/<相对路径>`。 */
+/** 组件私有文件入口：URL 对应 `.skn` 归档内 `ComponentsData/<组件 UUID>/<相对路径>`。 */
 export class ComponentDataStore {
   private readonly fileName: string;
   // 跨笔记粘贴要读来源笔记里的资产，缺省沿用当前编辑的笔记
@@ -107,11 +107,11 @@ export class ComponentDataStore {
     validateComponentPath(path);
     if (!this.fileName) throw new Error('当前没有打开的笔记');
     // 笔记名可能含空格/中文，所以逐段编码；uuid 已限字符集，无需编码
-    return `${MDRFCD_SCHEME}${encodeURIComponent(this.fileName)}/${uuid}/${encodePath(path)}`;
+    return `${SKNCD_SCHEME}${encodeURIComponent(this.fileName)}/${uuid}/${encodePath(path)}`;
   }
 
   async writeFile(url: string, content: string | Uint8Array): Promise<void> {
-    const location = parseMdrfcdUrl(url);
+    const location = parseSkncdUrl(url);
     validateComponentPath(location.path);
     const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content;
     await fileOperations.writeComponentDataFile({
@@ -123,7 +123,7 @@ export class ComponentDataStore {
   }
 
   async readFile(url: string): Promise<Uint8Array> {
-    const location = parseMdrfcdUrl(url);
+    const location = parseSkncdUrl(url);
     validateComponentPath(location.path);
     const encoded = await fileOperations.readComponentDataFile({
       ...noteSourceOf(location.fileName, this.location),
@@ -139,7 +139,7 @@ export class ComponentDataStore {
 
   // 另存到用户选定路径；网页端没有文件系统，调用方自己下载 Blob
   async exportFile(url: string, targetPath: string): Promise<void> {
-    const location = parseMdrfcdUrl(url);
+    const location = parseSkncdUrl(url);
     validateComponentPath(location.path);
     await fileOperations.exportComponentDataFile({
       ...noteSourceOf(location.fileName, this.location),
@@ -150,7 +150,7 @@ export class ComponentDataStore {
   }
 
   async deleteFile(url: string): Promise<void> {
-    const location = parseMdrfcdUrl(url);
+    const location = parseSkncdUrl(url);
     validateComponentPath(location.path);
     await fileOperations.deleteComponentDataFile({
       ...noteSourceOf(location.fileName, this.location),
@@ -160,7 +160,7 @@ export class ComponentDataStore {
   }
 
   async hasFile(url: string): Promise<boolean> {
-    const location = parseMdrfcdUrl(url);
+    const location = parseSkncdUrl(url);
     validateComponentPath(location.path);
     return fileOperations.componentDataFileExists({
       ...noteSourceOf(location.fileName, this.location),
@@ -171,8 +171,8 @@ export class ComponentDataStore {
 
   async listFiles(scope: string): Promise<string[]> {
     // 传 uuid 时用实例绑定的笔记，传根 URL 时以 URL 里的笔记为准
-    const location = scope.startsWith(MDRFCD_SCHEME)
-      ? parseMdrfcdUrl(scope)
+    const location = scope.startsWith(SKNCD_SCHEME)
+      ? parseSkncdUrl(scope)
       : { fileName: this.fileName, uuid: scope, path: '' };
     if (!COMPONENT_UUID_PATTERN.test(location.uuid) || !location.fileName) {
       throw new Error('组件数据范围非法');

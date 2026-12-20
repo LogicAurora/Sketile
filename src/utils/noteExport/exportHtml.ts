@@ -8,40 +8,40 @@ const VIEWER_CSS = `
 html { color-scheme: light; }
 html, body { margin: 0; padding: 0; height: 100%; background: #eef1f5; }
 body { overflow: hidden; background: #eef1f5; color: #1f2937; font-family: ${FONT_STACK}; }
-.mdr-viewer { position: fixed; inset: 0; color-scheme: light; display: flex; flex-direction: column; background: #eef1f5; font-family: ${FONT_STACK}; }
-.mdr-bar { position: relative; z-index: 10; display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 16px; background: rgba(255, 255, 255, 0.92); border-bottom: 1px solid rgba(15, 23, 42, 0.08); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); backdrop-filter: blur(10px); }
-.mdr-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; }
-.mdr-badge { flex: none; padding: 2px 8px; border-radius: 999px; background: rgba(15, 23, 42, 0.06); color: #64748b; font-size: 12px; }
-.mdr-tools { display: flex; align-items: center; gap: 6px; }
-.mdr-btn { display: inline-flex; align-items: center; justify-content: center; height: 32px; min-width: 32px; padding: 0 10px; border: 1px solid rgba(15, 23, 42, 0.14); border-radius: 8px; background: #fff; color: #334155; font: inherit; font-size: 13px; cursor: pointer; user-select: none; }
-.mdr-btn:hover { background: #f1f5f9; }
-.mdr-btn:active { background: #e2e8f0; }
-.mdr-zoom { min-width: 54px; text-align: center; font-variant-numeric: tabular-nums; color: #475569; font-size: 13px; }
-.mdr-viewport { position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: grab; touch-action: none; background-color: #eef1f5; background-image: radial-gradient(circle, rgba(15, 23, 42, 0.12) 1px, transparent 1px); background-repeat: repeat; }
-.mdr-viewport.is-panning { cursor: grabbing; }
-.mdr-stage { position: absolute; inset: 0; }
-.mdr-stage > .canvas { transform-origin: 0 0; }
-.mdr-hints { position: fixed; left: 16px; bottom: 16px; z-index: 20; width: 268px; padding: 14px 16px 12px; border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 12px; background: rgba(255, 255, 255, 0.97); box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16); font-size: 13px; line-height: 1.7; }
-.mdr-hints[hidden] { display: none; }
-.mdr-hints h2 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: #0f172a; }
-.mdr-hints ul { margin: 0; padding: 0; list-style: none; color: #475569; }
-.mdr-hints kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid rgba(15, 23, 42, 0.18); border-bottom-width: 2px; border-radius: 5px; background: #f8fafc; color: #334155; font: inherit; font-size: 12px; text-align: center; }
-.mdr-hints-close { position: absolute; top: 6px; right: 8px; border: 0; background: transparent; color: #94a3b8; font-size: 18px; line-height: 1; cursor: pointer; }
-.mdr-hints-close:hover { color: #475569; }
-.mdr-tip { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.mdr-toast { padding: 10px 16px; border-radius: 10px; background: rgba(15, 23, 42, 0.82); color: #fff; font-size: 13px; opacity: 0; transform: translateY(8px); transition: opacity 0.2s ease, transform 0.2s ease; }
-.mdr-toast.show { opacity: 1; transform: none; }
-@media print { .mdr-bar, .mdr-hints, .mdr-toast { display: none !important; } }
+.sk-viewer { position: fixed; inset: 0; color-scheme: light; display: flex; flex-direction: column; background: #eef1f5; font-family: ${FONT_STACK}; }
+.sk-bar { position: relative; z-index: 10; display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 16px; background: rgba(255, 255, 255, 0.92); border-bottom: 1px solid rgba(15, 23, 42, 0.08); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); backdrop-filter: blur(10px); }
+.sk-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; }
+.sk-badge { flex: none; padding: 2px 8px; border-radius: 999px; background: rgba(15, 23, 42, 0.06); color: #64748b; font-size: 12px; }
+.sk-tools { display: flex; align-items: center; gap: 6px; }
+.sk-btn { display: inline-flex; align-items: center; justify-content: center; height: 32px; min-width: 32px; padding: 0 10px; border: 1px solid rgba(15, 23, 42, 0.14); border-radius: 8px; background: #fff; color: #334155; font: inherit; font-size: 13px; cursor: pointer; user-select: none; }
+.sk-btn:hover { background: #f1f5f9; }
+.sk-btn:active { background: #e2e8f0; }
+.sk-zoom { min-width: 54px; text-align: center; font-variant-numeric: tabular-nums; color: #475569; font-size: 13px; }
+.sk-viewport { position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: grab; touch-action: none; background-color: #eef1f5; background-image: radial-gradient(circle, rgba(15, 23, 42, 0.12) 1px, transparent 1px); background-repeat: repeat; }
+.sk-viewport.is-panning { cursor: grabbing; }
+.sk-stage { position: absolute; inset: 0; }
+.sk-stage > .canvas { transform-origin: 0 0; }
+.sk-hints { position: fixed; left: 16px; bottom: 16px; z-index: 20; width: 268px; padding: 14px 16px 12px; border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 12px; background: rgba(255, 255, 255, 0.97); box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16); font-size: 13px; line-height: 1.7; }
+.sk-hints[hidden] { display: none; }
+.sk-hints h2 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: #0f172a; }
+.sk-hints ul { margin: 0; padding: 0; list-style: none; color: #475569; }
+.sk-hints kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid rgba(15, 23, 42, 0.18); border-bottom-width: 2px; border-radius: 5px; background: #f8fafc; color: #334155; font: inherit; font-size: 12px; text-align: center; }
+.sk-hints-close { position: absolute; top: 6px; right: 8px; border: 0; background: transparent; color: #94a3b8; font-size: 18px; line-height: 1; cursor: pointer; }
+.sk-hints-close:hover { color: #475569; }
+.sk-tip { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.sk-toast { padding: 10px 16px; border-radius: 10px; background: rgba(15, 23, 42, 0.82); color: #fff; font-size: 13px; opacity: 0; transform: translateY(8px); transition: opacity 0.2s ease, transform 0.2s ease; }
+.sk-toast.show { opacity: 1; transform: none; }
+@media print { .sk-bar, .sk-hints, .sk-toast { display: none !important; } }
 `;
 
 const VIEWER_SCRIPT = `
 (function () {
   var bounds = __BOUNDS__;
-  var viewport = document.getElementById('mdr-viewport');
+  var viewport = document.getElementById('sk-viewport');
   var stage = viewport.querySelector('.canvas');
-  var zoomLabel = document.getElementById('mdr-zoom');
-  var hints = document.getElementById('mdr-hints');
-  var toast = document.getElementById('mdr-toast');
+  var zoomLabel = document.getElementById('sk-zoom');
+  var hints = document.getElementById('sk-hints');
+  var toast = document.getElementById('sk-toast');
   var MIN_ZOOM = 0.1;
   var MAX_ZOOM = 4;
   var state = { zoom: 1, panX: 0, panY: 0 };
@@ -180,7 +180,7 @@ const VIEWER_SCRIPT = `
     }
   });
 
-  document.getElementById('mdr-hints-close').addEventListener('click', function () {
+  document.getElementById('sk-hints-close').addEventListener('click', function () {
     hints.hidden = true;
   });
 
@@ -249,23 +249,23 @@ export function buildHtmlDocument({ title, appCss, snapshot }: HtmlExportOptions
 <style>${guardStyleText(VIEWER_CSS)}</style>
 </head>
 <body>
-<div class="mdr-viewer mdr-export-root v-application v-theme--light" data-vxe-ui-theme="light" style="${snapshot.themeVars}">
-  <header class="mdr-bar">
-    <div class="mdr-title" title="${safeTitle}">${safeTitle}</div>
-    <span class="mdr-badge">只读</span>
-    <div class="mdr-tools">
-      <button type="button" class="mdr-btn" data-action="zoom-out" title="缩小（-）">−</button>
-      <span class="mdr-zoom" id="mdr-zoom">100%</span>
-      <button type="button" class="mdr-btn" data-action="zoom-in" title="放大（+）">＋</button>
-      <button type="button" class="mdr-btn" data-action="fit" title="适应窗口（0）">适应</button>
-      <button type="button" class="mdr-btn" data-action="hint" title="操作提示">?</button>
+<div class="sk-viewer sk-export-root v-application v-theme--light" data-vxe-ui-theme="light" style="${snapshot.themeVars}">
+  <header class="sk-bar">
+    <div class="sk-title" title="${safeTitle}">${safeTitle}</div>
+    <span class="sk-badge">只读</span>
+    <div class="sk-tools">
+      <button type="button" class="sk-btn" data-action="zoom-out" title="缩小（-）">−</button>
+      <span class="sk-zoom" id="sk-zoom">100%</span>
+      <button type="button" class="sk-btn" data-action="zoom-in" title="放大（+）">＋</button>
+      <button type="button" class="sk-btn" data-action="fit" title="适应窗口（0）">适应</button>
+      <button type="button" class="sk-btn" data-action="hint" title="操作提示">?</button>
     </div>
   </header>
-  <main class="mdr-viewport" id="mdr-viewport">
-    <div class="mdr-stage">${snapshot.html}</div>
+  <main class="sk-viewport" id="sk-viewport">
+    <div class="sk-stage">${snapshot.html}</div>
   </main>
-  <aside class="mdr-hints" id="mdr-hints">
-    <button type="button" class="mdr-hints-close" id="mdr-hints-close" title="关闭提示">×</button>
+  <aside class="sk-hints" id="sk-hints">
+    <button type="button" class="sk-hints-close" id="sk-hints-close" title="关闭提示">×</button>
     <h2>操作提示</h2>
     <ul>
       <li>拖动空白处平移画布</li>
@@ -275,7 +275,7 @@ export function buildHtmlDocument({ title, appCss, snapshot }: HtmlExportOptions
       <li>双击画布恢复全览</li>
     </ul>
   </aside>
-  <div class="mdr-tip"><div class="mdr-toast" id="mdr-toast"></div></div>
+  <div class="sk-tip"><div class="sk-toast" id="sk-toast"></div></div>
 </div>
 <script>${script.replace(/<\/script/gi, '<\\/script')}</script>
 </body>

@@ -1,5 +1,5 @@
 // 网页端没有 Tauri IPC，笔记文件层退化为 IndexedDB：正文与元信息按结构化克隆存取，不做 tar/压缩
-import { buildMdrfBlob, parseMdrfArchive } from './mdrfArchive';
+import { buildSknBlob, parseSknArchive } from './sknArchive';
 import type {
   ComponentDataFile,
   ComponentDataScope,
@@ -17,8 +17,8 @@ const FILE_INDEX_KEY = 'sketile:file-index';
 const NOTE_KEY_PREFIX = 'sketile:note:';
 const COMPONENT_DATA_KEY_PREFIX = 'sketile:component-data:';
 const TEST_NOTE_PREFIX = '性能测试_';
-const MDRF_EXTENSION = '.mdrf';
-const MDRF_EXTENSION_AT_END = /\.mdrf$/i;
+const SKN_EXTENSION = '.skn';
+const SKN_EXTENSION_AT_END = /\.skn$/i;
 const IMPORT_NAME_FORBIDDEN_CHARS = /[\\/:*?"<>|]/g;
 const IMPORT_NAME_FALLBACK = '导入的笔记';
 const IMPORT_NAME_MAX_ATTEMPTS = 1000;
@@ -29,7 +29,7 @@ const COMPONENT_PATH_FORBIDDEN_CHARS = /[\\:*?"<>|\u0000-\u001f]/;
 const FILE_NAME_FORBIDDEN_CHARS = /[\\/:*?"<>|]/;
 const DRAFT_NOTE_KEY = '__default_draft__';
 const DRAFT_TITLE = '默认画布';
-// 与后端 resolve_mdrf_file_name 对齐：首字符不得空格，尾字符不得空格或点
+// 与后端 resolve_skn_file_name 对齐：首字符不得空格，尾字符不得空格或点
 const FILE_NAME_EDGE_CHARS = /^ |[ .]$/;
 const FILE_NAME_RESERVED = [
   'CON',
@@ -360,14 +360,14 @@ const triggerDownload = (blob: Blob, fileName: string): void => {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 };
 
-export const exportLocalNoteMdrf = async (fileName: string): Promise<string> => {
+export const exportLocalNoteSkn = async (fileName: string): Promise<string> => {
   const { resolved, note } = await requireNote(fileName);
-  const blob = await buildMdrfBlob({
+  const blob = await buildSknBlob({
     meta: note.meta,
     content: note.content,
     componentData: await readComponentData(resolved),
   });
-  const downloadName = `${resolved}${MDRF_EXTENSION}`;
+  const downloadName = `${resolved}${SKN_EXTENSION}`;
   triggerDownload(blob, downloadName);
   return downloadName;
 };
@@ -393,9 +393,9 @@ const allocateImportName = async (preferred: string): Promise<string> => {
   throw new Error('同名笔记过多，导入失败');
 };
 
-export const importLocalNoteMdrf = async (file: File): Promise<string> => {
-  const archive = await parseMdrfArchive(await file.arrayBuffer());
-  const fallbackName = file.name.replace(MDRF_EXTENSION_AT_END, '');
+export const importLocalNoteSkn = async (file: File): Promise<string> => {
+  const archive = await parseSknArchive(await file.arrayBuffer());
+  const fallbackName = file.name.replace(SKN_EXTENSION_AT_END, '');
   const fileName = await allocateImportName(archive.meta.title || fallbackName);
   const note: NoteRecord = {
     meta: { ...archive.meta, title: archive.meta.title || fileName },

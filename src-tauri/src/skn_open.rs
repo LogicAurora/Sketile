@@ -6,9 +6,9 @@ use log::{info, warn};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
-const OPEN_FILE_EVENT: &str = "mdrf-open-file";
+const OPEN_FILE_EVENT: &str = "skn-open-file";
 const MAIN_WINDOW_LABEL: &str = "main";
-const MDRF_EXTENSION: &str = "mdrf";
+const SKN_EXTENSION: &str = "skn";
 
 static PENDING_OPEN_FILE: Mutex<Option<OpenFileRequest>> = Mutex::new(None);
 static NEXT_REQUEST_ID: AtomicU64 = AtomicU64::new(1);
@@ -29,7 +29,7 @@ where
     I: IntoIterator<Item = String>,
 {
     for arg in args {
-        if let Some(path) = mdrf_path_of_arg(&arg) {
+        if let Some(path) = skn_path_of_arg(&arg) {
             deliver(app, path);
         }
     }
@@ -39,7 +39,7 @@ pub fn handle_run_event(app: &AppHandle, event: &tauri::RunEvent) {
     #[cfg(target_os = "macos")]
     if let tauri::RunEvent::Opened { urls } = event {
         for url in urls {
-            if let Some(path) = mdrf_path_of_arg(url.as_str()) {
+            if let Some(path) = skn_path_of_arg(url.as_str()) {
                 deliver(app, path);
             }
         }
@@ -49,17 +49,17 @@ pub fn handle_run_event(app: &AppHandle, event: &tauri::RunEvent) {
     let _ = (app, event);
 }
 
-fn mdrf_path_of_arg(arg: &str) -> Option<PathBuf> {
+fn skn_path_of_arg(arg: &str) -> Option<PathBuf> {
     let path = match url::Url::parse(arg) {
         Ok(url) if url.scheme() == "file" => url.to_file_path().ok()?,
         Ok(_) => return None,
         Err(_) => PathBuf::from(arg),
     };
-    let is_mdrf = path
+    let is_skn = path
         .extension()
         .and_then(|ext| ext.to_str())
-        .is_some_and(|ext| ext.eq_ignore_ascii_case(MDRF_EXTENSION));
-    if !is_mdrf {
+        .is_some_and(|ext| ext.eq_ignore_ascii_case(SKN_EXTENSION));
+    if !is_skn {
         return None;
     }
     // 桌面启动时工作目录可能是 /，相对参数必须先补成绝对路径再交给前端
@@ -100,17 +100,17 @@ pub fn take_pending_open_file() -> Option<OpenFileRequest> {
 mod tests {
     use super::*;
 
-    fn write_temp_mdrf(name: &str) -> PathBuf {
+    fn write_temp_skn(name: &str) -> PathBuf {
         let path =
-            std::env::temp_dir().join(format!("sketile-open-{}-{name}.mdrf", std::process::id()));
+            std::env::temp_dir().join(format!("sketile-open-{}-{name}.skn", std::process::id()));
         std::fs::write(&path, b"test").expect("写入测试笔记");
         path
     }
 
     #[test]
     fn accepts_existing_absolute_path() {
-        let path = write_temp_mdrf("absolute");
-        let parsed = mdrf_path_of_arg(path.to_str().expect("临时路径为 UTF-8"));
+        let path = write_temp_skn("absolute");
+        let parsed = skn_path_of_arg(path.to_str().expect("临时路径为 UTF-8"));
         assert_eq!(parsed.as_deref(), Some(path.as_path()));
         std::fs::remove_file(path).expect("清理测试笔记");
     }
@@ -118,17 +118,17 @@ mod tests {
     #[test]
     fn accepts_file_url_and_uppercase_extension() {
         let path =
-            std::env::temp_dir().join(format!("sketile-open-{}-URL.MDRF", std::process::id()));
+            std::env::temp_dir().join(format!("sketile-open-{}-URL.SKN", std::process::id()));
         std::fs::write(&path, b"test").expect("写入测试笔记");
         let url = url::Url::from_file_path(&path).expect("转换为文件 URL");
-        let parsed = mdrf_path_of_arg(url.as_str());
+        let parsed = skn_path_of_arg(url.as_str());
         assert_eq!(parsed.as_deref(), Some(path.as_path()));
         std::fs::remove_file(path).expect("清理测试笔记");
     }
 
     #[test]
     fn ignores_other_extensions_and_missing_files() {
-        assert!(mdrf_path_of_arg("/tmp/sketile-note.txt").is_none());
-        assert!(mdrf_path_of_arg("/tmp/sketile-missing-note.mdrf").is_none());
+        assert!(skn_path_of_arg("/tmp/sketile-note.txt").is_none());
+        assert!(skn_path_of_arg("/tmp/sketile-missing-note.skn").is_none());
     }
 }

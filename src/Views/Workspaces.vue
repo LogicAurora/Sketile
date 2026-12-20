@@ -206,7 +206,7 @@ onMounted(() => {
                 @click="openEntries(card)"
               >
                 <v-list-item-title>{{ entry.name }}</v-list-item-title>
-                <v-list-item-subtitle>{{ entry.fileName }}.mdrf</v-list-item-subtitle>
+                <v-list-item-subtitle>{{ entry.fileName }}.skn</v-list-item-subtitle>
               </v-list-item>
             </v-list>
             <div v-else class="text-caption text-medium-emphasis py-2">还没有笔记</div>

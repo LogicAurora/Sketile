@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
-  <mime-type type="application/x-sketile-mdrf">
+  <mime-type type="application/x-sketile-skn">
     <comment>Sketile Note</comment>
     <comment xml:lang="zh_CN">Sketile 笔记</comment>
-    <icon name="application-x-sketile-mdrf"/>
-    <glob pattern="*.mdrf"/>
-    <glob pattern="*.MDRF"/>
+    <icon name="application-x-sketile-skn"/>
+    <glob pattern="*.skn"/>
+    <glob pattern="*.SKN"/>
   </mime-type>
 </mime-info>

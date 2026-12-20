@@ -8,10 +8,10 @@
       <dict>
         <key>CFBundleTypeExtensions</key>
         <array>
-          <string>mdrf</string>
+          <string>skn</string>
         </array>
         <key>CFBundleTypeIconFile</key>
-        <string>mdrf.icns</string>
+        <string>skn.icns</string>
         <key>CFBundleTypeName</key>
         <string>Sketile Note</string>
         <key>CFBundleTypeRole</key>
@@ -20,7 +20,7 @@
         <string>Owner</string>
         <key>LSItemContentTypes</key>
         <array>
-          <string>com.logicaurora.sketile.mdrf</string>
+          <string>com.logicaurora.sketile.skn</string>
         </array>
       </dict>
     </array>
@@ -34,15 +34,15 @@
         <key>UTTypeDescription</key>
         <string>Sketile 笔记</string>
         <key>UTTypeIdentifier</key>
-        <string>com.logicaurora.sketile.mdrf</string>
+        <string>com.logicaurora.sketile.skn</string>
         <key>UTTypeTagSpecification</key>
         <dict>
           <key>public.filename-extension</key>
           <array>
-            <string>mdrf</string>
+            <string>skn</string>
           </array>
           <key>public.mime-type</key>
-          <string>application/x-sketile-mdrf</string>
+          <string>application/x-sketile-skn</string>
         </dict>
       </dict>
     </array>

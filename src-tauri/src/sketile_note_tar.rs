@@ -1,13 +1,13 @@
-//! Sketile `.mdrf` 文件的打包与解包。
+//! Sketile `.skn` 文件的打包与解包。
 //!
 //! ```no_run
 //! use std::fs::File;
 //! use std::io;
-//! use sketile_lib::sketile_file_tar::{extract_to_cache, pack_cache};
+//! use sketile_lib::sketile_note_tar::{extract_to_cache, pack_cache};
 //!
 //! let cache_dir = std::env::temp_dir().join("example");
-//! pack_cache(&cache_dir, File::create("out.mdrf")?, true)?;
-//! extract_to_cache(File::open("out.mdrf")?, &cache_dir, true)?;
+//! pack_cache(&cache_dir, File::create("out.skn")?, true)?;
+//! extract_to_cache(File::open("out.skn")?, &cache_dir, true)?;
 //! # Ok::<(), io::Error>(())
 //! ```
 
@@ -156,8 +156,8 @@ pub fn extract_meta<R: Read>(reader: R, compressed: bool) -> Result<Vec<u8>> {
     ))
 }
 
-/// 依据文件头魔数判断 `.mdrf` 是否 gzip 压缩
-pub fn is_mdrf_compressed(path: &Path) -> Result<bool> {
+/// 依据文件头魔数判断 `.skn` 是否 gzip 压缩
+pub fn is_skn_compressed(path: &Path) -> Result<bool> {
     let mut file = File::open(path)?;
     let mut magic = [0u8; 2];
     let read_len = file.read(&mut magic)?;

@@ -34,24 +34,24 @@ export const fileOperations: FileOperations = {
     ),
   getNoteMeta: (location) =>
     route(
-      () => invoke('get_mdr_file_meta', { request: { location } }),
+      () => invoke('get_skn_meta', { request: { location } }),
       () => browserFileOperations.getNoteMeta(location),
     ),
   getNoteBody: (location, debugProgress) =>
     route(
-      () => invoke('get_mdr_file_body', { request: { location, debugProgress } }),
+      () => invoke('get_skn_body', { request: { location, debugProgress } }),
       () => browserFileOperations.getNoteBody(location, debugProgress),
     ),
   setNoteBody: async (location, content, options) => {
     await route(
-      () => invoke('set_mdr_file_body', { request: { location, content } }),
+      () => invoke('set_skn_body', { request: { location, content } }),
       () => browserFileOperations.setNoteBody(location, content, options),
     );
     if (options?.recordActivity !== false) recordFileActivity('modified');
   },
   setNoteMeta: async (location, meta) => {
     await route(
-      () => invoke('set_mdr_file_meta', { request: { location, meta } }),
+      () => invoke('set_skn_meta', { request: { location, meta } }),
       () => browserFileOperations.setNoteMeta(location, meta),
     );
     recordFileActivity('modified');
@@ -59,7 +59,7 @@ export const fileOperations: FileOperations = {
   createNote: (request: CreateNoteRequest) => {
     rememberTags(request.meta.tag ?? []);
     return route(
-      () => invoke<string>('create_mdr_file', { request }),
+      () => invoke<string>('create_skn', { request }),
       () => browserFileOperations.createNote(request),
     ).then((fileName) => {
       recordFileActivity('created');
@@ -68,24 +68,24 @@ export const fileOperations: FileOperations = {
   },
   moveNote: (request: MoveNoteRequest) =>
     route(
-      () => invoke<string>('move_mdr_file', { request }),
+      () => invoke<string>('move_skn', { request }),
       () => browserFileOperations.moveNote(request),
     ),
   moveExternalNote: (request: ExternalNoteMoveRequest) =>
     route(
-      () => invoke<string>('move_mdr_file', { request }),
+      () => invoke<string>('move_skn', { request }),
       () => browserFileOperations.moveExternalNote(request),
     ),
   deleteNote: async (location: NoteFileLocation) => {
     await route(
-      () => invoke('delete_mdrf_file', { request: { location } }),
+      () => invoke('delete_skn_file', { request: { location } }),
       () => browserFileOperations.deleteNote(location),
     );
     recordFileActivity('deleted');
   },
   copyNote: (request: CopyNoteRequest) =>
     route(
-      () => invoke<string>('copy_mdrf_file', { request }),
+      () => invoke<string>('copy_skn_file', { request }),
       () => browserFileOperations.copyNote(request),
     ).then((fileName) => {
       recordFileActivity('created');
@@ -93,7 +93,7 @@ export const fileOperations: FileOperations = {
     }),
   saveNoteAs: (request: SaveNoteAsRequest) =>
     route(
-      () => invoke<string>('save_mdr_file_as', { request }),
+      () => invoke<string>('save_skn_as', { request }),
       () => browserFileOperations.saveNoteAs(request),
     ).then((fileName) => {
       recordFileActivity('created');
@@ -106,7 +106,7 @@ export const fileOperations: FileOperations = {
     ),
   renameNote: async (request: RenameNoteRequest) => {
     const fileName = await route(
-      () => invoke<string>('rename_mdrf_file', { request }),
+      () => invoke<string>('rename_skn_file', { request }),
       () => browserFileOperations.renameNote(request),
     );
     recordFileActivity('modified');
@@ -148,8 +148,8 @@ export {
   clearLocalNotes,
   clearTestNotes,
   createTestNotes,
-  exportLocalNoteMdrf,
-  importLocalNoteMdrf,
+  exportLocalNoteSkn,
+  importLocalNoteSkn,
   moveLocalNoteToWorkspace,
 } from './browserStore';
 

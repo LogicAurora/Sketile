@@ -1,6 +1,6 @@
 <template>
   <!-- 根直接是块壳：几何、手柄、拖拽栏、设置菜单、虚拟化都由它接管 -->
-  <MdrCanvasComponentBase
+  <SkCanvasComponentBase
     v-bind="shell.base"
     :icon="shell.icon"
     :title="shell.title"
@@ -15,13 +15,13 @@
     <template v-if="hasSettings" #settings>
       <slot name="settings" />
     </template>
-  </MdrCanvasComponentBase>
+  </SkCanvasComponentBase>
 </template>
 
 <script setup lang="ts">
 import { useSlots } from 'vue';
 
-import MdrCanvasComponentBase from '../Core/MdrCanvasComponentBase.vue';
+import SkCanvasComponentBase from '../Core/SkCanvasComponentBase.vue';
 
 import { useBlockShell } from './blockContext.ts';
 

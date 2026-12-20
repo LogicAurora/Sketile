@@ -72,7 +72,7 @@ flowchart LR
     B2["viewportToLayout"]
     B3["layoutToCanvasCss"]
   end
-  subgraph MdrCanvas["MdrCanvas.vue"]
+  subgraph SkCanvas["SkCanvas.vue"]
     C1["roundToPx = roundToVisual(zoom, v)"]
     C2["visualY(v) = contentToVisual(t, 0, v).y"]
     C3["预览落点：容器矩形 + 坐标模型反解<br/>（勿用 .canvas BCR，zoom 下语义各引擎不一致）"]

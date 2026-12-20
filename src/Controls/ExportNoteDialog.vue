@@ -48,7 +48,7 @@
             />
           </div>
           <div class="export-dialog__pdf-scroll">
-            <div class="mdr-pdf-preview" :style="{ zoom: previewZoom }">
+            <div class="sk-pdf-preview" :style="{ zoom: previewZoom }">
               <div v-html="pdfPagesHtml"></div>
             </div>
           </div>
@@ -80,7 +80,7 @@
     </v-card>
 
     <div v-if="needsInternalRender" class="export-dialog__offscreen" aria-hidden="true">
-      <MdrCanvas ref="canvasRef" />
+      <SkCanvas ref="canvasRef" />
     </div>
   </v-dialog>
 
@@ -104,7 +104,7 @@ import {
 import { isTauri } from '@tauri-apps/api/core';
 import { error as logError } from '@tauri-apps/plugin-log';
 
-import MdrCanvas from './Canvas/Core/MdrCanvas.vue';
+import SkCanvas from './Canvas/Core/SkCanvas.vue';
 import { fileOperations, noteFileLocationOf } from '../fileOperations';
 import type { EditorNoteRef } from '../utils/editorRoute';
 import { getErrorMessage } from '../utils/getErrorMessage';
@@ -144,7 +144,7 @@ const isOpen = computed({
   set: (value: boolean) => emit('update:modelValue', value),
 });
 
-const canvasRef = ref<InstanceType<typeof MdrCanvas> | null>(null);
+const canvasRef = ref<InstanceType<typeof SkCanvas> | null>(null);
 const stage = ref<Stage>('idle');
 const errorText = ref('');
 const htmlDocument = ref('');

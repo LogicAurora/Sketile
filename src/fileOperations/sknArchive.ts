@@ -1,21 +1,21 @@
-import { buildMdrf, parseMdrf } from '../../src-wasm/pkg/src_wasm.js';
+import { buildSkn, parseSkn } from '../../src-wasm/pkg/src_wasm.js';
 
-export interface MdrfMeta {
+export interface SknMeta {
   title: string;
   description: string;
   tag: string[];
 }
 
-export interface MdrfArchiveSource {
-  meta: MdrfMeta;
+export interface SknArchiveSource {
+  meta: SknMeta;
   content: string;
   componentData: Record<string, Record<string, string>>;
 }
 
-export interface ParsedMdrfArchive extends MdrfArchiveSource {}
+export interface ParsedSknArchive extends SknArchiveSource {}
 
-export async function buildMdrfBlob(source: MdrfArchiveSource): Promise<Blob> {
-  const bytes = buildMdrf(
+export async function buildSknBlob(source: SknArchiveSource): Promise<Blob> {
+  const bytes = buildSkn(
     JSON.stringify(source.meta),
     source.content,
     JSON.stringify(source.componentData),
@@ -27,7 +27,7 @@ export async function buildMdrfBlob(source: MdrfArchiveSource): Promise<Blob> {
   return new Blob([copy.buffer]);
 }
 
-export async function parseMdrfArchive(buffer: ArrayBuffer): Promise<ParsedMdrfArchive> {
-  const json = parseMdrf(new Uint8Array(buffer));
-  return JSON.parse(json) as ParsedMdrfArchive;
+export async function parseSknArchive(buffer: ArrayBuffer): Promise<ParsedSknArchive> {
+  const json = parseSkn(new Uint8Array(buffer));
+  return JSON.parse(json) as ParsedSknArchive;
 }

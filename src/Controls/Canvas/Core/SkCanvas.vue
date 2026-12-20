@@ -270,7 +270,7 @@ import type {
   BlockSize,
   CanvasViewData,
 } from './canvasComponentControllers.ts';
-import type { MdrCanvasComponentShellProps } from './MdrCanvasComponentBase.types.ts';
+import type { SkCanvasComponentShellProps } from './SkCanvasComponentBase.types.ts';
 import type { ResizeConstraints } from '../Registry/resizeConstraints.ts';
 import type { CanvasInteractionState } from './canvasInteractionState.ts';
 import { Z_LAYER } from './zIndex.ts';
@@ -556,7 +556,7 @@ const refreshViewRect = () => {
 const pan = reactive({ x: 0, y: 0 });
 const isPanning = ref(false);
 
-provide('isMdrCanvasPanning', isPanning);
+provide('isSkCanvasPanning', isPanning);
 
 // 坐标无限增长会溢出，所以过大时把块坐标整体并入 origin 重定位（屏幕位置不变）
 const origin = reactive({ x: 0, y: 0 });
@@ -1108,7 +1108,7 @@ const componentRefOf = (item: CanvasItem) => {
 };
 
 // 块组件只收通用壳层属性，块类型相关映射由组件内部自行处理
-const blockBasePropsOf = (item: CanvasItem): MdrCanvasComponentShellProps => {
+const blockBasePropsOf = (item: CanvasItem): SkCanvasComponentShellProps => {
   const layout = layoutOf(item);
   const c = constraintsOf(item);
   return {

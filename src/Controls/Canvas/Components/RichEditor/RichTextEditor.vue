@@ -1,5 +1,5 @@
 <template>
-  <MdrCanvasComponentBase
+  <SkCanvasComponentBase
     ref="baseRef"
     v-bind="props.base"
     :icon="mdiNoteText"
@@ -72,7 +72,7 @@
             </div>
           </Teleport>
           <TextSelectionToolbar
-            :visible="isTextSelectionToolbarVisible && !pendingApply && !isMdrCanvasPanning"
+            :visible="isTextSelectionToolbarVisible && !pendingApply && !isSkCanvasPanning"
             :position="toolbarPosition"
             :is-below-selection="isToolbarBelowSelection"
             :is-bold-active="isBoldActive"
@@ -203,7 +203,7 @@
         </v-list-item>
       </v-list>
     </template>
-  </MdrCanvasComponentBase>
+  </SkCanvasComponentBase>
 </template>
 <script lang="ts">
 import type { RichTextConfig } from '../../Registry/canvasComponents.ts';
@@ -258,7 +258,7 @@ import {
   registerEditorDom,
   viewportToLayout,
 } from './extensions/blockHandleUtils.ts';
-import MdrCanvasComponentBase from '../../Core/MdrCanvasComponentBase.vue';
+import SkCanvasComponentBase from '../../Core/SkCanvasComponentBase.vue';
 import { Z_LAYER } from '../../Core/zIndex.ts';
 import { getErrorMessage } from '../../../../utils/getErrorMessage.ts';
 import { noteFileLocationOf, type NoteFileContext } from '../../../../fileOperations/types.ts';
@@ -275,7 +275,7 @@ import {
   isHeadingCancelIndex,
 } from './formatModes.ts';
 import type { FormatModeId, TextAlignValue } from './formatModes.ts';
-import type { MdrCanvasComponentContentProps } from '../../Core/MdrCanvasComponentBase.types.ts';
+import type { SkCanvasComponentContentProps } from '../../Core/SkCanvasComponentBase.types.ts';
 import type { WidgetConfig } from '../../Registry/canvasComponents.ts';
 import type {
   BlockCanvasController,
@@ -283,7 +283,7 @@ import type {
 } from '../../Core/canvasComponentControllers.ts';
 
 const props = defineProps<
-  MdrCanvasComponentContentProps<WidgetConfig> & {
+  SkCanvasComponentContentProps<WidgetConfig> & {
     virtualized?: boolean;
     snapshot?: string;
   }
@@ -295,7 +295,7 @@ const readOnly = computed(() => props.base.readOnly === true);
 const richTextConfig = computed(() => props.config as RichTextConfig);
 const autoHeight = computed(() => richTextConfig.value.autoHeight === true);
 
-const isMdrCanvasPanning = inject('isMdrCanvasPanning', ref(false));
+const isSkCanvasPanning = inject('isSkCanvasPanning', ref(false));
 
 // 块组件是 base 的父级、inject 拿不到子级 provide，所以经 ref 取 base 暴露的 controller
 const baseRef = ref<{

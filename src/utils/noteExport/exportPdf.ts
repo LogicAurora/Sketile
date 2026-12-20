@@ -13,22 +13,22 @@ const PRINT_READY_DELAY_MS = 120;
 const PRINT_CLEANUP_DELAY_MS = 60_000;
 
 export const PDF_PREVIEW_CSS = `
-.mdr-pdf-preview { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 20px; background: #e9edf3; }
+.sk-pdf-preview { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 20px; background: #e9edf3; }
 html { color-scheme: light; }
-.mdr-page { position: relative; width: ${PAGE_WIDTH}px; height: ${PAGE_HEIGHT}px; background: #fff; box-shadow: 0 8px 26px rgba(15, 23, 42, 0.18); overflow: hidden; }
-.mdr-page-theme { width: 100%; height: 100%; color-scheme: light; }
-.mdr-page-clip { position: relative; width: ${CLIP_WIDTH}px; height: ${CLIP_HEIGHT}px; margin: ${PAGE_MARGIN}px; overflow: hidden; }
-.mdr-page-stage { position: relative; width: ${CLIP_WIDTH}px; height: ${CLIP_HEIGHT}px; transform-origin: 0 0; }
-.mdr-page-stage > .canvas { transform-origin: 0 0; }
-.mdr-page-footer { position: absolute; left: ${PAGE_MARGIN}px; right: ${PAGE_MARGIN}px; bottom: 10px; display: flex; justify-content: space-between; color: #94a3b8; font-size: 11px; }
-.mdr-print-root { display: none; }
+.sk-page { position: relative; width: ${PAGE_WIDTH}px; height: ${PAGE_HEIGHT}px; background: #fff; box-shadow: 0 8px 26px rgba(15, 23, 42, 0.18); overflow: hidden; }
+.sk-page-theme { width: 100%; height: 100%; color-scheme: light; }
+.sk-page-clip { position: relative; width: ${CLIP_WIDTH}px; height: ${CLIP_HEIGHT}px; margin: ${PAGE_MARGIN}px; overflow: hidden; }
+.sk-page-stage { position: relative; width: ${CLIP_WIDTH}px; height: ${CLIP_HEIGHT}px; transform-origin: 0 0; }
+.sk-page-stage > .canvas { transform-origin: 0 0; }
+.sk-page-footer { position: absolute; left: ${PAGE_MARGIN}px; right: ${PAGE_MARGIN}px; bottom: 10px; display: flex; justify-content: space-between; color: #94a3b8; font-size: 11px; }
+.sk-print-root { display: none; }
 @media print {
   @page { size: A4; margin: 0; }
   html, body { margin: 0 !important; padding: 0 !important; height: auto !important; overflow: visible !important; background: #fff !important; }
-  body > *:not(.mdr-print-root) { display: none !important; }
-  .mdr-print-root { display: block !important; }
-  .mdr-page { width: 210mm !important; height: 297mm !important; box-shadow: none !important; break-after: page; page-break-after: always; }
-  .mdr-page:last-child { break-after: auto; page-break-after: auto; }
+  body > *:not(.sk-print-root) { display: none !important; }
+  .sk-print-root { display: block !important; }
+  .sk-page { width: 210mm !important; height: 297mm !important; box-shadow: none !important; break-after: page; page-break-after: always; }
+  .sk-page:last-child { break-after: auto; page-break-after: auto; }
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 }
 `;
@@ -40,7 +40,7 @@ export function ensurePdfPreviewStyles(): void {
   if (isCssInjected) return;
   isCssInjected = true;
   const style = document.createElement('style');
-  style.id = 'mdr-pdf-preview-styles';
+  style.id = 'sk-pdf-preview-styles';
   style.textContent = PDF_PREVIEW_CSS;
   document.head.appendChild(style);
 }
@@ -61,15 +61,15 @@ export function buildPdfPages(snapshot: ExportCanvasSnapshot, title: string): Pd
 
   for (let index = 0; index < pageCount; index += 1) {
     const offsetY = -snapshot.bounds.minY - index * pageContentHeight;
-    pages.push(`<section class="mdr-page">
-  <div class="mdr-page-theme v-application v-theme--light" data-vxe-ui-theme="light" style="${snapshot.themeVars}">
-    <div class="mdr-page-clip">
-      <div class="mdr-page-stage" style="transform: scale(${scale}) translate(${centerX}px, ${offsetY}px)">
+    pages.push(`<section class="sk-page">
+  <div class="sk-page-theme v-application v-theme--light" data-vxe-ui-theme="light" style="${snapshot.themeVars}">
+    <div class="sk-page-clip">
+      <div class="sk-page-stage" style="transform: scale(${scale}) translate(${centerX}px, ${offsetY}px)">
         ${snapshot.html}
       </div>
     </div>
   </div>
-  <footer class="mdr-page-footer"><span>${escapeHtml(title)}</span><span>第 ${index + 1} / ${pageCount} 页</span></footer>
+  <footer class="sk-page-footer"><span>${escapeHtml(title)}</span><span>第 ${index + 1} / ${pageCount} 页</span></footer>
 </section>`);
   }
 
@@ -81,9 +81,9 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // 打印根挂到 body：WebView 打印整页，靠 @media print 只留它
 export async function printPdfPages(pagesHtml: string): Promise<void> {
   ensurePdfPreviewStyles();
-  document.querySelectorAll('.mdr-print-root').forEach((stale) => stale.remove());
+  document.querySelectorAll('.sk-print-root').forEach((stale) => stale.remove());
   const root = document.createElement('div');
-  root.className = 'mdr-print-root';
+  root.className = 'sk-print-root';
   root.innerHTML = pagesHtml;
   document.body.appendChild(root);
   await wait(PRINT_READY_DELAY_MS);

@@ -59,27 +59,27 @@
       "appimage": {
         "bundleMediaFramework": false,
         "files": {
-          "usr/share/icons/hicolor/32x32/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/32x32.png",
-          "usr/share/icons/hicolor/48x48/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/48x48.png",
-          "usr/share/icons/hicolor/64x64/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/64x64.png",
-          "usr/share/icons/hicolor/128x128/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/128x128.png",
-          "usr/share/icons/hicolor/256x256/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/256x256.png",
-          "usr/share/icons/hicolor/512x512/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/512x512.png",
-          "usr/share/icons/hicolor/scalable/mimetypes/application-x-sketile-mdrf.svg": "icons/mimetypes/application-x-sketile-mdrf.svg",
-          "usr/share/mime/packages/application-x-sketile-mdrf.xml": "packaging/mime/application-x-sketile-mdrf.xml"
+          "usr/share/icons/hicolor/32x32/mimetypes/application-x-sketile-skn.png": "icons/mimetypes/32x32.png",
+          "usr/share/icons/hicolor/48x48/mimetypes/application-x-sketile-skn.png": "icons/mimetypes/48x48.png",
+          "usr/share/icons/hicolor/64x64/mimetypes/application-x-sketile-skn.png": "icons/mimetypes/64x64.png",
+          "usr/share/icons/hicolor/128x128/mimetypes/application-x-sketile-skn.png": "icons/mimetypes/128x128.png",
+          "usr/share/icons/hicolor/256x256/mimetypes/application-x-sketile-skn.png": "icons/mimetypes/256x256.png",
+          "usr/share/icons/hicolor/512x512/mimetypes/application-x-sketile-skn.png": "icons/mimetypes/512x512.png",
+          "usr/share/icons/hicolor/scalable/mimetypes/application-x-sketile-skn.svg": "icons/mimetypes/application-x-sketile-skn.svg",
+          "usr/share/mime/packages/application-x-sketile-skn.xml": "packaging/mime/application-x-sketile-skn.xml"
         }
       },
       "deb": {
         "section": "editors",
         "files": {
-          "/usr/share/icons/hicolor/32x32/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/32x32.png",
-          "/usr/share/icons/hicolor/48x48/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/48x48.png",
-          "/usr/share/icons/hicolor/64x64/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/64x64.png",
-          "/usr/share/icons/hicolor/128x128/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/128x128.png",
-          "/usr/share/icons/hicolor/256x256/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/256x256.png",
-          "/usr/share/icons/hicolor/512x512/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/512x512.png",
-          "/usr/share/icons/hicolor/scalable/mimetypes/application-x-sketile-mdrf.svg": "icons/mimetypes/application-x-sketile-mdrf.svg",
-          "/usr/share/mime/packages/application-x-sketile-mdrf.xml": "packaging/mime/application-x-sketile-mdrf.xml"
+          "/usr/share/icons/hicolor/32x32/mimetypes/application-x-sketile-skn.png": "icons/mimetypes/32x32.png",
+          "/usr/share/icons/hicolor/48x48/mimetypes/application-x-sketile-skn.png": "icons/mimetypes/48x48.png",
+          "/usr/share/icons/hicolor/64x64/mimetypes/application-x-sketile-skn.png": "icons/mimetypes/64x64.png",
+          "/usr/share/icons/hicolor/128x128/mimetypes/application-x-sketile-skn.png": "icons/mimetypes/128x128.png",
+          "/usr/share/icons/hicolor/256x256/mimetypes/application-x-sketile-skn.png": "icons/mimetypes/256x256.png",
+          "/usr/share/icons/hicolor/512x512/mimetypes/application-x-sketile-skn.png": "icons/mimetypes/512x512.png",
+          "/usr/share/icons/hicolor/scalable/mimetypes/application-x-sketile-skn.svg": "icons/mimetypes/application-x-sketile-skn.svg",
+          "/usr/share/mime/packages/application-x-sketile-skn.xml": "packaging/mime/application-x-sketile-skn.xml"
         },
         "postInstallScript": "packaging/mime/postinst.sh",
         "postRemoveScript": "packaging/mime/postrm.sh",
@@ -88,14 +88,14 @@
       "rpm": {
         "epoch": 0,
         "files": {
-          "/usr/share/icons/hicolor/32x32/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/32x32.png",
-          "/usr/share/icons/hicolor/48x48/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/48x48.png",
-          "/usr/share/icons/hicolor/64x64/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/64x64.png",
-          "/usr/share/icons/hicolor/128x128/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/128x128.png",
-          "/usr/share/icons/hicolor/256x256/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/256x256.png",
-          "/usr/share/icons/hicolor/512x512/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/512x512.png",
-          "/usr/share/icons/hicolor/scalable/mimetypes/application-x-sketile-mdrf.svg": "icons/mimetypes/application-x-sketile-mdrf.svg",
-          "/usr/share/mime/packages/application-x-sketile-mdrf.xml": "packaging/mime/application-x-sketile-mdrf.xml"
+          "/usr/share/icons/hicolor/32x32/mimetypes/application-x-sketile-skn.png": "icons/mimetypes/32x32.png",
+          "/usr/share/icons/hicolor/48x48/mimetypes/application-x-sketile-skn.png": "icons/mimetypes/48x48.png",
+          "/usr/share/icons/hicolor/64x64/mimetypes/application-x-sketile-skn.png": "icons/mimetypes/64x64.png",
+          "/usr/share/icons/hicolor/128x128/mimetypes/application-x-sketile-skn.png": "icons/mimetypes/128x128.png",
+          "/usr/share/icons/hicolor/256x256/mimetypes/application-x-sketile-skn.png": "icons/mimetypes/256x256.png",
+          "/usr/share/icons/hicolor/512x512/mimetypes/application-x-sketile-skn.png": "icons/mimetypes/512x512.png",
+          "/usr/share/icons/hicolor/scalable/mimetypes/application-x-sketile-skn.svg": "icons/mimetypes/application-x-sketile-skn.svg",
+          "/usr/share/mime/packages/application-x-sketile-skn.xml": "packaging/mime/application-x-sketile-skn.xml"
         },
         "release": "1",
         "postInstallScript": "packaging/mime/postinst.sh",
@@ -105,14 +105,14 @@
     },
     "fileAssociations": [
       {
-        "ext": ["mdrf"],
+        "ext": ["skn"],
         "name": "Sketile Note",
         "description": "Sketile 笔记",
-        "mimeType": "application/x-sketile-mdrf",
+        "mimeType": "application/x-sketile-skn",
         "role": "Editor",
         "rank": "Owner",
         "exportedType": {
-          "identifier": "com.logicaurora.sketile.mdrf",
+          "identifier": "com.logicaurora.sketile.skn",
           "conformsTo": ["public.data"]
         }
       }
@@ -120,7 +120,7 @@
     "resources": {
       "../license/Excalifont/OFL.txt": "license/Excalifont/OFL.txt",
       "../license/小赖字体/OFL.txt": "license/小赖字体/OFL.txt",
-      "icons/mimetypes/mdrf.ico": "mdrf.ico"
+      "icons/mimetypes/skn.ico": "skn.ico"
     },
     "windows": {
       "nsis": {
@@ -129,7 +129,7 @@
     },
     "macOS": {
       "files": {
-        "Resources/mdrf.icns": "icons/mimetypes/mdrf.icns"
+        "Resources/skn.icns": "icons/mimetypes/skn.icns"
       },
       "infoPlist": "packaging/macos-info.plist"
     }

@@ -37,8 +37,8 @@ package() {
   install -Dm755 "$(_target_dir)/release/Sketile" "$pkgdir/usr/bin/sketile"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 packaging/arch/sketile.desktop "$pkgdir/usr/share/applications/sketile.desktop"
-  install -Dm644 src-tauri/packaging/mime/application-x-sketile-mdrf.xml \
-    "$pkgdir/usr/share/mime/packages/application-x-sketile-mdrf.xml"
+  install -Dm644 src-tauri/packaging/mime/application-x-sketile-skn.xml \
+    "$pkgdir/usr/share/mime/packages/application-x-sketile-skn.xml"
 
   install -Dm644 src-tauri/icons/32x32.png \
     "$pkgdir/usr/share/icons/hicolor/32x32/apps/sketile.png"
@@ -53,9 +53,9 @@ package() {
 
   for size in 32 48 64 128 256 512; do
     install -Dm644 "src-tauri/icons/mimetypes/${size}x${size}.png" \
-      "$pkgdir/usr/share/icons/hicolor/${size}x${size}/mimetypes/application-x-sketile-mdrf.png"
+      "$pkgdir/usr/share/icons/hicolor/${size}x${size}/mimetypes/application-x-sketile-skn.png"
   done
-  install -Dm644 src-tauri/icons/mimetypes/application-x-sketile-mdrf.svg \
-    "$pkgdir/usr/share/icons/hicolor/scalable/mimetypes/application-x-sketile-mdrf.svg"
+  install -Dm644 src-tauri/icons/mimetypes/application-x-sketile-skn.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/mimetypes/application-x-sketile-skn.svg"
 }
 

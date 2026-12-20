@@ -11,7 +11,7 @@ const INTERACTIVE_SELECTORS = [
   '.annotation-catcher',
   '.component-settings-menu',
   '.block-handle-popup',
-  '.mdr-export-ignore',
+  '.sk-export-ignore',
 ].join(',');
 
 const BLOB_URL_PATTERN = /url\((['"]?)(blob:[^)'"]+)\1\)/g;

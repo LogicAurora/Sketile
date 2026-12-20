@@ -49,9 +49,9 @@ import { loadRecentNotes } from '../utils/homeActivity';
 import { createBlankNoteLocation } from '../utils/blankNote';
 import { useOpenNote } from '../utils/useOpenNote';
 import {
-  exportLocalNoteMdrf,
+  exportLocalNoteSkn,
   fileOperations,
-  importLocalNoteMdrf,
+  importLocalNoteSkn,
   isValidNoteFileName,
   NOTE_FILE_NAME_MAX_LEN,
   NOTE_FILE_NAME_RULE_HINT,
@@ -100,7 +100,7 @@ let editorPreload: Promise<unknown> | undefined;
 const DEFAULT_SECTION_ID = 'default';
 const RECENT_SECTION_ID = 'recent';
 const EXTERNAL_SECTION_ID = 'external';
-const MDRF_EXTENSION_PATTERN = /\.mdrf$/i;
+const SKN_EXTENSION_PATTERN = /\.skn$/i;
 const PATH_SEPARATORS = /[\\/]/;
 
 interface WorkspaceSection {
@@ -146,7 +146,7 @@ async function createBlankNote() {
   }
 }
 
-// 桌面版的 .mdrf 已是真实文件，导出与上传都只对浏览器预览有意义
+// 桌面版的 .skn 已是真实文件，导出与上传都只对浏览器预览有意义
 const isWebEnv = !isTauri();
 const exportingFileName = ref('');
 const hint = ref('');
@@ -160,7 +160,7 @@ function showHint(message: string) {
 async function exportNoteSet(noteSet: NoteSetItem) {
   exportingFileName.value = noteSet.fileName;
   try {
-    showHint(`已导出 ${await exportLocalNoteMdrf(noteSet.fileName)}`);
+    showHint(`已导出 ${await exportLocalNoteSkn(noteSet.fileName)}`);
   } catch (error) {
     showHint(`导出失败：${getErrorMessage(error)}`);
   } finally {
@@ -274,6 +274,8 @@ let hasLoadedSection = false;
 const COLLAPSE_BUFFER = 10;
 // teleport 尚未渲染时的兜底按钮宽度（Vuetify icon comfortable 约 40px）
 const FALLBACK_BUTTON_WIDTH = 40;
+// 展开态 4 个按钮（搜索/排序/筛选/引导）vs 折叠态 1 个「更多」，模板增删按钮必须同步
+const HIDDEN_BUTTONS_WHEN_COMPACT = 3;
 
 const isCompactToolbar = ref(false);
 let titleResizeObserver: ResizeObserver | null = null;
@@ -319,7 +321,8 @@ function evaluateCompact() {
   const rightEl = findRightActionsEl();
   const measured = rightEl?.getBoundingClientRect().width ?? 0;
   const singleButtonWidth = measured > 0 ? measured : FALLBACK_BUTTON_WIDTH;
-  const delta = singleButtonWidth * 2;
+  // 差值少算一格时恢复阈值会落进折叠阈值区间，标题就会来回抽搐
+  const delta = singleButtonWidth * HIDDEN_BUTTONS_WHEN_COMPACT;
   const availableIfExpanded = available - delta;
 
   // 展开后仍能完整放下标题才恢复
@@ -727,7 +730,7 @@ async function onUploadSelected(event: Event) {
   if (!file) return;
   isImporting.value = true;
   try {
-    const imported = await importLocalNoteMdrf(file);
+    const imported = await importLocalNoteSkn(file);
     const entry = await fetchNoteSetEntry(imported);
     await rememberExternalNote({
       localName: imported,
@@ -745,13 +748,13 @@ async function onUploadSelected(event: Event) {
 }
 
 const fileNameOfPath = (path: string): string =>
-  path.split(PATH_SEPARATORS).pop()?.replace(MDRF_EXTENSION_PATTERN, '') ?? '未命名笔记';
+  path.split(PATH_SEPARATORS).pop()?.replace(SKN_EXTENSION_PATTERN, '') ?? '未命名笔记';
 
 async function openExternalFile() {
   const selected = await openNativeDialog({
     multiple: false,
     directory: false,
-    filters: [{ name: 'Sketile 笔记', extensions: ['mdrf'] }],
+    filters: [{ name: 'Sketile 笔记', extensions: ['skn'] }],
   });
   if (typeof selected !== 'string') return;
   const fileName = fileNameOfPath(selected);
@@ -831,7 +834,7 @@ const noteSetArgsOf = (item: NoteSetItem) => ({
 });
 
 const renamePathFileName = (path: string, name: string): string =>
-  path.replace(FILE_NAME_IN_PATH, `${name}.mdrf`);
+  path.replace(FILE_NAME_IN_PATH, `${name}.skn`);
 
 function isSelected(item: NoteSetItem): boolean {
   return selectedKeys.value.includes(noteSetKeyOf(item));
@@ -1559,7 +1562,7 @@ function formatUpdatedAt(timestamp: number): string {
               "
               :text="
                 activeSection.kind === 'external'
-                  ? '打开一个 .mdrf 文件后，会出现在这里'
+                  ? '打开一个 .skn 文件后，会出现在这里'
                   : isRecentSection
                     ? '打开过默认画布或工作区笔记后，会出现在这里'
                     : '新建一份便签，开始记录你的想法'
@@ -1649,7 +1652,7 @@ function formatUpdatedAt(timestamp: number): string {
                       打开:[{{ formatUpdatedAt(lastOpenedAt(noteSet)!) }}]
                     </span>
                     <span
-                      >文件名:[{{ noteSet.draft ? '默认画布' : `${noteSet.fileName}.mdrf` }}]</span
+                      >文件名:[{{ noteSet.draft ? '默认画布' : `${noteSet.fileName}.skn` }}]</span
                     >
                   </v-card-subtitle>
                   <v-card-text class="note-sets-card__body px-4 pt-2 pb-7">
@@ -1826,7 +1829,7 @@ function formatUpdatedAt(timestamp: number): string {
           <template v-if="previewNote">
             <div class="note-sets-preview__title">{{ previewNote.name }}</div>
             <div class="text-caption text-medium-emphasis note-sets-preview__file">
-              {{ previewNote.draft ? '默认画布' : `${previewNote.fileName}.mdrf` }}
+              {{ previewNote.draft ? '默认画布' : `${previewNote.fileName}.skn` }}
             </div>
             <div class="d-flex flex-wrap ga-x-3 ga-y-1 text-caption mt-3">
               <span>编辑 {{ formatUpdatedAt(previewNote.updatedAt) }}</span>
@@ -1889,7 +1892,7 @@ function formatUpdatedAt(timestamp: number): string {
         </aside>
       </div>
     </div>
-    <input ref="uploadInput" type="file" accept=".mdrf" class="d-none" @change="onUploadSelected" />
+    <input ref="uploadInput" type="file" accept=".skn" class="d-none" @change="onUploadSelected" />
     <div class="speed-dial-anchor">
       <v-speed-dial
         location="top center"
@@ -1928,7 +1931,7 @@ function formatUpdatedAt(timestamp: number): string {
           key="upload"
           :icon="mdiUpload"
           color="tertiary"
-          title="导入 .mdrf"
+          title="导入 .skn"
           variant="flat"
           @click="triggerUpload"
         />

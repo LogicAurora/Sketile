@@ -12,15 +12,15 @@ use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, UNIX_EPOCH};
 use tauri::{Emitter, Window};
 
-use crate::sketile_file_cache::{
+use crate::sketile_note_cache::{
     SketileFileCache, invalidate_named, named_cache_dir, read_signature, signature_path,
     write_signature,
 };
-use crate::sketile_file_struct::{SketileFileBody, SketileFileMeta, SketileFileMetaView};
-use crate::sketile_file_tar::{
-    extract_meta, extract_to_cache_with_progress, is_mdrf_compressed, pack_cache,
+use crate::sketile_note_struct::{SketileFileBody, SketileFileMeta, SketileFileMetaView};
+use crate::sketile_note_tar::{
+    extract_meta, extract_to_cache_with_progress, is_skn_compressed, pack_cache,
 };
-use crate::{sketile_file_dir, tauri_cmd};
+use crate::{sketile_note_dir, tauri_cmd};
 
 // 文件名校验规则须与前端 fileOperations/noteFileName 保持一致，集中为常量避免两处漂移
 const SKETILE_FILE_FORBIDDEN_CHARS: [char; 9] = ['\\', '/', ':', '*', '?', '"', '<', '>', '|'];
@@ -42,7 +42,7 @@ const PROGRESS_COMPLETE: u32 = 100;
 const DEBUG_PROGRESS_DELAY: Duration = Duration::from_millis(180);
 const SCREENSHOT_MAX_BYTES: usize = 64 * 1024 * 1024;
 
-// .mdrf 是整包重写，并发保存会让后写者覆盖前者的块数据，所以写入串行化
+// .skn 是整包重写，并发保存会让后写者覆盖前者的块数据，所以写入串行化
 static FILE_WRITE_LOCK: Mutex<()> = Mutex::new(());
 
 pub(crate) fn lock_file_write() -> MutexGuard<'static, ()> {
@@ -81,7 +81,7 @@ pub(crate) enum NoteFileLocation {
 }
 
 // 默认草稿固定落在应用配置目录，不归任何工作区，也不出现在文件列表
-const DEFAULT_DRAFT_FILE_NAME: &str = "default.mdrf";
+const DEFAULT_DRAFT_FILE_NAME: &str = "default.skn";
 const DEFAULT_DRAFT_TITLE: &str = "默认画布";
 
 #[derive(Deserialize)]
@@ -185,7 +185,7 @@ pub(crate) struct RenameNoteRequest {
 }
 
 tauri_cmd! {
-    pub fn get_mdr_file_meta(request: GetNoteMetaRequest) -> anyhow::Result<SketileFileMetaView> {
+    pub fn get_skn_meta(request: GetNoteMetaRequest) -> anyhow::Result<SketileFileMetaView> {
         let location = resolve_note_archive(&request.location)
             .context("校验笔记文件位置")?;
         ensure_note_archive_exists(&request.location, &location)?;
@@ -193,29 +193,29 @@ tauri_cmd! {
         if !path.is_file() {
             return Err(anyhow::anyhow!("文件不存在或者是个目录"));
         }
-        let compressed = is_mdrf_compressed(&path).context("检测笔记压缩格式")?;
+        let compressed = is_skn_compressed(&path).context("检测笔记压缩格式")?;
         let signature = archive_signature(&path)?;
         let data = read_note_meta_xml(&path, compressed, &signature)?;
         let xml = String::from_utf8(data).context("转换笔记元信息编码")?;
-        let meta = deserialize_mdr_file_meta_xml(&xml).context("解码笔记元信息")?;
+        let meta = deserialize_skn_meta_xml(&xml).context("解码笔记元信息")?;
         let updated_at = read_file_modified_millis(&path)?;
         Ok(SketileFileMetaView { meta, updated_at })
     }
 
-    pub fn set_mdr_file_body(request: SetNoteBodyRequest) -> anyhow::Result<()> {
+    pub fn set_skn_body(request: SetNoteBodyRequest) -> anyhow::Result<()> {
         let _guard = lock_file_write();
         let location = resolve_note_archive(&request.location)
             .context("校验笔记文件位置")?;
         ensure_note_archive_exists(&request.location, &location)?;
         require_archive_file(&location)?;
-        let compressed = is_mdrf_compressed(&location.archive).context("检测笔记压缩格式")?;
+        let compressed = is_skn_compressed(&location.archive).context("检测笔记压缩格式")?;
         let (cache, _) = open_note_cache(&location.archive, compressed)?;
-        let body_xml = serialize_mdr_file_body_xml(SketileFileBody {
+        let body_xml = serialize_skn_body_xml(SketileFileBody {
             content: request.content,
         })
             .context("编码笔记正文")?;
         cache.write_file("body.json", body_xml.as_bytes()).context("写入笔记正文缓存")?;
-        // body 已更新，所以重新打包同步到 .mdrf
+        // body 已更新，所以重新打包同步到 .skn
         flush_note_cache(&location.archive, &cache, compressed).context("保存笔记文件")?;
         info!("保存笔记正文成功：{}", location.note_name);
         Ok(())
@@ -241,11 +241,11 @@ tauri_cmd! {
         }
         let decoded = image::load_from_memory(&bytes).context("解码截图")?;
         let (width, height) = (decoded.width(), decoded.height());
-        let compressed = is_mdrf_compressed(&location.archive).context("检测笔记压缩格式")?;
+        let compressed = is_skn_compressed(&location.archive).context("检测笔记压缩格式")?;
         let (cache, _) = open_note_cache(&location.archive, compressed)?;
         let body_bytes = cache.read_file("body.json").context("读取笔记正文缓存")?;
         let body_xml = String::from_utf8(body_bytes).context("转换笔记正文编码")?;
-        let mut body = deserialize_mdr_file_body_xml(&body_xml).context("解码笔记正文")?;
+        let mut body = deserialize_skn_body_xml(&body_xml).context("解码笔记正文")?;
         let block_uuid = uuid::Uuid::new_v4().to_string();
         body.content = crate::note_append::append_screenshot(
             &body.content,
@@ -258,29 +258,29 @@ tauri_cmd! {
         let asset_dir = cache.path().join("ComponentsData").join(&block_uuid);
         std::fs::create_dir_all(&asset_dir).context("创建截图组件目录")?;
         std::fs::write(asset_dir.join("image.png"), bytes).context("写入截图资产")?;
-        let body_xml = serialize_mdr_file_body_xml(body).context("编码笔记正文")?;
+        let body_xml = serialize_skn_body_xml(body).context("编码笔记正文")?;
         cache.write_file("body.json", body_xml.as_bytes()).context("写入笔记正文缓存")?;
         flush_note_cache(&location.archive, &cache, compressed).context("保存笔记文件")?;
         info!("截图冷插入成功：{} ({block_uuid})", location.note_name);
         Ok(CommitScreenshotOutcome::Inserted { block_uuid })
     }
 
-    pub fn set_mdr_file_meta(request: SetNoteMetaRequest) -> anyhow::Result<()> {
+    pub fn set_skn_meta(request: SetNoteMetaRequest) -> anyhow::Result<()> {
         let _guard = lock_file_write();
         let location = resolve_note_archive(&request.location)
             .context("校验笔记文件位置")?;
         ensure_note_archive_exists(&request.location, &location)?;
         require_archive_file(&location)?;
-        let compressed = is_mdrf_compressed(&location.archive).context("检测笔记压缩格式")?;
+        let compressed = is_skn_compressed(&location.archive).context("检测笔记压缩格式")?;
         let (cache, _) = open_note_cache(&location.archive, compressed)?;
-        let meta_xml = serialize_mdr_file_meta_xml(request.meta).context("编码笔记元信息")?;
+        let meta_xml = serialize_skn_meta_xml(request.meta).context("编码笔记元信息")?;
         cache.write_file("meta.json", meta_xml.as_bytes()).context("写入笔记元信息缓存")?;
         flush_note_cache(&location.archive, &cache, compressed).context("保存笔记文件")?;
         info!("保存笔记元信息成功：{}", location.note_name);
         Ok(())
     }
 
-    pub fn create_mdr_file(request: CreateNoteRequest) -> anyhow::Result<String> {
+    pub fn create_skn(request: CreateNoteRequest) -> anyhow::Result<String> {
         let _guard = lock_file_write();
         let location = resolve_note_archive(&NoteFileLocation::Workspace {
             file_name: request.file_name,
@@ -297,12 +297,12 @@ tauri_cmd! {
         Ok(location.note_name)
     }
 
-    pub fn move_mdr_file(request: MoveNoteRequest) -> anyhow::Result<String> {
+    pub fn move_skn(request: MoveNoteRequest) -> anyhow::Result<String> {
         let _guard = lock_file_write();
         let source = resolve_note_archive(&request.location)
             .context("校验笔记文件位置")?;
         let target_dir = resolve_workspace_location(&request.target)?;
-        let target = target_dir.join(format!("{}.mdrf", source.note_name));
+        let target = target_dir.join(format!("{}.skn", source.note_name));
         // 目标就是当前目录，按成功处理，前端不必区分空移动
         if target == source.archive {
             return Ok(source.note_name);
@@ -318,7 +318,7 @@ tauri_cmd! {
         Ok(source.note_name)
     }
 
-    pub fn delete_mdrf_file(request: DeleteNoteRequest) -> anyhow::Result<()> {
+    pub fn delete_skn_file(request: DeleteNoteRequest) -> anyhow::Result<()> {
         let _guard = lock_file_write();
         if matches!(request.location, NoteFileLocation::Draft) {
             anyhow::bail!("默认画布不可删除，请使用清空默认画布");
@@ -334,7 +334,7 @@ tauri_cmd! {
         Ok(())
     }
 
-    pub fn copy_mdrf_file(request: CopyNoteRequest) -> anyhow::Result<String> {
+    pub fn copy_skn_file(request: CopyNoteRequest) -> anyhow::Result<String> {
         let _guard = lock_file_write();
         let source = resolve_note_archive(&request.location)
             .context("校验笔记文件位置")?;
@@ -349,15 +349,15 @@ tauri_cmd! {
         Ok(note_name)
     }
 
-    pub fn save_mdr_file_as(request: SaveNoteAsRequest) -> anyhow::Result<String> {
+    pub fn save_skn_as(request: SaveNoteAsRequest) -> anyhow::Result<String> {
         let _guard = lock_file_write();
         let source = resolve_note_archive(&request.location)
             .context("校验笔记文件位置")?;
         ensure_note_archive_exists(&request.location, &source)?;
         require_archive_file(&source)?;
         let target_dir = resolve_workspace_location(&request.workspace)?;
-        let note_name = resolve_mdrf_file_name(&request.file_name)?;
-        let target = target_dir.join(format!("{note_name}.mdrf"));
+        let note_name = resolve_skn_file_name(&request.file_name)?;
+        let target = target_dir.join(format!("{note_name}.skn"));
         if target == source.archive {
             rewrite_note_meta(&target, request.meta).context("同步笔记元信息")?;
             return Ok(note_name);
@@ -381,7 +381,7 @@ tauri_cmd! {
         Ok(())
     }
 
-    pub fn rename_mdrf_file(request: RenameNoteRequest) -> anyhow::Result<String> {
+    pub fn rename_skn_file(request: RenameNoteRequest) -> anyhow::Result<String> {
         let _guard = lock_file_write();
         let source = resolve_note_archive(&request.location)
             .context("校验笔记文件位置")?;
@@ -406,12 +406,12 @@ tauri_cmd! {
 }
 
 #[tauri::command]
-pub async fn get_mdr_file_body(
+pub async fn get_skn_body(
     window: Window,
     request: GetNoteBodyRequest,
 ) -> Result<SketileFileBody, tauri::ipc::InvokeError> {
     let result = tauri::async_runtime::spawn_blocking(move || {
-        read_mdr_file_body(
+        read_skn_body(
             &window,
             &request.location,
             request.debug_progress.unwrap_or(false),
@@ -419,19 +419,16 @@ pub async fn get_mdr_file_body(
     })
     .await
     .map_err(|error| {
-        log::error!(
-            "IPC 命令 get_mdr_file_body 执行失败：读取任务异常：{}",
-            error
-        );
+        log::error!("IPC 命令 get_skn_body 执行失败：读取任务异常：{}", error);
         tauri::ipc::InvokeError::from(format!("读取笔记任务异常：{error}"))
     })?;
     result.map_err(|error| {
-        log::error!("IPC 命令 get_mdr_file_body 执行失败：{:#}", error);
+        log::error!("IPC 命令 get_skn_body 执行失败：{:#}", error);
         tauri::ipc::InvokeError::from(format!("{:#}", error))
     })
 }
 
-fn read_mdr_file_body(
+fn read_skn_body(
     window: &Window,
     note_location: &NoteFileLocation,
     is_debug_progress: bool,
@@ -453,7 +450,7 @@ fn read_mdr_file_body(
         emit_file_load_progress(window, progress, is_debug_progress);
     })
     .context("准备笔记缓存")?;
-    let body = read_cached_mdr_file_body(window, &mut cache, is_debug_progress)?;
+    let body = read_cached_skn_body(window, &mut cache, is_debug_progress)?;
     info!("读取笔记正文成功：{}", location.note_name);
     Ok(body)
 }
@@ -464,10 +461,10 @@ fn detect_file_compression(
     is_debug_progress: bool,
 ) -> anyhow::Result<bool> {
     emit_file_load_progress(window, PROGRESS_DETECT_FORMAT, is_debug_progress);
-    is_mdrf_compressed(path).context("检测笔记压缩格式")
+    is_skn_compressed(path).context("检测笔记压缩格式")
 }
 
-fn read_cached_mdr_file_body(
+fn read_cached_skn_body(
     window: &Window,
     cache: &mut SketileFileCache,
     is_debug_progress: bool,
@@ -476,7 +473,7 @@ fn read_cached_mdr_file_body(
     let body_bytes = cache.read_file("body.json").context("读取笔记正文")?;
     emit_file_load_progress(window, PROGRESS_PARSE_BODY, is_debug_progress);
     let body_xml = std::str::from_utf8(&body_bytes).context("转换笔记正文编码")?;
-    let body = deserialize_mdr_file_body_xml(body_xml).context("解码笔记正文")?;
+    let body = deserialize_skn_body_xml(body_xml).context("解码笔记正文")?;
     emit_file_load_progress(window, PROGRESS_RETURN_BODY, is_debug_progress);
     Ok(body)
 }
@@ -507,10 +504,10 @@ pub(crate) fn resolve_note_archive(
             file_name,
             workspace,
         } => {
-            let note_name = resolve_mdrf_file_name(file_name)?;
+            let note_name = resolve_skn_file_name(file_name)?;
             let directory = resolve_workspace_location(workspace)?;
             Ok(NoteArchiveLocation {
-                archive: directory.join(format!("{note_name}.mdrf")),
+                archive: directory.join(format!("{note_name}.skn")),
                 note_name,
             })
         }
@@ -539,8 +536,8 @@ fn write_fresh_archive(archive: &Path, meta: SketileFileMeta) -> anyhow::Result<
         fs::create_dir_all(parent).context("创建笔记目录")?;
     }
     let cache = SketileFileCache::new().context("创建笔记缓存")?;
-    let meta_xml = serialize_mdr_file_meta_xml(meta).context("编码笔记元信息")?;
-    let body_xml = serialize_mdr_file_body_xml(SketileFileBody {
+    let meta_xml = serialize_skn_meta_xml(meta).context("编码笔记元信息")?;
+    let body_xml = serialize_skn_body_xml(SketileFileBody {
         content: String::new(),
     })
     .context("编码初始笔记正文")?;
@@ -565,7 +562,7 @@ pub(crate) fn ensure_note_archive_exists(
     Ok(())
 }
 
-// 外部路径来自文件对话框，仍须挡掉相对路径、目录与非 .mdrf 文件，避免命令被当成任意文件读写
+// 外部路径来自文件对话框，仍须挡掉相对路径、目录与非 .skn 文件，避免命令被当成任意文件读写
 fn resolve_external_archive(raw_path: &str) -> anyhow::Result<NoteArchiveLocation> {
     let path = PathBuf::from(raw_path);
     if !path.is_absolute() {
@@ -575,12 +572,12 @@ fn resolve_external_archive(raw_path: &str) -> anyhow::Result<NoteArchiveLocatio
     if !archive.is_file() {
         return Err(anyhow::anyhow!("文件不存在或者是个目录"));
     }
-    let has_mdrf_ext = archive
+    let has_skn_ext = archive
         .extension()
         .and_then(|ext| ext.to_str())
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("mdrf"));
-    if !has_mdrf_ext {
-        return Err(anyhow::anyhow!("只能打开 .mdrf 文件"));
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("skn"));
+    if !has_skn_ext {
+        return Err(anyhow::anyhow!("只能打开 .skn 文件"));
     }
     let note_name = archive
         .file_stem()
@@ -604,13 +601,13 @@ pub(crate) fn resolve_workspace_dir(raw_dir: &str) -> anyhow::Result<PathBuf> {
 
 pub(crate) fn resolve_workspace_location(workspace: &WorkspaceLocation) -> anyhow::Result<PathBuf> {
     match workspace {
-        WorkspaceLocation::Default => Ok(sketile_file_dir::get_mdr_file_save_dir()),
+        WorkspaceLocation::Default => Ok(sketile_note_dir::get_skn_save_dir()),
         WorkspaceLocation::Custom { dir } => resolve_workspace_dir(dir),
     }
 }
 
 /// IPC 入口的 file_name 会拼进磁盘路径，按前端同名规则校验，防路径穿越与任意文件覆盖
-pub(crate) fn resolve_mdrf_file_name(file_name: &str) -> anyhow::Result<String> {
+pub(crate) fn resolve_skn_file_name(file_name: &str) -> anyhow::Result<String> {
     let resolved = if file_name.is_empty() {
         // 文件名可留空，留空时以时间戳生成默认名
         format!("我的笔记_{}", Local::now().format("%Y-%m-%d_%H-%M-%S"))
@@ -657,12 +654,12 @@ fn sibling_archive(
     source: &NoteArchiveLocation,
     new_file_name: &str,
 ) -> anyhow::Result<(PathBuf, String)> {
-    let note_name = resolve_mdrf_file_name(new_file_name)?;
+    let note_name = resolve_skn_file_name(new_file_name)?;
     let directory = source.archive.parent().context("定位笔记所在目录")?;
-    Ok((directory.join(format!("{note_name}.mdrf")), note_name))
+    Ok((directory.join(format!("{note_name}.skn")), note_name))
 }
 
-/// 保存正文时整包重写，故 .mdrf 的修改时间即上次编辑时间
+/// 保存正文时整包重写，故 .skn 的修改时间即上次编辑时间
 fn read_file_modified_millis(path: &Path) -> anyhow::Result<i64> {
     let modified = fs::metadata(path)
         .with_context(|| format!("读取笔记文件属性：{}", path.display()))?
@@ -674,9 +671,9 @@ fn read_file_modified_millis(path: &Path) -> anyhow::Result<i64> {
     i64::try_from(elapsed.as_millis()).context("笔记修改时间超出可表示范围")
 }
 
-/// 直接截断原文件再打包失败会损坏 .mdrf，所以先写同目录临时文件再 rename 原子替换
+/// 直接截断原文件再打包失败会损坏 .skn，所以先写同目录临时文件再 rename 原子替换
 pub(crate) fn pack_cache_atomic(path: &Path, root: &Path, compressed: bool) -> anyhow::Result<()> {
-    let tmp_path = path.with_extension("mdrf.tmp");
+    let tmp_path = path.with_extension("skn.tmp");
     let packed = File::create(&tmp_path).and_then(|writer| pack_cache(root, writer, compressed));
     if let Err(e) = packed {
         let _ = fs::remove_file(&tmp_path); // 忽略清理失败，不影响主流程
@@ -743,9 +740,9 @@ pub(crate) fn flush_note_cache(
 }
 
 fn rewrite_note_meta(archive: &Path, meta: SketileFileMeta) -> anyhow::Result<()> {
-    let compressed = is_mdrf_compressed(archive).context("检测笔记压缩格式")?;
+    let compressed = is_skn_compressed(archive).context("检测笔记压缩格式")?;
     let (cache, _) = open_note_cache(archive, compressed)?;
-    let meta_xml = serialize_mdr_file_meta_xml(meta).context("编码笔记元信息")?;
+    let meta_xml = serialize_skn_meta_xml(meta).context("编码笔记元信息")?;
     cache
         .write_file("meta.json", meta_xml.as_bytes())
         .context("写入笔记元信息缓存")?;
@@ -787,20 +784,20 @@ fn read_note_meta_xml(
     extract_meta(file, compressed).context("读取笔记元信息")
 }
 
-fn deserialize_mdr_file_meta_xml(xml: &str) -> Result<SketileFileMeta, quick_xml::DeError> {
+fn deserialize_skn_meta_xml(xml: &str) -> Result<SketileFileMeta, quick_xml::DeError> {
     from_str(xml)
 }
 
-fn serialize_mdr_file_meta_xml(mdr_file: SketileFileMeta) -> Result<String, quick_xml::SeError> {
-    to_string(&mdr_file)
+fn serialize_skn_meta_xml(skn: SketileFileMeta) -> Result<String, quick_xml::SeError> {
+    to_string(&skn)
 }
 
-fn deserialize_mdr_file_body_xml(xml: &str) -> Result<SketileFileBody, quick_xml::DeError> {
+fn deserialize_skn_body_xml(xml: &str) -> Result<SketileFileBody, quick_xml::DeError> {
     from_str(xml)
 }
 
-fn serialize_mdr_file_body_xml(mdr_file: SketileFileBody) -> Result<String, quick_xml::SeError> {
-    to_string(&mdr_file)
+fn serialize_skn_body_xml(skn: SketileFileBody) -> Result<String, quick_xml::SeError> {
+    to_string(&skn)
 }
 
 #[cfg(test)]
@@ -823,14 +820,14 @@ mod tests {
         )
         .unwrap();
         let external: NoteFileLocation = serde_json::from_str(
-            r#"{"kind":"externalFile","fileName":"note","filePath":"/notes/note.mdrf"}"#,
+            r#"{"kind":"externalFile","fileName":"note","filePath":"/notes/note.skn"}"#,
         )
         .unwrap();
         assert!(
             matches!(workspace, NoteFileLocation::Workspace { file_name, .. } if file_name == "note")
         );
         assert!(
-            matches!(external, NoteFileLocation::ExternalFile { file_path, .. } if file_path == "/notes/note.mdrf")
+            matches!(external, NoteFileLocation::ExternalFile { file_path, .. } if file_path == "/notes/note.skn")
         );
     }
 }

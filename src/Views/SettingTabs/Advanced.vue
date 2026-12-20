@@ -3,7 +3,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import { mdiTuneVariant } from '@mdi/js';
 import { computed, onMounted, ref } from 'vue';
 
-import MdrSettingsPageBase from './MdrSettingsPageBase.vue';
+import SkSettingsPageBase from './SkSettingsPageBase.vue';
 import { isLinuxPlatform } from '../../utils/platform';
 import { getSetting, setSetting } from '../../utils/settingsStore';
 
@@ -68,7 +68,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <MdrSettingsPageBase title="高级" subtitle="调整底层的渲染与诊断选项。" :icon="mdiTuneVariant">
+  <SkSettingsPageBase title="高级" subtitle="调整底层的渲染与诊断选项。" :icon="mdiTuneVariant">
     <section class="settings-section">
       <div class="settings-section-head">
         <div>
@@ -93,7 +93,7 @@ onMounted(() => {
         {{ settingsError }}
       </div>
     </section>
-  </MdrSettingsPageBase>
+  </SkSettingsPageBase>
 </template>
 
 <style scoped>

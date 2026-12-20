@@ -13,7 +13,7 @@
 
 ```mermaid
 flowchart LR
-  T["CanvasToolbar 的批注开关"] --> M["MdrCanvas.setAnnotationMode"]
+  T["CanvasToolbar 的批注开关"] --> M["SkCanvas.setAnnotationMode"]
   M --> L["AnnotationLayer active"]
   M --> AT["AnnotationToolbar（SideToolbar 外壳）"]
   L -->|"pointerdown/move/up → screenToContent"| D["draft 本地预览"]
@@ -25,7 +25,7 @@ flowchart LR
   A --> X["textItems → .annotation-text-layer（HTML 文本，随 CSS zoom 缩放）"]
   B["state.items layout"] --> R
   R --> SVG[".annotation-svg（Z_LAYER.annotation）"]
-  F[".mdrf body.json annotations"] --> S
+  F[".skn body.json annotations"] --> S
   F --> N["normalizeAnnotations：丢弃未知形状/悬空连接"]
   N --> A
 ```

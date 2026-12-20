@@ -6,9 +6,9 @@ import type { NoteFileLocation } from '../fileOperations/types';
 import { getErrorMessage } from './getErrorMessage';
 import { loadWorkspaceState, rememberExternalNote } from './workspaceStore';
 
-const OPEN_FILE_EVENT = 'mdrf-open-file';
+const OPEN_FILE_EVENT = 'skn-open-file';
 const PENDING_OPEN_COMMAND = 'take_pending_open_file';
-const MDRF_EXTENSION = /\.mdrf$/i;
+const SKN_EXTENSION = /\.skn$/i;
 const PATH_SEPARATOR = /[\\/]/;
 
 interface OpenFileRequest {
@@ -17,7 +17,7 @@ interface OpenFileRequest {
 }
 
 const fileNameOfPath = (path: string): string =>
-  (path.split(PATH_SEPARATOR).pop() ?? '').replace(MDRF_EXTENSION, '');
+  (path.split(PATH_SEPARATOR).pop() ?? '').replace(SKN_EXTENSION, '');
 
 async function rememberOpenedFile(path: string, fileName: string) {
   try {
@@ -37,7 +37,7 @@ async function openRequest(openNote: OpenNoteHandler, request: OpenFileRequest):
   if (request.id <= lastHandledId) return false;
   lastHandledId = request.id;
   const fileName = fileNameOfPath(request.path);
-  if (!MDRF_EXTENSION.test(request.path) || !fileName) return false;
+  if (!SKN_EXTENSION.test(request.path) || !fileName) return false;
   try {
     await openNote({ kind: 'externalFile', fileName, filePath: request.path });
   } catch (error) {

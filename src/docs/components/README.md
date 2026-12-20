@@ -20,9 +20,9 @@
 
 ```mermaid
 flowchart TD
-  MC["MdrCanvas<br/>布局 / 选中 / 拖拽 / 联结"] --> H["PluginBlockHost<br/>只 provide 上下文"]
+  MC["SkCanvas<br/>布局 / 选中 / 拖拽 / 联结"] --> H["PluginBlockHost<br/>只 provide 上下文"]
   H --> C["你的组件"]
-  C --> B["BlockShell<br/>= MdrCanvasComponentBase"]
+  C --> B["BlockShell<br/>= SkCanvasComponentBase"]
   B --> S["content-area<br/>内容 / 视口外快照"]
 ```
 

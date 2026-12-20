@@ -1,14 +1,14 @@
 mod capture;
-mod mdrf_open;
 mod note_append;
 mod open_note_registry;
 mod settings_store;
 mod sketile_component_data;
-pub mod sketile_file_cache;
-mod sketile_file_dir;
-mod sketile_file_op;
-mod sketile_file_struct;
-pub mod sketile_file_tar;
+pub mod sketile_note_cache;
+mod sketile_note_dir;
+mod sketile_note_op;
+mod sketile_note_struct;
+pub mod sketile_note_tar;
+mod skn_open;
 mod system_theme;
 mod utils;
 
@@ -22,9 +22,9 @@ use tauri_plugin_log::{
 use tokio::fs;
 
 tauri_cmd! {
-    fn fetch_file_list(request: sketile_file_op::WorkspaceRequest) -> anyhow::Result<Vec<String>> {
+    fn fetch_file_list(request: sketile_note_op::WorkspaceRequest) -> anyhow::Result<Vec<String>> {
         let mut file_list: Vec<String> = Vec::new();
-        let directory = sketile_file_op::resolve_workspace_location(&request.workspace)?;
+        let directory = sketile_note_op::resolve_workspace_location(&request.workspace)?;
         for entry in std::fs::read_dir(&directory)
             .with_context(|| format!("读取笔记目录：{}", directory.display()))?
         {
@@ -33,11 +33,11 @@ tauri_cmd! {
             if !path.is_file() {
                 continue;
             }
-            let is_mdr_file = path
+            let is_skn = path
                 .extension()
                 .and_then(|ext| ext.to_str())
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("mdrf"));
-            if !is_mdr_file {
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("skn"));
+            if !is_skn {
                 continue;
             }
             if let Some(file_name) = path.file_stem().and_then(|name| name.to_str()) {
@@ -51,12 +51,12 @@ tauri_cmd! {
 }
 
 #[tauri::command]
-async fn is_file_name_valid(request: sketile_file_op::IsFileNameAvailableRequest) -> bool {
-    let location = sketile_file_op::NoteFileLocation::Workspace {
+async fn is_file_name_valid(request: sketile_note_op::IsFileNameAvailableRequest) -> bool {
+    let location = sketile_note_op::NoteFileLocation::Workspace {
         file_name: request.file_name,
         workspace: request.workspace,
     };
-    let Ok(location) = sketile_file_op::resolve_note_archive(&location) else {
+    let Ok(location) = sketile_note_op::resolve_note_archive(&location) else {
         return false;
     };
     !fs::try_exists(location.archive).await.unwrap_or(false)
@@ -262,7 +262,7 @@ pub fn run() {
     settings_store::apply_startup_env();
 
     // 清扫历史退出残留的孤儿缓存目录；启动早期本进程尚未创建缓存，删除安全
-    sketile_file_cache::cleanup_orphan_caches();
+    sketile_note_cache::cleanup_orphan_caches();
 
     let log_level = if tauri::is_dev() {
         LevelFilter::Trace
@@ -283,7 +283,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-            mdrf_open::handle_args(app, argv);
+            skn_open::handle_args(app, argv);
         }))
         .setup(|app| {
             #[cfg(desktop)]
@@ -297,7 +297,7 @@ pub fn run() {
                 let _ = app.handle().emit("capture-shortcut-unavailable", error);
             }
             // 首次启动的关联文件不会走单实例回调，必须自己读命令行
-            mdrf_open::handle_launch_args(app.handle());
+            skn_open::handle_launch_args(app.handle());
             Ok(())
         })
         .plugin(
@@ -325,24 +325,24 @@ pub fn run() {
             supports_self_update,
             check_update,
             install_update,
-            sketile_file_op::get_mdr_file_meta,
-            sketile_file_op::get_mdr_file_body,
-            sketile_file_op::set_mdr_file_body,
-            sketile_file_op::commit_screenshot,
+            sketile_note_op::get_skn_meta,
+            sketile_note_op::get_skn_body,
+            sketile_note_op::set_skn_body,
+            sketile_note_op::commit_screenshot,
             capture::start_screenshot_session,
             capture::take_pending_capture_frame,
             capture::finish_screenshot_session,
             capture::notify_screenshot_inserted,
             capture::set_screenshot_shortcut,
             open_note_registry::report_open_note,
-            sketile_file_op::set_mdr_file_meta,
-            sketile_file_op::create_mdr_file,
-            sketile_file_op::move_mdr_file,
-            sketile_file_op::delete_mdrf_file,
-            sketile_file_op::copy_mdrf_file,
-            sketile_file_op::save_mdr_file_as,
-            sketile_file_op::reset_default_draft,
-            sketile_file_op::rename_mdrf_file,
+            sketile_note_op::set_skn_meta,
+            sketile_note_op::create_skn,
+            sketile_note_op::move_skn,
+            sketile_note_op::delete_skn_file,
+            sketile_note_op::copy_skn_file,
+            sketile_note_op::save_skn_as,
+            sketile_note_op::reset_default_draft,
+            sketile_note_op::rename_skn_file,
             sketile_component_data::list_component_data_files,
             sketile_component_data::read_component_data_file,
             sketile_component_data::write_component_data_file,
@@ -353,12 +353,12 @@ pub fn run() {
             settings_store::set_setting,
             settings_store::remove_setting,
             system_theme::get_wallpaper_primary_color,
-            mdrf_open::take_pending_open_file
+            skn_open::take_pending_open_file
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
             handle_main_close_request(app, &event);
-            mdrf_open::handle_run_event(app, &event);
+            skn_open::handle_run_event(app, &event);
         });
 }

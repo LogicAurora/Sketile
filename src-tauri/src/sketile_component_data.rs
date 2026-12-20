@@ -1,4 +1,4 @@
-//! 组件私有文件：落在 `.mdrf` 归档的 `ComponentsData/<组件 UUID>/` 下，随笔记一起保存与搬运。
+//! 组件私有文件：落在 `.skn` 归档的 `ComponentsData/<组件 UUID>/` 下，随笔记一起保存与搬运。
 //!
 //! 归档是整包读写，所以写入/删除都要先解包再重新打包；读/list 直接从归档流里找条目。
 
@@ -13,8 +13,8 @@ use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 use tar::Archive;
 
-use crate::sketile_file_op::{self, NoteFileLocation};
-use crate::sketile_file_tar::is_mdrf_compressed;
+use crate::sketile_note_op::{self, NoteFileLocation};
+use crate::sketile_note_tar::is_skn_compressed;
 use crate::tauri_cmd;
 
 // 归档根下的固定目录；改名会让旧笔记里的组件数据失联
@@ -144,13 +144,13 @@ tauri_cmd! {
 }
 
 fn resolve_scope(request: &ComponentScopeRequest) -> Result<ComponentFileTarget> {
-    let location = sketile_file_op::resolve_note_archive(&request.location)?;
-    sketile_file_op::ensure_note_archive_exists(&request.location, &location)?;
+    let location = sketile_note_op::resolve_note_archive(&request.location)?;
+    sketile_note_op::ensure_note_archive_exists(&request.location, &location)?;
     if !location.archive.is_file() {
         return Err(anyhow::anyhow!("文件不存在或者是个目录"));
     }
     Ok(ComponentFileTarget {
-        compressed: is_mdrf_compressed(&location.archive).context("检测笔记压缩格式")?,
+        compressed: is_skn_compressed(&location.archive).context("检测笔记压缩格式")?,
         archive: location.archive,
         uuid: request.uuid.clone(),
         path: String::new(),
@@ -288,7 +288,7 @@ fn archive_key_of(path: &Path) -> String {
 }
 
 fn write_archive_file(target: &ComponentFileTarget, content: &[u8]) -> Result<()> {
-    let _guard = sketile_file_op::lock_file_write();
+    let _guard = sketile_note_op::lock_file_write();
     edit_archive(target, |root| {
         let file_path = target.file_path(root);
         if let Some(parent) = file_path.parent() {
@@ -300,7 +300,7 @@ fn write_archive_file(target: &ComponentFileTarget, content: &[u8]) -> Result<()
 }
 
 fn delete_archive_file(target: &ComponentFileTarget) -> Result<()> {
-    let _guard = sketile_file_op::lock_file_write();
+    let _guard = sketile_note_op::lock_file_write();
     edit_archive(target, |root| {
         let file_path = target.file_path(root);
         let Some(parent) = file_path.parent().map(Path::to_path_buf) else {
@@ -320,9 +320,9 @@ fn edit_archive(
     edit: impl FnOnce(&Path) -> Result<()>,
 ) -> Result<()> {
     // 与正文共用同一份解包缓存：每次写都整包重解的话，上传一批附件就是双倍的全量往返
-    let (cache, _) = sketile_file_op::open_note_cache(&target.archive, target.compressed)?;
+    let (cache, _) = sketile_note_op::open_note_cache(&target.archive, target.compressed)?;
     edit(cache.path())?;
-    sketile_file_op::flush_note_cache(&target.archive, &cache, target.compressed)
+    sketile_note_op::flush_note_cache(&target.archive, &cache, target.compressed)
 }
 
 fn prune_empty_dirs(mut dir: PathBuf, stop: &Path) {
@@ -341,7 +341,7 @@ fn prune_empty_dirs(mut dir: PathBuf, stop: &Path) {
 #[cfg(test)]
 mod tests {
     use super::{ComponentScopeRequest, normalize_component_path, validate_component_uuid};
-    use crate::sketile_file_op::{NoteFileLocation, WorkspaceLocation};
+    use crate::sketile_note_op::{NoteFileLocation, WorkspaceLocation};
 
     #[test]
     fn scope_request_does_not_require_path() {

@@ -32,7 +32,7 @@ export type TestBenchConfig = WidgetConfig & {
 export type ImageFit = 'contain' | 'cover' | 'fill' | 'tile';
 
 export type ImageBlockConfig = WidgetConfig & {
-  // 归档内的相对路径，读取时再经 ComponentDataStore 拼成 mdrfcd://
+  // 归档内的相对路径，读取时再经 ComponentDataStore 拼成 skncd://
   path: string;
   mime: string;
   alt: string;

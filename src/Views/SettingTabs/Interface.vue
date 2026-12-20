@@ -2,7 +2,7 @@
 import { mdiSwapVertical } from '@mdi/js';
 import { onMounted, onUnmounted, ref } from 'vue';
 
-import MdrSettingsPageBase from './MdrSettingsPageBase.vue';
+import SkSettingsPageBase from './SkSettingsPageBase.vue';
 import { isAdaptiveCursorEnabled, saveAdaptiveCursorPreference } from '../../utils/adaptiveCursor';
 import {
   isEditorAutoSaveEnabled,
@@ -127,7 +127,7 @@ onUnmounted(() => {
 });
 </script>
 <template>
-  <MdrSettingsPageBase title="界面" subtitle="调整应用界面的交互细节。" :icon="mdiSwapVertical">
+  <SkSettingsPageBase title="界面" subtitle="调整应用界面的交互细节。" :icon="mdiSwapVertical">
     <section class="settings-section">
       <div class="settings-section-head">
         <div>
@@ -261,7 +261,7 @@ onUnmounted(() => {
         />
       </div>
     </section>
-  </MdrSettingsPageBase>
+  </SkSettingsPageBase>
 </template>
 
 <style scoped>

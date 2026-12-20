@@ -254,7 +254,7 @@ const organizeEntries = [
                 v-for="entry in recentEntries"
                 :key="recentKeyOf(entry)"
                 :title="entry.draft ? '默认画布' : entry.name || entry.fileName"
-                :subtitle="entry.draft ? '自动保存的本地草稿' : `${entry.fileName}.mdrf`"
+                :subtitle="entry.draft ? '自动保存的本地草稿' : `${entry.fileName}.skn`"
                 rounded="lg"
                 @click="openRecentEntry(entry)"
               />

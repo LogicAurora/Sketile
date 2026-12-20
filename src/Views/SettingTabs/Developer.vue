@@ -3,7 +3,7 @@ import { mdiBug, mdiTelescope } from '@mdi/js';
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 
-import MdrSettingsPageBase from './MdrSettingsPageBase.vue';
+import SkSettingsPageBase from './SkSettingsPageBase.vue';
 import { isDeveloperMode, saveDeveloperMode } from '../../utils/developerMode';
 
 const router = useRouter();
@@ -23,7 +23,7 @@ function openDebugPage() {
 </script>
 
 <template>
-  <MdrSettingsPageBase title="开发者" subtitle="调试入口与测试块。" :icon="mdiBug">
+  <SkSettingsPageBase title="开发者" subtitle="调试入口与测试块。" :icon="mdiBug">
     <section class="settings-section">
       <div class="settings-section-head">
         <div>
@@ -58,7 +58,7 @@ function openDebugPage() {
         >
       </div>
     </section>
-  </MdrSettingsPageBase>
+  </SkSettingsPageBase>
 </template>
 
 <style scoped>

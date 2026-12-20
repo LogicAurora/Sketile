@@ -4,7 +4,7 @@
 
 ## 项目概览
 
-Sketile 是一款画布式桌面笔记应用：内容以「块」的形式自由摆放在无限画布上，块内可嵌富文本或代码块，笔记以 `.mdrf` 归档存于本地。
+Sketile 是一款画布式桌面笔记应用：内容以「块」的形式自由摆放在无限画布上，块内可嵌富文本或代码块，笔记以 `.skn` 归档存于本地。
 
 - 前端：Vue 3 + TypeScript + Vite + Vuetify，包管理用 bun
 - 编辑器：ProseKit / ProseMirror / KaTeX / highlight.js
@@ -56,7 +56,7 @@ const SELECTED_Z_BASE = Z_LAYER.selectedBlock;
 - 除 `0`/`1`/`-1`/`''` 外的魔法数字必须提为常量，常量名用大写下划线。
 - 错误处理：只在调用边界（IPC 命令入口、事件入口、定时任务触发点）统一捕获；内部工具函数直接 `throw` 原生错误，不封装 `Result<T>` / `Either`。
 - 资源配对：内存、文件句柄、监听器、rAF 与定时器必须在同一作用域内释放（`onUnmounted` 里成对 remove/cancel）。
-- 安全：所有外部输入（IPC 参数、文件名、外部 `.mdrf`）在入口校验；Rust 侧 `resolve_mdrf_file_name` 与 `sketile_file_tar` 的路径穿越检查是既有防线，不要绕过。
+- 安全：所有外部输入（IPC 参数、文件名、外部 `.skn`）在入口校验；Rust 侧 `resolve_skn_file_name` 与 `sketile_note_tar` 的路径穿越检查是既有防线，不要绕过。
 - 日志：关键业务分支与异常捕获处用既有设施（Rust `log` 宏 / 前端 `@tauri-apps/plugin-log`）并带关键上下文；浏览器调试环境无 IPC，上报前用 `isTauri()` 守卫。
 - 导入：分组为 标准库 → 第三方 → 项目内，组间一个空行；禁止通配符导入；改完立即删除未引用导入。
 
@@ -64,10 +64,10 @@ const SELECTED_Z_BASE = Z_LAYER.selectedBlock;
 
 | 路径                                                     | 职责                                                                                                     |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `src/Controls/Canvas/Core/`                              | 画布本体：`MdrCanvas.vue`、块壳、缩放手柄、浮层几何与 z-index                                            |
-| `src/Controls/Canvas/Core/MdrCanvas.vue`                 | 画布核心：平移/缩放/框选/拖拽/联结/贴合遮罩/自动布局                                                     |
+| `src/Controls/Canvas/Core/`                              | 画布本体：`SkCanvas.vue`、块壳、缩放手柄、浮层几何与 z-index                                             |
+| `src/Controls/Canvas/Core/SkCanvas.vue`                  | 画布核心：平移/缩放/框选/拖拽/联结/贴合遮罩/自动布局                                                     |
 | `src/Controls/Canvas/Core/ResizeBox.vue`                 | 单块容器与缩放手柄（手柄 Teleport 到 `.canvas` 顶层）                                                    |
-| `src/Controls/Canvas/Core/MdrCanvasComponentBase.vue`    | 块壳：几何、拖拽栏、设置插槽、虚拟化（`virtualized` / `snapshot`）                                       |
+| `src/Controls/Canvas/Core/SkCanvasComponentBase.vue`     | 块壳：几何、拖拽栏、设置插槽、虚拟化（`virtualized` / `snapshot`）                                       |
 | `src/Controls/Canvas/Core/canvasComponentControllers.ts` | 块 ↔ 画布控制器契约（移动 / 改尺寸 / 平移 / 缩放 / 视图）                                                |
 | `src/Controls/Canvas/Core/blockFloatGeometry.ts`         | 拖拽栏、设置栏、遮罩几何与浮层 z 的唯一来源                                                              |
 | `src/Controls/Canvas/Core/zIndex.ts`                     | 叠加层 z-index 的唯一事实来源                                                                            |
@@ -78,10 +78,10 @@ const SELECTED_Z_BASE = Z_LAYER.selectedBlock;
 | `src/Controls/Canvas/Components/RichEditor/`             | 富文本编辑器、block-handle 扩展、插入组件节点视图                                                        |
 | `src/Controls/Canvas/Components/RichEditor/extensions/`  | ProseKit 扩展与命中/坐标工具（坐标工具见 `blockHandleUtils.ts`）                                         |
 | `src/utils/canvasCoords.ts`                              | content ↔ 视口坐标换算的唯一来源                                                                         |
-| `src/utils/componentDataStore.ts`                        | 组件私有文件 `mdrfcd://` 读写唯一入口（归档内 `ComponentsData/<uuid>/`）                                 |
+| `src/utils/componentDataStore.ts`                        | 组件私有文件 `skncd://` 读写唯一入口（归档内 `ComponentsData/<uuid>/`）                                  |
 | `src/Views/Editor.vue`                                   | 路由页面与工具栏交互（滚轮切工具、选区确认 overlay）                                                     |
 | `src/docs/components/`                                   | 块开发文档（从 `01-quick-start.md` 读起）                                                                |
-| `src-tauri/src/sketile_file_*.rs`                        | `.mdrf` 归档读写、缓存目录、IPC 命令                                                                     |
+| `src-tauri/src/sketile_note_*.rs`                        | `.skn` 归档读写、缓存目录、IPC 命令                                                                      |
 
 ## 硬约束
 
@@ -110,7 +110,7 @@ const SELECTED_Z_BASE = Z_LAYER.selectedBlock;
 - block-handle popup 的 `Root` 必须 Teleport 到 `.canvas`（**不是** `.canvas-container`），否则 store context 会丢、reference 与定位不处于同一布局坐标空间。
 - 贴合遮罩、圆角、曲别针候选都是 `layout` 推导的 O(N²) 结果，统一由 `recomputeMasks()` 刷新；交互期间冻结，收尾再刷新。增删块、布局落定后不要忘记调用。
 - 浮层渲染走小集合（`floatingOwnerId` / `sideSettingsItem` / `selectedOutlineItems`），禁止整表 `v-for` + 逐块 `v-if`。
-- 视口外的块会被虚拟化（`MdrCanvas` 的 `virtualSnapshots` / `reconcileVirtualBlocks`）：实例被销毁、只留静态快照，故 `componentRefs[id]` 只保证「可见 ∪ 选中 ∪ 拖拽/resize/popup ∪ 焦点所在」的块存在——跨层批量操作不得假设所有块都有活实例。
+- 视口外的块会被虚拟化（`SkCanvas` 的 `virtualSnapshots` / `reconcileVirtualBlocks`）：实例被销毁、只留静态快照，故 `componentRefs[id]` 只保证「可见 ∪ 选中 ∪ 拖拽/resize/popup ∪ 焦点所在」的块存在——跨层批量操作不得假设所有块都有活实例。
 - 命中测试禁止逐 mousemove 读 DOM 矩形，用 `screenRectFactory()` 按公式计算；几何常量必须与 `ResizeBox.vue` 的 `HANDLE_POS` / `HANDLE_SIZE` / 手柄样式同步。
 - 命中测试先取 `selectedBlockItems()`（选中块小集合），不要遍历 `state.items` 再逐个过滤——后者让每次 pointermove 随块数线性劣化。
 - `.drag-wrapper` 只允许 `contain: layout style`。**禁止加 `paint`**（会裁掉 RichTextEditor 用负边距外扩 64/80px 的 gutter）；**禁止加 `content-visibility`**（视口外块被跳过布局会让块内 RO 报 0，`onAutoHeight` 随即把块高压到 minH）。
@@ -127,7 +127,7 @@ const SELECTED_Z_BASE = Z_LAYER.selectedBlock;
 ### 块 SDK
 
 - 新增块在 `Components/` 下放一对同名文件（`Xxx.block.ts` 定义 + `Xxx.vue` 组件），`canvasComponents.ts` 自动收集，禁止再手写注册项；块组件根用 `BlockShell`、`useBlockContext()` 取上下文、`#settings` 插槽写设置面板。
-- 虚拟化已下沉到 `MdrCanvasComponentBase`（`virtualized` / `snapshot` props）：块内不要再写 `v-if="!virtualized"` 与 `.virtual-snapshot` 分支。
+- 虚拟化已下沉到 `SkCanvasComponentBase`（`virtualized` / `snapshot` props）：块内不要再写 `v-if="!virtualized"` 与 `.virtual-snapshot` 分支。
 - 写配置只走 `ctx.setConfig(patch)`：`config` 是 `markRaw` 原始对象，直改既不重渲染也不落盘。
 - 虚拟化快照由宿主调 `snapshotHtml()` 产出；`canvas`/WebGL/iframe 类必须声明函数式 `snapshot`，DOM 克隆是空白。
 - 富文本内嵌组件按 `embed.nodeName` 反查同一注册表，不得再新建第二份组件映射。
@@ -157,7 +157,7 @@ const SELECTED_Z_BASE = Z_LAYER.selectedBlock;
 
 1. `bunx tsc --noEmit`：应零报错。
 2. 改动画布/编辑器交互后，用内置浏览器实操一遍：拖块、拖组件入富文本、缩放手柄、框选、右键平移、切换缩放（0.5 / 1 / 2 / 3）。
-3. 改动 Rust 侧跑 `cargo check`；改动打包逻辑跑 `cargo test`（`sketile_file_tar` / `sketile_file_cache` 的模块文档里有 `no_run` doctest，精简文档时不要删掉示例代码块）。
+3. 改动 Rust 侧跑 `cargo check`；改动打包逻辑跑 `cargo test`（`sketile_note_tar` / `sketile_note_cache` 的模块文档里有 `no_run` doctest，精简文档时不要删掉示例代码块）。
 4. 浏览器自动化注意：`page.mouse` 在此内置浏览器里坐标不可靠（事件根本送不进页面），用 `elementFromPoint` / `dispatchEvent` 合成事件；`onCustomDragMove` 有 `isTrusted` 过滤，**块拖拽无法用合成事件验证**（框选/缩放/选中可以）。更关键：该页面里 **rAF 与 ResizeObserver 完全不派发**（`visibilityState` 仍为 `visible`），凡依赖 rAF/RO 的行为（滚动条补测、autoHeight 报高、Vue transition）都观测不到，**别把它当成 bug**——只能用同步路径或 `getBoundingClientRect` 强制布局验证。
 5. 缩放相关验证需等 vite 依赖优化完成后再交互，否则整页 reload 会丢掉状态。
 6. 如果有对于画布、编辑器的逻辑修改，一定要同步`src/docs/flow`下的流程图和对应验证日期
