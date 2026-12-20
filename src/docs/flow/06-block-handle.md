@@ -1,4 +1,4 @@
-<!-- 最后验证: 2026-11-29 -->
+<!-- 最后验证: 2026-12-20 -->
 
 # 06 悬浮手柄与 popup
 
@@ -119,6 +119,10 @@ flowchart TD
 `body.canvas-panning` 与 `body.block-handle-dragging` 都会全局隐藏 `.block-handle-popup` 与行高亮；
 平移期间 `useHoverState` 跳过 hover 重算与 pointermove 重放、`useHoverUi` 跳过几何测量，
 `isPanning` 落定时额外补派一次 `Sketile:canvas-transform` 让位置立即归位（见图 7.3b）。
+
+## 沉浸模式
+
+富文本块进入沉浸模式后根节点 Teleport 到 `body` 且不再受画布缩放，`block-handle` 的 positioner 同步改挂 `body`（与 reference 同处未缩放坐标空间）并按 `Z_LAYER.richEditorImmersiveBlockHandle` 抬层；`FormatModePicker` / `FormatDetailPicker` 仍在 `.canvas-container` 内，但 z-index 改取 `Z_LAYER.richEditorImmersiveFormatMode/FormatDetail`，`WheelPicker` 的滚轮作用域同时接受 `.drag-wrapper.immersive`，保证 Alt / Alt+Ctrl 快捷操作可用。
 
 ## 维护提示
 

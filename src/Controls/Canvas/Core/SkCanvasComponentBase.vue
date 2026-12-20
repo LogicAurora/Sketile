@@ -16,11 +16,13 @@
     :dragging="dragging"
     :z-index="zIndex"
     :zoom="zoom"
+    :immersive="immersive"
     class="drag-wrapper sk-canvas-component"
     :class="{
       selected: active,
       'popup-open': popupOpen,
       'drag-passthrough': dragging,
+      immersive,
     }"
     :data-uuid="uuid"
     @resizestart="(handle: string) => emit('resizestart', handle)"
@@ -161,6 +163,7 @@ const props = withDefaults(defineProps<SkCanvasComponentBaseProps>(), {
   popupOpen: false,
   cornerStyle: () => ({}),
   masks: () => [],
+  immersive: false,
 });
 
 const emit = defineEmits<{
@@ -188,6 +191,7 @@ const settingsStyle = computed(() => sideSettingsStyleOf(geometry.value));
 
 // 该轴不可变时联结不得改它，手柄同步收掉；两轴都锁时不留手柄，否则只剩单轴手柄
 const effectiveHandles = computed<string[]>(() => {
+  if (props.immersive) return [];
   if (!props.heightChangable && !props.widthChangable) return [];
   if (!props.heightChangable)
     return props.handles.filter((handle) => handle === 'ml' || handle === 'mr');
@@ -197,7 +201,7 @@ const effectiveHandles = computed<string[]>(() => {
 });
 
 const showFloatingHandle = computed(
-  () => props.showHandle && props.active && props.draggable && !props.readOnly,
+  () => props.showHandle && props.active && props.draggable && !props.readOnly && !props.immersive,
 );
 
 // 无设置插槽的块不该出现空按钮，所以显隐由插槽实际存在与否兜底
@@ -209,7 +213,8 @@ const showFloatingSettings = computed(
     props.draggable &&
     !props.readOnly &&
     props.settingsAvailable &&
-    !!slots.settings,
+    !!slots.settings &&
+    !props.immersive,
 );
 
 // 菜单挂在 body，须与按钮同处视觉坐标；`.canvas` 的 zoom 会让 BCR 变成布局坐标，所以经工具换算
@@ -316,6 +321,12 @@ watch(settingsOpen, bindSettingsDismiss);
 watch([() => props.active, () => props.showSettings], ([active, show]) => {
   if (!active || !show) closeSettings();
 });
+watch(
+  () => props.immersive,
+  (value) => {
+    if (value) closeSettings();
+  },
+);
 onUnmounted(() => bindSettingsDismiss(false));
 
 const sizeChangeable = computed<SizeChangeable>(() => ({
@@ -379,6 +390,15 @@ const onHandleDown = (event: PointerEvent) => {
    刻意不含 paint：会裁剪 RichTextEditor 用负边距外扩 64/80px 的左右 gutter（hover 命中与 popup 参考依赖它） */
 .sk-canvas-component {
   contain: layout style;
+}
+
+.sk-canvas-component.immersive .block-container {
+  border: 0;
+  border-radius: 0 !important;
+}
+
+.sk-canvas-component.immersive .content-area {
+  padding: 0;
 }
 
 /* 拖拽中的块会盖住落点处的编辑器，所以让其命中穿透 */

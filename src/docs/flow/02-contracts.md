@@ -1,4 +1,4 @@
-<!-- 最后验证: 2026-12-19 -->
+<!-- 最后验证: 2026-12-20 -->
 
 # 02 跨组件契约
 
@@ -28,6 +28,8 @@ flowchart LR
 
   RTE -->|"Sketile:scrollbar-drag"| BH
   RTE -->|"Sketile:rich-text-read-only"| VCN
+  RTE -->|"Sketile:rich-editor-immersive"| MC
+  RTE -->|"Sketile:rich-editor-immersive"| ED["Editor"]
 
   UBD -->|"Sketile:canvas-pan"| MC
   VCN -->|"Sketile:extract-component"| MC
@@ -35,17 +37,18 @@ flowchart LR
 
 ### 事件明细
 
-| 事件名                        | 派发方         | 监听方                                                     | 目的                 |
-| ----------------------------- | -------------- | ---------------------------------------------------------- | -------------------- |
-| `Sketile:canvas-transform`    | SkCanvas       | RichTextEditor / block-handle / useHoverState / useHoverUi | pan/zoom 变化        |
-| `Sketile:block-selection`     | SkCanvas       | useHoverUi                                                 | 块选中变化           |
-| `Sketile:block-popup`         | block-handle   | SkCanvas                                                   | popup 遮挡 tm 手柄   |
-| `Sketile:block-popup-top`     | block-handle   | SkCanvas                                                   | popup 上方开启       |
-| `Sketile:block-handle-active` | block-handle   | SkCanvas                                                   | popup 激活           |
-| `Sketile:canvas-pan`          | useBlockDrag   | SkCanvas                                                   | 拖拽贴边驱动画布平移 |
-| `Sketile:extract-component`   | vue-component  | SkCanvas                                                   | 插入组件拖出成块     |
-| `Sketile:rich-text-read-only` | RichTextEditor | vue-component                                              | 只读态同步           |
-| `Sketile:scrollbar-drag`      | RichTextEditor | block-handle                                               | 滚动条拖拽时收 popup |
+| 事件名                          | 派发方         | 监听方                                                     | 目的                                                                                         |
+| ------------------------------- | -------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `Sketile:canvas-transform`      | SkCanvas       | RichTextEditor / block-handle / useHoverState / useHoverUi | pan/zoom 变化                                                                                |
+| `Sketile:block-selection`       | SkCanvas       | useHoverUi                                                 | 块选中变化                                                                                   |
+| `Sketile:block-popup`           | block-handle   | SkCanvas                                                   | popup 遮挡 tm 手柄                                                                           |
+| `Sketile:block-popup-top`       | block-handle   | SkCanvas                                                   | popup 上方开启                                                                               |
+| `Sketile:block-handle-active`   | block-handle   | SkCanvas                                                   | popup 激活                                                                                   |
+| `Sketile:canvas-pan`            | useBlockDrag   | SkCanvas                                                   | 拖拽贴边驱动画布平移                                                                         |
+| `Sketile:extract-component`     | vue-component  | SkCanvas                                                   | 插入组件拖出成块                                                                             |
+| `Sketile:rich-text-read-only`   | RichTextEditor | vue-component                                              | 只读态同步                                                                                   |
+| `Sketile:scrollbar-drag`        | RichTextEditor | block-handle                                               | 滚动条拖拽时收 popup                                                                         |
+| `Sketile:rich-editor-immersive` | RichTextEditor | SkCanvas / Editor                                          | 沉浸模式开关：块 Teleport 到 body 铺满视口，Editor 关闭画布菜单，SkCanvas 把选区浮层抬到顶层 |
 
 ## 图 2.3 块 SDK 契约（`src/Controls/Canvas/Sdk/`）
 

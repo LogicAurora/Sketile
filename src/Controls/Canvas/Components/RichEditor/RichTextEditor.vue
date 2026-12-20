@@ -1,209 +1,223 @@
 <template>
-  <SkCanvasComponentBase
-    ref="baseRef"
-    v-bind="props.base"
-    :icon="mdiNoteText"
-    :title="RICH_TEXT_LABEL"
-    :height-changable="!autoHeight"
-  >
-    <div
-      v-if="!virtualized"
-      ref="wrapperRef"
-      class="editor-wrapper inner-component"
-      :data-read-only="readOnly ? 'true' : 'false'"
-      :class="{ 'auto-height': autoHeight }"
-      :style="{
-        color: 'var(--v-theme-on-surface)',
-        background: 'var(--v-theme-surface)',
-      }"
-      @mousedown.stop
+  <Teleport to="body" :disabled="!isImmersive">
+    <SkCanvasComponentBase
+      ref="baseRef"
+      v-bind="shellProps"
+      :icon="mdiNoteText"
+      :title="RICH_TEXT_LABEL"
+      :height-changable="!autoHeight"
+      :immersive="isImmersive"
     >
-      <ProseKit :editor="editor">
-        <div class="editor-scroll-shell">
-          <div ref="scrollRef" class="editor-scroll" @scroll="onEditorScroll">
-            <div
-              ref="editorMount"
-              class="editor-mount"
-              :style="isTouchPointerOnEditor ? TOUCH_SELECTING_STYLE : undefined"
-            />
-          </div>
-          <!-- 原生 ::selection 只能方角，所以按行铺圆角块自绘；节点在滚动容器外，不随内容滚动 -->
-          <div class="text-selection-highlight" aria-hidden="true">
-            <div
-              v-for="(rect, index) in textSelectionRects"
-              :key="index"
-              class="text-selection-highlight-rect"
-              :style="{
-                left: `${rect.left}px`,
-                top: `${rect.top}px`,
-                width: `${rect.width}px`,
-                height: `${rect.height}px`,
-              }"
-            />
-          </div>
-          <Teleport to=".canvas-floating-layer" defer>
-            <div
-              v-if="isTouchSelectionHandlesVisible"
-              class="text-selection-handle-layer"
-              :style="{ zIndex: Z_LAYER.textSelectionHandles }"
-            >
-              <button
-                type="button"
-                tabindex="-1"
-                class="text-selection-handle"
-                :style="touchSelectionHandleStyle(touchSelectionHandles.from)"
-                aria-label="调整选区起点"
-                @pointerdown.stop.prevent="startTouchSelectionHandleDrag('from', $event)"
-                @pointermove.stop.prevent="moveTouchSelectionHandleDrag($event)"
-                @pointerup.stop.prevent="endTouchSelectionHandleDrag($event)"
-                @pointercancel.stop.prevent="endTouchSelectionHandleDrag($event)"
-              />
-              <button
-                type="button"
-                tabindex="-1"
-                class="text-selection-handle"
-                :style="touchSelectionHandleStyle(touchSelectionHandles.to)"
-                aria-label="调整选区终点"
-                @pointerdown.stop.prevent="startTouchSelectionHandleDrag('to', $event)"
-                @pointermove.stop.prevent="moveTouchSelectionHandleDrag($event)"
-                @pointerup.stop.prevent="endTouchSelectionHandleDrag($event)"
-                @pointercancel.stop.prevent="endTouchSelectionHandleDrag($event)"
+      <div
+        v-if="!virtualized"
+        ref="wrapperRef"
+        class="editor-wrapper inner-component"
+        :data-read-only="readOnly ? 'true' : 'false'"
+        :class="{ 'auto-height': autoHeight, immersive: isImmersive }"
+        :style="{
+          color: 'var(--v-theme-on-surface)',
+          background: 'var(--v-theme-surface)',
+        }"
+        @mousedown.stop
+      >
+        <ProseKit :editor="editor">
+          <div class="editor-scroll-shell">
+            <div ref="scrollRef" class="editor-scroll" @scroll="onEditorScroll">
+              <div
+                ref="editorMount"
+                class="editor-mount"
+                :style="isTouchPointerOnEditor ? TOUCH_SELECTING_STYLE : undefined"
               />
             </div>
+            <!-- 原生 ::selection 只能方角，所以按行铺圆角块自绘；节点在滚动容器外，不随内容滚动 -->
+            <div class="text-selection-highlight" aria-hidden="true">
+              <div
+                v-for="(rect, index) in textSelectionRects"
+                :key="index"
+                class="text-selection-highlight-rect"
+                :style="{
+                  left: `${rect.left}px`,
+                  top: `${rect.top}px`,
+                  width: `${rect.width}px`,
+                  height: `${rect.height}px`,
+                }"
+              />
+            </div>
+            <Teleport to=".canvas-floating-layer" defer>
+              <div
+                v-if="isTouchSelectionHandlesVisible"
+                class="text-selection-handle-layer"
+                :style="{ zIndex: Z_LAYER.textSelectionHandles }"
+              >
+                <button
+                  type="button"
+                  tabindex="-1"
+                  class="text-selection-handle"
+                  :style="touchSelectionHandleStyle(touchSelectionHandles.from)"
+                  aria-label="调整选区起点"
+                  @pointerdown.stop.prevent="startTouchSelectionHandleDrag('from', $event)"
+                  @pointermove.stop.prevent="moveTouchSelectionHandleDrag($event)"
+                  @pointerup.stop.prevent="endTouchSelectionHandleDrag($event)"
+                  @pointercancel.stop.prevent="endTouchSelectionHandleDrag($event)"
+                />
+                <button
+                  type="button"
+                  tabindex="-1"
+                  class="text-selection-handle"
+                  :style="touchSelectionHandleStyle(touchSelectionHandles.to)"
+                  aria-label="调整选区终点"
+                  @pointerdown.stop.prevent="startTouchSelectionHandleDrag('to', $event)"
+                  @pointermove.stop.prevent="moveTouchSelectionHandleDrag($event)"
+                  @pointerup.stop.prevent="endTouchSelectionHandleDrag($event)"
+                  @pointercancel.stop.prevent="endTouchSelectionHandleDrag($event)"
+                />
+              </div>
+            </Teleport>
+            <TextSelectionToolbar
+              :visible="isTextSelectionToolbarVisible && !pendingApply && !isSkCanvasPanning"
+              :position="toolbarPosition"
+              :is-below-selection="isToolbarBelowSelection"
+              :is-bold-active="isBoldActive"
+              :is-italic-active="isItalicActive"
+              :is-underline-active="isUnderlineActive"
+              :heading-level="selectionHeadingLevel"
+              :selected-font-size="selectionFontSize"
+              :text-color="selectionTextColor"
+              :highlight-color="selectionHighlightColor"
+              :link-href="selectionLinkHref"
+              :text-align="selectionTextAlign"
+              @menu-open="onToolbarMenuOpen"
+              @toggle-bold="toggleSelectionBold"
+              @toggle-italic="toggleSelectionItalic"
+              @toggle-underline="toggleSelectionUnderline"
+              @apply-heading="applySelectionHeading"
+              @apply-font-size="applySelectionFontSize"
+              @remove-font-size="removeSelectionFontSize"
+              @apply-text-color="applySelectionTextColor"
+              @apply-highlight="applySelectionHighlight"
+              @apply-link="applySelectionLink"
+              @remove-link="removeSelectionLink"
+              @apply-text-align="applySelectionTextAlign"
+              @copy-text="copySelectedText"
+              @paste-text="pastePlainText"
+            />
+            <div
+              v-if="scrollMetrics.hasVertical"
+              class="custom-scrollbar custom-scrollbar-vertical"
+              @pointerdown="startVerticalScrollbar"
+              @wheel="scrollVertical"
+            >
+              <div
+                class="custom-scrollbar-thumb"
+                :style="verticalThumbStyle"
+                @pointerdown.stop="startVerticalThumb"
+              />
+            </div>
+            <div
+              v-if="scrollMetrics.hasHorizontal"
+              class="custom-scrollbar custom-scrollbar-horizontal"
+              @pointerdown="startHorizontalScrollbar"
+              @wheel="scrollHorizontal"
+            >
+              <div
+                class="custom-scrollbar-thumb"
+                :style="horizontalThumbStyle"
+                @pointerdown.stop="startHorizontalThumb"
+              />
+            </div>
+          </div>
+          <blockHandle :editor="editor" :read-only="readOnly" :immersive="isImmersive" />
+          <SlashMenu v-if="!readOnly" :commands="editor.commands" />
+          <PlusMenu v-if="!readOnly" :editor="editor" />
+          <MentionMenu v-if="!readOnly" :commands="editor.commands" />
+          <!-- .vdr 的 transform 祖先会使 fixed 基准偏移，所以 Teleport 到 body -->
+          <Teleport to="body">
+            <RowDropIndicator :editor="editor" />
           </Teleport>
-          <TextSelectionToolbar
-            :visible="isTextSelectionToolbarVisible && !pendingApply && !isSkCanvasPanning"
-            :position="toolbarPosition"
-            :is-below-selection="isToolbarBelowSelection"
-            :is-bold-active="isBoldActive"
-            :is-italic-active="isItalicActive"
-            :is-underline-active="isUnderlineActive"
-            :heading-level="selectionHeadingLevel"
-            :selected-font-size="selectionFontSize"
-            :text-color="selectionTextColor"
-            :highlight-color="selectionHighlightColor"
-            :link-href="selectionLinkHref"
-            :text-align="selectionTextAlign"
-            @menu-open="onToolbarMenuOpen"
-            @toggle-bold="toggleSelectionBold"
-            @toggle-italic="toggleSelectionItalic"
-            @toggle-underline="toggleSelectionUnderline"
-            @apply-heading="applySelectionHeading"
-            @apply-font-size="applySelectionFontSize"
-            @remove-font-size="removeSelectionFontSize"
-            @apply-text-color="applySelectionTextColor"
-            @apply-highlight="applySelectionHighlight"
-            @apply-link="applySelectionLink"
-            @remove-link="removeSelectionLink"
-            @apply-text-align="applySelectionTextAlign"
-            @copy-text="copySelectedText"
-            @paste-text="pastePlainText"
-          />
+        </ProseKit>
+        <!-- 格式模式属于富文本块，选择器由块提供、定位到画布右侧 -->
+        <FormatModePicker
+          v-if="showFormatModes"
+          :modes="FORMAT_MODES"
+          :model-value="modeIndex"
+          :visible="showFormatModes"
+          :z-index="formatPickerZ"
+          @update:model-value="onSelectMode"
+          @update:expanded="isFormatPickerExpanded = $event"
+          @update:popup-open="isFormatPopupOpen = $event"
+        />
+        <FormatDetailPicker
+          v-if="showFormatDetail"
+          :options="formatDetailOptions"
+          :model-value="detailIndex"
+          :visible="showFormatDetail"
+          :suppressed="isFormatPickerExpanded"
+          :z-index="detailPickerZ"
+          @update:model-value="onSelectDetail"
+          @update:popup-open="isDetailPopupOpen = $event"
+          @pick-custom-color="onPickCustomColor"
+        />
+        <v-snackbar v-model="clipboardNoticeVisible" location="bottom" :timeout="2500">
+          {{ clipboardNotice }}
+        </v-snackbar>
+        <v-btn
+          v-if="isImmersive"
+          class="immersive-exit"
+          :icon="mdiFullscreenExit"
+          variant="tonal"
+          size="small"
+          title="退出沉浸模式 (Esc)"
+          @mousedown.prevent
+          @click="exitImmersive"
+        />
+        <v-overlay v-model="pendingApply" persistent scroll-strategy="none">
           <div
-            v-if="scrollMetrics.hasVertical"
-            class="custom-scrollbar custom-scrollbar-vertical"
-            @pointerdown="startVerticalScrollbar"
-            @wheel="scrollVertical"
+            class="apply-layer"
+            @click.left="confirmApply"
+            @mousedown.right="cancelApply"
+            @contextmenu.prevent="cancelApply"
           >
-            <div
-              class="custom-scrollbar-thumb"
-              :style="verticalThumbStyle"
-              @pointerdown.stop="startVerticalThumb"
-            />
+            <v-card
+              :ref="setApplyCardElement"
+              class="apply-card"
+              :style="{
+                left: `${overlayPos.left}px`,
+                top: `${overlayPos.top}px`,
+                visibility: applyPositionReady ? 'visible' : 'hidden',
+              }"
+            >
+              <v-card-text class="text-center pb-0">
+                <div>切换「{{ pendingDisplayLabel }}」？</div>
+                <div class="text-caption text-medium-emphasis mt-1">左键应用 : 右键取消</div>
+              </v-card-text>
+              <v-card-actions class="justify-end ga-1">
+                <v-btn size="small" variant="text" @click.stop="cancelApply">取消</v-btn>
+                <v-btn size="small" color="primary" @click.stop="confirmApply">应用</v-btn>
+              </v-card-actions>
+            </v-card>
           </div>
-          <div
-            v-if="scrollMetrics.hasHorizontal"
-            class="custom-scrollbar custom-scrollbar-horizontal"
-            @pointerdown="startHorizontalScrollbar"
-            @wheel="scrollHorizontal"
-          >
-            <div
-              class="custom-scrollbar-thumb"
-              :style="horizontalThumbStyle"
-              @pointerdown.stop="startHorizontalThumb"
+        </v-overlay>
+      </div>
+      <!-- 视口外的块只留静态快照，省掉 ProseMirror 的插件 state、RO 与逐块 window 捕获监听 -->
+      <div v-else class="virtual-snapshot inner-component" v-html="snapshot" />
+      <template #settings>
+        <v-list density="compact">
+          <v-list-item>
+            <v-switch
+              :model-value="autoHeight"
+              color="primary"
+              label="高度自适应内容"
+              hint="块高随内容自动调整"
+              persistent-hint
+              hide-details
+              @update:model-value="onAutoHeightToggle"
             />
-          </div>
-        </div>
-        <blockHandle :editor="editor" :read-only="readOnly" />
-        <SlashMenu v-if="!readOnly" :commands="editor.commands" />
-        <PlusMenu v-if="!readOnly" :editor="editor" />
-        <MentionMenu v-if="!readOnly" :commands="editor.commands" />
-        <!-- .vdr 的 transform 祖先会使 fixed 基准偏移，所以 Teleport 到 body -->
-        <Teleport to="body">
-          <RowDropIndicator :editor="editor" />
-        </Teleport>
-      </ProseKit>
-      <!-- 格式模式属于富文本块，选择器由块提供、定位到画布右侧 -->
-      <FormatModePicker
-        v-if="showFormatModes"
-        :modes="FORMAT_MODES"
-        :model-value="modeIndex"
-        :visible="showFormatModes"
-        :z-index="formatPickerZ"
-        @update:model-value="onSelectMode"
-        @update:expanded="isFormatPickerExpanded = $event"
-        @update:popup-open="isFormatPopupOpen = $event"
-      />
-      <FormatDetailPicker
-        v-if="showFormatDetail"
-        :options="formatDetailOptions"
-        :model-value="detailIndex"
-        :visible="showFormatDetail"
-        :suppressed="isFormatPickerExpanded"
-        :z-index="detailPickerZ"
-        @update:model-value="onSelectDetail"
-        @update:popup-open="isDetailPopupOpen = $event"
-        @pick-custom-color="onPickCustomColor"
-      />
-      <v-snackbar v-model="clipboardNoticeVisible" location="bottom" :timeout="2500">
-        {{ clipboardNotice }}
-      </v-snackbar>
-      <v-overlay v-model="pendingApply" persistent scroll-strategy="none">
-        <div
-          class="apply-layer"
-          @click.left="confirmApply"
-          @mousedown.right="cancelApply"
-          @contextmenu.prevent="cancelApply"
-        >
-          <v-card
-            :ref="setApplyCardElement"
-            class="apply-card"
-            :style="{
-              left: `${overlayPos.left}px`,
-              top: `${overlayPos.top}px`,
-              visibility: applyPositionReady ? 'visible' : 'hidden',
-            }"
-          >
-            <v-card-text class="text-center pb-0">
-              <div>切换「{{ pendingDisplayLabel }}」？</div>
-              <div class="text-caption text-medium-emphasis mt-1">左键应用 : 右键取消</div>
-            </v-card-text>
-            <v-card-actions class="justify-end ga-1">
-              <v-btn size="small" variant="text" @click.stop="cancelApply">取消</v-btn>
-              <v-btn size="small" color="primary" @click.stop="confirmApply">应用</v-btn>
-            </v-card-actions>
-          </v-card>
-        </div>
-      </v-overlay>
-    </div>
-    <!-- 视口外的块只留静态快照，省掉 ProseMirror 的插件 state、RO 与逐块 window 捕获监听 -->
-    <div v-else class="virtual-snapshot inner-component" v-html="snapshot" />
-    <template #settings>
-      <v-list density="compact">
-        <v-list-item>
-          <v-switch
-            :model-value="autoHeight"
-            color="primary"
-            label="高度自适应内容"
-            hint="块高随内容自动调整"
-            persistent-hint
-            hide-details
-            @update:model-value="onAutoHeightToggle"
-          />
-        </v-list-item>
-      </v-list>
-    </template>
-  </SkCanvasComponentBase>
+          </v-list-item>
+          <v-list-item :prepend-icon="mdiFullscreen" title="沉浸模式" @click="enterImmersive" />
+        </v-list>
+      </template>
+    </SkCanvasComponentBase>
+  </Teleport>
 </template>
 <script lang="ts">
 import type { RichTextConfig } from '../../Registry/canvasComponents.ts';
@@ -236,9 +250,10 @@ import {
   watch,
   nextTick,
   inject,
+  useAttrs,
 } from 'vue';
 import { ProseKit, useDocChange } from '@prosekit/vue';
-import { mdiNoteText } from '@mdi/js';
+import { mdiFullscreen, mdiFullscreenExit, mdiNoteText } from '@mdi/js';
 import { isTauri } from '@tauri-apps/api/core';
 import { error as logError } from '@tauri-apps/plugin-log';
 import { openUrl } from '@tauri-apps/plugin-opener';
@@ -251,11 +266,13 @@ import { bindEditorGlobalEvent } from './extensions/editorGlobalEvents.ts';
 import { TextSelection } from 'prosekit/pm/state';
 import { isFontSizeOption, type FontSizeOption } from './extensions/font-size.ts';
 import {
+  getCanvasZoom,
   layoutToCanvasCss,
   layoutToViewportSize,
   layoutToViewportX,
   layoutToViewportY,
   registerEditorDom,
+  resetEditorDomCanvasCache,
   viewportToLayout,
 } from './extensions/blockHandleUtils.ts';
 import SkCanvasComponentBase from '../../Core/SkCanvasComponentBase.vue';
@@ -288,6 +305,10 @@ const props = defineProps<
     snapshot?: string;
   }
 >();
+// 根是 Teleport，父级传来的 resizestart/resizing/resizestop/dragstart 监听须手动转给块壳
+defineOptions({ inheritAttrs: false });
+const attrs = useAttrs();
+const shellProps = computed(() => ({ ...props.base, ...attrs }));
 
 const router = useRouter();
 const openNote = useOpenNote();
@@ -296,6 +317,49 @@ const richTextConfig = computed(() => props.config as RichTextConfig);
 const autoHeight = computed(() => richTextConfig.value.autoHeight === true);
 
 const isSkCanvasPanning = inject('isSkCanvasPanning', ref(false));
+
+const IMMERSIVE_EVENT = 'Sketile:rich-editor-immersive';
+const isImmersive = ref(false);
+
+const dispatchImmersiveState = (active: boolean) => {
+  window.dispatchEvent(new CustomEvent(IMMERSIVE_EVENT, { detail: { active, uuid: blockUuid() } }));
+};
+
+// Teleport 搬家后坐标归属与尺寸都要重算，所以等 DOM 落位再刷新派生状态
+const afterImmersiveChange = async () => {
+  await nextTick();
+  resetEditorDomCanvasCache(editorDom);
+  // 缩放归 1 后要让 hover 解析停掉旧 zoom 的保活与重算放置
+  window.dispatchEvent(
+    new CustomEvent('Sketile:canvas-transform', { detail: { zoom: getCanvasZoom(editor.view) } }),
+  );
+  updateScrollMetrics();
+  refreshTextSelection();
+  scheduleRefreshTextSelectionToolbar();
+  if (!isImmersive.value) syncAutoHeight();
+  editor.view.focus();
+};
+
+const enterImmersive = () => {
+  if (isImmersive.value || !editorMounted) return;
+  isImmersive.value = true;
+  dispatchImmersiveState(true);
+  void afterImmersiveChange();
+};
+
+const exitImmersive = () => {
+  if (!isImmersive.value) return;
+  isImmersive.value = false;
+  dispatchImmersiveState(false);
+  void afterImmersiveChange();
+};
+
+const onImmersiveKeyDown = (event: KeyboardEvent) => {
+  if (!isImmersive.value || event.key !== 'Escape' || event.isComposing) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  exitImmersive();
+};
 
 // 块组件是 base 的父级、inject 拿不到子级 provide，所以经 ref 取 base 暴露的 controller
 const baseRef = ref<{
@@ -390,18 +454,21 @@ const refreshTouchSelectionHandles = () => {
     return;
   }
   const canvas = view.dom.closest<HTMLElement>('.canvas');
-  if (!canvas) return;
-  const canvasRect = canvas.getBoundingClientRect();
+  if (!canvas && !isImmersive.value) return;
+  // 沉浸模式已 Teleport 出 .canvas，浮层坐标系退化为视口原点
+  const canvasRect = canvas?.getBoundingClientRect();
+  const originLeft = canvasRect?.left ?? 0;
+  const originTop = canvasRect?.top ?? 0;
   const from = view.coordsAtPos(selection.from);
   const to = view.coordsAtPos(selection.to);
   touchSelectionHandles.value = {
     from: {
-      left: layoutToCanvasCss(view, from.left - canvasRect.left),
-      top: layoutToCanvasCss(view, from.bottom - canvasRect.top),
+      left: layoutToCanvasCss(view, from.left - originLeft),
+      top: layoutToCanvasCss(view, from.bottom - originTop),
     },
     to: {
-      left: layoutToCanvasCss(view, to.left - canvasRect.left),
-      top: layoutToCanvasCss(view, to.bottom - canvasRect.top),
+      left: layoutToCanvasCss(view, to.left - originLeft),
+      top: layoutToCanvasCss(view, to.bottom - originTop),
     },
   };
 };
@@ -999,14 +1066,24 @@ const isFormatPickerExpanded = ref(false);
 // 哪个选择器的弹窗打开，就把它抬到上层，另一个退回基础层
 const isFormatPopupOpen = ref(false);
 const isDetailPopupOpen = ref(false);
-const formatPickerZ = computed(() =>
-  isFormatPopupOpen.value ? Z_LAYER.formatDetailPicker : Z_LAYER.formatModePicker,
-);
-const detailPickerZ = computed(() =>
-  isFormatPopupOpen.value && !isDetailPopupOpen.value
+const formatPickerZ = computed(() => {
+  if (isImmersive.value) {
+    return isFormatPopupOpen.value
+      ? Z_LAYER.richEditorImmersiveFormatDetail
+      : Z_LAYER.richEditorImmersiveFormatMode;
+  }
+  return isFormatPopupOpen.value ? Z_LAYER.formatDetailPicker : Z_LAYER.formatModePicker;
+});
+const detailPickerZ = computed(() => {
+  if (isImmersive.value) {
+    return isFormatPopupOpen.value && !isDetailPopupOpen.value
+      ? Z_LAYER.richEditorImmersiveFormatMode
+      : Z_LAYER.richEditorImmersiveFormatDetail;
+  }
+  return isFormatPopupOpen.value && !isDetailPopupOpen.value
     ? Z_LAYER.formatModePicker
-    : Z_LAYER.formatDetailPicker,
-);
+    : Z_LAYER.formatDetailPicker;
+});
 const showFormatModes = computed(() => props.base.active === true && !readOnly.value);
 const currentModeId = computed(() => FORMAT_MODES[modeIndex.value]?.id);
 const isSelectionMarkActive = (markName: string): boolean => {
@@ -1513,12 +1590,11 @@ const updateTextSelectionToolbar = (event?: MouseEvent | PointerEvent, forceShow
   const view = editor.view;
   const canvas = view.dom.closest('.canvas') as HTMLElement | null;
   const canvasContainer = view.dom.closest('.canvas-container') as HTMLElement | null;
-  if (
-    !canvas ||
-    !canvasContainer ||
-    !Number.isFinite(toolbarPointer.x) ||
-    !Number.isFinite(toolbarPointer.y)
-  ) {
+  if ((!canvas || !canvasContainer) && !isImmersive.value) {
+    hideTextSelectionToolbar();
+    return;
+  }
+  if (!Number.isFinite(toolbarPointer.x) || !Number.isFinite(toolbarPointer.y)) {
     hideTextSelectionToolbar();
     return;
   }
@@ -1530,12 +1606,16 @@ const updateTextSelectionToolbar = (event?: MouseEvent | PointerEvent, forceShow
     hideTextSelectionToolbar();
     return;
   }
-  const toolbar = canvasContainer.querySelector('.text-selection-toolbar');
+  // 沉浸模式块已挂到 body，浮层原点为视口左上角
+  const viewportFallback = () => new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+  const canvasRect = canvas?.getBoundingClientRect() ?? viewportFallback();
+  const viewportRect = canvasContainer?.getBoundingClientRect() ?? viewportFallback();
+  const toolbar = (canvasContainer ?? document).querySelector('.text-selection-toolbar');
   const { position, isBelowSelection } = computeToolbarPlacement({
     view,
     selectionRects,
-    canvasRect: canvas.getBoundingClientRect(),
-    viewportRect: canvasContainer.getBoundingClientRect(),
+    canvasRect,
+    viewportRect,
     toolbarRect: toolbar?.getBoundingClientRect(),
   });
   // 工具栏不可见时不写位置：悬停/拖拽的每条 pointermove 都会新建对象，白触发一次重渲染
@@ -1984,7 +2064,7 @@ const cancelApply = () => {
 const AUTO_HEIGHT_EXTRA = 10;
 // auto-height 类解除了 height:100% 钳制，所以 offsetHeight 即内容自然高度
 const syncAutoHeight = () => {
-  if (!autoHeight.value) return;
+  if (!autoHeight.value || isImmersive.value) return;
   const scrollEl = wrapperRef.value?.querySelector('.editor-scroll') as HTMLElement | null;
   if (!scrollEl) return;
   const height = Math.ceil(scrollEl.offsetHeight + AUTO_HEIGHT_EXTRA);
@@ -2182,6 +2262,17 @@ function bindLifecycleListeners(): Array<() => void> {
       isActive: () => showFormatModes.value,
       onEvent: onRichTextContextFormat,
     }),
+    // 捕获阶段拦下 Esc，避免被 Editor 的全局 Esc 快捷键抢先跳回首页
+    bindEditorGlobalEvent(
+      window,
+      'keydown',
+      {
+        dom,
+        isActive: () => isImmersive.value,
+        onEvent: onImmersiveKeyDown,
+      },
+      { capture: true },
+    ),
     bindEditorGlobalEvent(window, 'Sketile:block-drag-start', {
       dom,
       isActive: isSelectionUiActive,
@@ -2227,6 +2318,8 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  if (isImmersive.value) dispatchImmersiveState(false);
+  resetEditorDomCanvasCache(editorDom);
   editorMounted = false;
   cancelToolbarHide();
   if (toolbarLayoutFrame) cancelAnimationFrame(toolbarLayoutFrame);
@@ -2456,6 +2549,45 @@ defineExpose({
 /* height:100% 会把容器钳制到块高致缩短时测不到，所以解除钳制让容器随内容撑开 */
 .editor-wrapper.auto-height .editor-scroll {
   height: auto;
+}
+
+/* 沉浸模式整块已脱离画布，需复刻画布字体与阅读列宽，且不能被 auto-height 的 auto 高度打断 */
+.editor-wrapper.immersive {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  font-family: 'Excalifont', 'Xiaolai SC', 'Noto Sans SC', sans-serif;
+}
+
+.editor-wrapper.immersive :deep(*) {
+  font-family: 'Excalifont', 'Xiaolai SC', 'Noto Sans SC', sans-serif !important;
+}
+
+.editor-wrapper.immersive :deep(.cm-editor),
+.editor-wrapper.immersive :deep(.cm-editor *) {
+  font-family:
+    'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Consolas', 'Courier New', monospace !important;
+}
+
+.editor-wrapper.immersive .editor-scroll-shell,
+.editor-wrapper.immersive .editor-scroll {
+  height: 100%;
+}
+
+.editor-wrapper.immersive .editor-mount {
+  max-width: 840px;
+  margin: 0 auto;
+  padding: 48px 32px 120px;
+  box-sizing: border-box;
+}
+
+.immersive-exit {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  pointer-events: auto;
 }
 
 .editor-mount {

@@ -810,9 +810,15 @@ const canvasStyle = (): CSSProperties => {
     transformOrigin: '0 0',
   };
 };
+// 富文本沉浸模式的块 Teleport 到 body，选区工具栏与手柄改按视口坐标系叠在其上
+const isRichEditorImmersive = ref(false);
+
 // 浮层用 fixed 脱离 .canvas-container 的 overflow:clip，否则近顶部的工具栏会被容器裁掉、看起来像被 v-toolbar 盖住；
 // 补上容器相对视口的偏移（除以 zoom 抵消 zoom 缩放）后坐标系仍与 .canvas 对齐
 const canvasFloatingLayerStyle = (): CSSProperties => {
+  if (isRichEditorImmersive.value) {
+    return { zIndex: Z_LAYER.richEditorImmersiveFloatingLayer };
+  }
   const left = viewRect.value?.left ?? 0;
   const top = viewRect.value?.top ?? 0;
   return {
@@ -1241,6 +1247,10 @@ const onRightClickTextSelectionMouseUp = (event: MouseEvent) => {
 
 // 右键拖拽会弹原生菜单，所以窗口级禁用
 const preventContextMenu = (e: Event) => e.preventDefault();
+
+const onRichEditorImmersive = (e: Event) => {
+  isRichEditorImmersive.value = !!(e as CustomEvent<{ active?: boolean }>).detail?.active;
+};
 
 // block-handle 拖段落时需画布自平移，所以监听 useBlockDrag 派发的事件
 const onCanvasPanEvent = (e: Event) => {
@@ -5488,6 +5498,7 @@ onMounted(() => {
   window.addEventListener('Sketile:block-popup', onBlockPopupChange);
   window.addEventListener('Sketile:block-popup-top', onBlockPopupTopChange);
   window.addEventListener('Sketile:block-handle-active', onBlockHandleActiveChange);
+  window.addEventListener('Sketile:rich-editor-immersive', onRichEditorImmersive);
   window.addEventListener('blur', abortSessions);
   window.addEventListener('pointercancel', abortSessions);
 });
@@ -5530,6 +5541,7 @@ onUnmounted(() => {
   window.removeEventListener('Sketile:block-popup', onBlockPopupChange);
   window.removeEventListener('Sketile:block-popup-top', onBlockPopupTopChange);
   window.removeEventListener('Sketile:block-handle-active', onBlockHandleActiveChange);
+  window.removeEventListener('Sketile:rich-editor-immersive', onRichEditorImmersive);
   window.removeEventListener('pointercancel', abortSessions);
 });
 

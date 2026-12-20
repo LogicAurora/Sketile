@@ -37,6 +37,8 @@ export interface SkCanvasComponentBaseProps {
   popupOpen?: boolean;
   cornerStyle?: CSSProperties;
   masks?: EdgeMask[];
+  // 富文本沉浸模式：整块脱离内容坐标铺满视口
+  immersive?: boolean;
   handlers: BlockInteractionHandlers;
 }
 

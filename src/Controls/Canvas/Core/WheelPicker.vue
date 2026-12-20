@@ -450,10 +450,20 @@ const wheelRows = computed(() =>
 
 const measureOptionLabels = async () => {
   await nextTick();
+  // 隐藏时 v-sheet 未渲染，此时测量会得到空数组并让弹窗宽度塌回锚点宽
+  if (!props.visible || !measureLabels.value.length) return;
   measuredLabelWidths.value = measureLabels.value.map(
     (label) => label.getBoundingClientRect().width,
   );
 };
+
+// Alt 切换会临时隐藏本选择器，重新可见时补测，避免沿用此前被清空的宽度
+watch(
+  () => props.visible,
+  (visible) => {
+    if (visible) void measureOptionLabels();
+  },
+);
 
 // 依据和实际标签相同的字体测量宽度，避免中英混排时按字数估算失真
 const naturalWheelWidth = computed(() => {
@@ -532,8 +542,9 @@ const selectOption = (option: WheelOption, index: number) => {
 
 const onWheel = (event: WheelEvent) => {
   if (!props.expanded || isWheelShortcutLocked()) return;
-  // 只接管画布内的滚轮，页面其它区域的滚轮保持原行为
-  if (!(event.target as HTMLElement | null)?.closest('.canvas-container')) return;
+  // 只接管画布与沉浸编辑器的滚轮，页面其它区域的滚轮保持原行为
+  if (!(event.target as HTMLElement | null)?.closest('.canvas-container, .drag-wrapper.immersive'))
+    return;
   if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
   event.preventDefault();
   event.stopPropagation();

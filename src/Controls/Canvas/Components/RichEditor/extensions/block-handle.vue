@@ -22,11 +22,14 @@ import { useHoverState } from './useHoverState';
 import { useHoverUi } from './useHoverUi';
 import { useBlockDrag } from './useBlockDrag';
 import { activeHandleUuid } from './blockHandleOwner';
+import { Z_LAYER } from '../../../Core/zIndex.ts';
 
 interface Props {
   dir?: 'ltr' | 'rtl';
   editor?: Editor | null;
   readOnly?: boolean;
+  // 沉浸模式下编辑器已 Teleport 到 body，popup 必须同处未缩放坐标系
+  immersive?: boolean;
 }
 const props = defineProps<Props>();
 
@@ -294,9 +297,9 @@ onUnmounted(() => window.removeEventListener('Sketile:scrollbar-drag', onScrollb
 </script>
 
 <template>
-  <!-- popup 在编辑器内受块层叠上下文限制，所以把含 provider 的 Root 整体 Teleport 到 .canvas：store context 不丢、
-       且 reference 与 floating-ui 同处布局坐标空间（放 .canvas-container 会随缩放偏移） -->
-  <Teleport v-if="!props.readOnly" to=".canvas">
+  <!-- popup 在编辑器内受块层叠上下文限制，所以把含 provider 的 Root 整体 Teleport 到画布同坐标空间：
+       store context 不丢、且 reference 与 floating-ui 同处布局坐标空间；沉浸模式块已在 body 且无缩放，改挂 body -->
+  <Teleport v-if="!props.readOnly" :to="props.immersive ? 'body' : '.canvas'">
     <BlockHandleRoot @state-change="onBlockStateChange">
       <BlockHandlePositioner
         :placement="handlePlacement"
@@ -310,6 +313,7 @@ onUnmounted(() => window.removeEventListener('Sketile:scrollbar-drag', onScrollb
         :style="{
           '--block-handle-shift': popupShiftPx + 'px',
           '--block-handle-hshift': popupHShiftPx + 'px',
+          zIndex: props.immersive ? Z_LAYER.richEditorImmersiveBlockHandle : undefined,
         }"
         @pointerenter="onPopupEnter"
         @pointerleave="onPopupLeave"
@@ -351,7 +355,10 @@ onUnmounted(() => window.removeEventListener('Sketile:scrollbar-drag', onScrollb
       v-if="highlightRect && !isDragging"
       class="block-handle-line-highlight"
       :class="`placement-${handlePlacement}`"
-      :style="highlightStyle"
+      :style="[
+        highlightStyle,
+        props.immersive ? { zIndex: Z_LAYER.richEditorImmersiveLineHighlight } : {},
+      ]"
     />
   </Teleport>
 </template>

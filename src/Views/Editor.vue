@@ -67,9 +67,10 @@
       </v-menu>
     </Teleport>
 
-    <EditorTabs @select="onSelectTab" @close="onCloseTab" />
+    <EditorTabs v-if="!isRichEditorImmersive" @select="onSelectTab" @close="onCloseTab" />
     <SkCanvas ref="SkCRef" />
     <CanvasStatusBar
+      v-if="!isRichEditorImmersive"
       :interaction-state="interactionState"
       :is-edit-mode="isEditMode"
       :selected-count="selectionCount"
@@ -79,6 +80,7 @@
       :block-hint-icon="selectedBlockHint?.icon ?? null"
     />
     <CanvasSideToolbar
+      v-if="!isRichEditorImmersive"
       :is-edit-mode="isEditMode"
       :can-delete="canOperateSelection"
       :can-copy="canOperateSelection"
@@ -95,7 +97,7 @@
     />
 
     <AddBlockPicker
-      v-if="!hasSelection && SkCRef?.isEditMode && !annotationMode"
+      v-if="!isRichEditorImmersive && !hasSelection && SkCRef?.isEditMode && !annotationMode"
       :options="addOptions"
       :model-value="addIdx"
       :visible="true"
@@ -288,6 +290,10 @@ import { isEditorAutoSaveEnabled, loadEditorAutoSavePreference } from '../utils/
 const noteLoadController = inject(noteLoadControllerKey);
 
 const SkCRef = ref<InstanceType<typeof SkCanvas> | null>();
+const isRichEditorImmersive = ref(false);
+const onRichEditorImmersive = (event: Event) => {
+  isRichEditorImmersive.value = !!(event as CustomEvent<{ active?: boolean }>).detail?.active;
+};
 
 const isEditMode = computed(() => SkCRef.value?.isEditMode ?? false);
 const zoom = computed(() => SkCRef.value?.zoom ?? 1);
@@ -1210,6 +1216,7 @@ onMounted(() => {
   window.addEventListener('blur', handleWindowBlur);
   window.addEventListener('beforeunload', handleBeforeUnload);
   document.addEventListener('visibilitychange', handleVisibilityChange);
+  window.addEventListener('Sketile:rich-editor-immersive', onRichEditorImmersive);
 });
 
 onUnmounted(() => {
@@ -1231,6 +1238,8 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', handleVisibilityChange);
   window.removeEventListener('mouseup', onMouseUp);
   window.removeEventListener('mousedown', trackMouseDown);
+  window.removeEventListener('Sketile:rich-editor-immersive', onRichEditorImmersive);
+  isRichEditorImmersive.value = false;
 });
 </script>
 

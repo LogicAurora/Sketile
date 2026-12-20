@@ -187,7 +187,7 @@ const NO_CANVAS_METRICS: CanvasMetrics = { epoch: -1, scale: 1, zoom: 1 };
 // 逐帧路径反复调用且 getComputedStyle 会触发强制样式重算，所以按 .canvas 元素缓存系数；
 // 入参是各块自己的编辑器 DOM，每次都 closest 会让 N 个块每帧各回溯一次祖先，故再缓存 DOM → .canvas
 const canvasMetricsCache = new WeakMap<HTMLElement, CanvasMetrics>();
-const canvasOfDom = new WeakMap<HTMLElement, HTMLElement | null>();
+const canvasOfDom = new WeakMap<HTMLElement, HTMLElement>();
 let canvasScaleEpoch = 0;
 
 // 系数只随 zoom 与容器尺寸变化（纯平移不改两条 BCR 的宽），所以不必每帧失效
@@ -197,10 +197,17 @@ export function invalidateCanvasScaleCache(): void {
 
 function canvasElementOf(dom: HTMLElement): HTMLElement | null {
   const cached = canvasOfDom.get(dom);
-  if (cached !== undefined) return cached;
+  if (cached) return cached;
   const canvasEl = (dom.closest?.('.canvas') as HTMLElement | null) ?? null;
-  canvasOfDom.set(dom, canvasEl);
+  // 沉浸模式会把编辑器 Teleport 出 .canvas，null 不能缓存，否则退回块内后仍按无画布换算
+  if (canvasEl) canvasOfDom.set(dom, canvasEl);
   return canvasEl;
+}
+
+// 编辑器 DOM 被 Teleport 搬家后必须清掉旧的 .canvas 归属缓存
+export function resetEditorDomCanvasCache(dom: HTMLElement | null): void {
+  if (dom) canvasOfDom.delete(dom);
+  invalidateCanvasScaleCache();
 }
 
 function getCanvasMetrics(view: any): CanvasMetrics {

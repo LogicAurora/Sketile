@@ -38,6 +38,7 @@ const props = withDefaults(
     zIndex?: number;
     handles?: string[];
     zoom?: number;
+    immersive?: boolean;
   }>(),
   {
     minWidth: 0,
@@ -50,6 +51,7 @@ const props = withDefaults(
     zIndex: 0,
     handles: () => ['tl', 'tm', 'tr', 'ml', 'mr', 'bl', 'bm', 'br'],
     zoom: 1,
+    immersive: false,
   },
 );
 
@@ -77,14 +79,28 @@ const renderRect = computed(() => ({
   h: roundToPx(props.h),
 }));
 // translate3d 会把块缓存为位图纹理、放大会上采样致文字发虚，所以用普通 translate
-const boxStyle = computed(() => ({
-  transform: `translate(${renderRect.value.x}px, ${renderRect.value.y}px)`,
-  width: `${renderRect.value.w}px`,
-  height: `${renderRect.value.h}px`,
-  zIndex: props.zIndex,
-}));
+const boxStyle = computed(() =>
+  props.immersive
+    ? {
+        position: 'fixed' as const,
+        left: '0',
+        top: '0',
+        width: '100vw',
+        height: '100vh',
+        transform: 'none',
+        zIndex: Z_LAYER.richEditorImmersive,
+      }
+    : {
+        transform: `translate(${renderRect.value.x}px, ${renderRect.value.y}px)`,
+        width: `${renderRect.value.w}px`,
+        height: `${renderRect.value.h}px`,
+        zIndex: props.zIndex,
+      },
+);
 // 块拖拽期间坐标由画布命令式写入、本组件 prop 被冻结，手柄会冻在按下位置，所以拖拽期间不渲染
-const showHandles = computed(() => props.active && !props.disabled && !props.dragging);
+const showHandles = computed(
+  () => props.active && !props.disabled && !props.dragging && !props.immersive,
+);
 
 // .canvas 已应用 pan+origin，所以手柄直接用 content 坐标 + 边缘偏移
 const HANDLE_POS: Record<Handle, (r: Rect) => { left: string; top: string }> = {
@@ -193,9 +209,14 @@ defineExpose({ rootEl });
 </script>
 
 <template>
-  <div ref="rootEl" class="drag-wrapper resize-box" :style="boxStyle">
+  <div
+    ref="rootEl"
+    class="drag-wrapper resize-box"
+    :class="{ immersive: immersive }"
+    :style="boxStyle"
+  >
     <!-- 块无边框背景，用虚线框常驻标注内容区范围 -->
-    <div class="content-guide" aria-hidden="true" />
+    <div v-if="!immersive" class="content-guide" aria-hidden="true" />
     <slot />
     <!-- 手柄需固定视觉尺寸且不被邻块盖住，所以 Teleport 到 .canvas 顶层 -->
     <Teleport :to="canvasEl" :disabled="!canvasEl">
