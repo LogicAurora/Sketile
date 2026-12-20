@@ -23,15 +23,14 @@ import { mdiCrop, mdiCameraOutline } from '@mdi/js';
 
 const MAX_TEST_NOTE_COUNT = 500;
 const DEFAULT_TEST_NOTE_COUNT = 200;
-const UPDATE_MANIFEST_ROOT =
-  'https://raw.githubusercontent.com/LogicAurora/Mindrizzle/main/channel';
+const UPDATE_MANIFEST_ROOT = 'https://raw.githubusercontent.com/LogicAurora/Sketile/main/channel';
 const CHANNEL_OPTIONS: UpdateChannel[] = ['stable', 'beta', 'alpha'];
 const TOUR_SETTING_KEYS = ['tour-home-done', 'tour-notesets-done'];
 
 const SAMPLE_NOTES = `### ✨ 新功能
 
 - 调试页可预览更新弹窗，浏览器里也能调样式
-- 支持 **粗体**、\`行内代码\` 与 [链接](https://github.com/LogicAurora/Mindrizzle)
+- 支持 **粗体**、\`行内代码\` 与 [链接](https://github.com/LogicAurora/Sketile)
 
 ### 🐛 问题修复
 
@@ -39,7 +38,7 @@ const SAMPLE_NOTES = `### ✨ 新功能
 
 ## 🙏 贡献者
 
-- Mindrizzle`;
+- Sketile`;
 
 const router = useRouter();
 const path = ref('');

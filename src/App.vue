@@ -297,7 +297,7 @@ const startResize = (direction: ResizeDirection) => {
   }
 };
 
-const APP_TITLE_FALLBACK = 'Mindrizzle';
+const APP_TITLE_FALLBACK = 'Sketile';
 const BOOT_TITLE_DURATION = 3_000;
 const DRAWER_SETTLE_DURATION = 260;
 // 工具栏主行 compact 密度下的实际高度（height 64 - 16）
@@ -329,7 +329,7 @@ onMounted(() => {
   });
   detachSecretKeyboard = attachSecretKeyboard({
     onKonami: () => playEasterEgg('rainbow'),
-    onDrizzle: () => playEasterEgg('rain'),
+    onSketile: () => playEasterEgg('rain'),
   });
   void checkForUpdatesOnStartup();
 });
@@ -570,7 +570,7 @@ function navigateFromMenu(path: string) {
     </v-snackbar>
     <v-dialog style="z-index: 4000" v-model="isCloseDialogOpen" max-width="420" persistent>
       <v-card>
-        <v-card-title>要如何关闭 Mindrizzle？</v-card-title>
+        <v-card-title>要如何关闭 Sketile？</v-card-title>
         <v-card-text>退出应用，或缩小到桌面悬浮球并继续使用截图。</v-card-text>
         <v-card-actions>
           <v-btn variant="text" @click="isCloseDialogOpen = false">取消</v-btn>

@@ -751,7 +751,7 @@ async function openExternalFile() {
   const selected = await openNativeDialog({
     multiple: false,
     directory: false,
-    filters: [{ name: 'Mindrizzle 笔记', extensions: ['mdrf'] }],
+    filters: [{ name: 'Sketile 笔记', extensions: ['mdrf'] }],
   });
   if (typeof selected !== 'string') return;
   const fileName = fileNameOfPath(selected);

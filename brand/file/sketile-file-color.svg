@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1024" height="1024" role="img" aria-labelledby="title">
+  <title id="title">Sketile 笔记</title>
+  <path d="M 70 22 H 152 L 208 78 V 212 Q 208 234 186 234 H 70 Q 48 234 48 212 V 44 Q 48 22 70 22 Z" fill="#5B4BC4"/>
+  <path d="M 152 22 V 54 Q 152 78 176 78 H 208 Z" fill="#8E82E5"/>
+  <path fill="#FFFFFF" transform="translate(86 60)" d="M 0 0 L 0 12 A 12 12 0 0 1 12 0 L 72 0 A 12 12 0 0 1 84 12 L 84 16 A 12 12 0 0 1 72 28 L 34 28 A 6 6 0 0 0 28 34 L 28 50 A 6 6 0 0 0 34 56 L 72 56 A 12 12 0 0 1 84 68 L 84 128 A 12 12 0 0 1 72 140 L 12 140 A 12 12 0 0 1 0 128 L 0 124 A 12 12 0 0 1 12 112 L 50 112 A 6 6 0 0 0 56 106 L 56 90 A 6 6 0 0 0 50 84 L 12 84 A 12 12 0 0 1 0 72 Z"/>
+</svg>

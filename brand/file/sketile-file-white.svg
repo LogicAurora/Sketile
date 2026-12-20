@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1024" height="1024" role="img" aria-labelledby="title">
+  <title id="title">Sketile 笔记文件图标（白色）</title>
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M 70 22 H 152 L 208 78 V 212 Q 208 234 186 234 H 70 Q 48 234 48 212 V 44 Q 48 22 70 22 Z M 86 60 L 86 72 A 12 12 0 0 1 98 60 L 158 60 A 12 12 0 0 1 170 72 L 170 76 A 12 12 0 0 1 158 88 L 120 88 A 6 6 0 0 0 114 94 L 114 110 A 6 6 0 0 0 120 116 L 158 116 A 12 12 0 0 1 170 128 L 170 188 A 12 12 0 0 1 158 200 L 98 200 A 12 12 0 0 1 86 188 L 86 184 A 12 12 0 0 1 98 172 L 136 172 A 6 6 0 0 0 142 166 L 142 150 A 6 6 0 0 0 136 144 L 98 144 A 12 12 0 0 1 86 132 Z"/>
+</svg>

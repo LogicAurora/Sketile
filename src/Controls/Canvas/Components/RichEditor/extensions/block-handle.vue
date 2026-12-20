@@ -132,7 +132,7 @@ function syncTmOverlap() {
       const wrapper = getView(props.editor)?.dom?.closest('.drag-wrapper') as HTMLElement | null;
       const uuid = wrapper?.dataset.uuid ?? null;
       const open = !!showPopup.value && popupOverlapsTm();
-      window.dispatchEvent(new CustomEvent('Mindrizzle:block-popup', { detail: { open, uuid } }));
+      window.dispatchEvent(new CustomEvent('Sketile:block-popup', { detail: { open, uuid } }));
     });
   });
 }
@@ -209,7 +209,7 @@ watch([showPopup, activeHover, popupKeep, handlePlacement], () => {
 watch([showPopup, handlePlacement], () => {
   const topOpen = !!showPopup.value && handlePlacement.value === 'top';
   window.dispatchEvent(
-    new CustomEvent('Mindrizzle:block-popup-top', {
+    new CustomEvent('Sketile:block-popup-top', {
       detail: { open: topOpen },
     }),
   );
@@ -222,7 +222,7 @@ watch(showPopup, (visible) => {
   // popup 关闭后桥接区消失，所以手动补上的滚动条 hover 必须一并撤回
   if (!visible) clearScrollbarHover();
   window.dispatchEvent(
-    new CustomEvent('Mindrizzle:block-handle-active', {
+    new CustomEvent('Sketile:block-handle-active', {
       detail: { active: !!visible, uuid },
     }),
   );
@@ -289,8 +289,8 @@ const onScrollbarDrag = (e: Event) => {
   scrollbarDragging.value = !!detail?.active;
   if (scrollbarDragging.value) clearScrollbarHover();
 };
-onMounted(() => window.addEventListener('Mindrizzle:scrollbar-drag', onScrollbarDrag));
-onUnmounted(() => window.removeEventListener('Mindrizzle:scrollbar-drag', onScrollbarDrag));
+onMounted(() => window.addEventListener('Sketile:scrollbar-drag', onScrollbarDrag));
+onUnmounted(() => window.removeEventListener('Sketile:scrollbar-drag', onScrollbarDrag));
 </script>
 
 <template>

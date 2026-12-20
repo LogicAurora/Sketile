@@ -1,0 +1,36 @@
+{
+  "brand": "Sketile",
+  "tagline": "Sketch your mind, tile by tile.",
+  "brief": "画布式桌面笔记应用：文字、代码与零散的念头铺展在同一张无限画布上，按块自由摆放、连接与整理。",
+  "adjectives": ["自由", "清晰", "轻盈", "有序"],
+  "criteria": "成功标准：16 px 可识别、单色可用、能体现瓦片叠层与 S 的识别点。",
+  "industry": "software",
+  "brand_color": "#5B4BC4",
+  "tile_color": "#5B4BC4",
+  "greyscale": false,
+  "final": true,
+  "round": 1,
+  "designer": "LogicAurora",
+  "concepts": [
+    {
+      "name": "Tiled S",
+      "symbol": "../symbol/sketile-mark-color.svg",
+      "lockup": "../lockup/sketile-lockup-horizontal.svg",
+      "stacked": "../lockup/sketile-lockup-stacked.svg",
+      "avatar": "../symbol/sketile-mark-small.svg",
+      "symbol_on_tile": "../symbol/sketile-mark-white.svg",
+      "lockup_on_tile": "../lockup/sketile-lockup-horizontal-white.svg",
+      "stacked_on_tile": "../lockup/sketile-lockup-stacked-white.svg",
+      "symbol_on_dark": "../symbol/sketile-mark-white.svg",
+      "lockup_on_dark": "../lockup/sketile-lockup-horizontal-white.svg",
+      "stacked_on_dark": "../lockup/sketile-lockup-stacked-white.svg",
+      "idea": "块状 S 由瓦片叠层构成，三层 45° 直切边拼出同一道锐利斜线。",
+      "rationale": [
+        "S 字形在三层瓦片里完成，既是首字母，也是单块笔记的隐喻",
+        "45° 切边与圆角过渡让叠层在 16 px 仍保有清晰轮廓",
+        "单一品牌紫与浅紫叠层，单色和反白版本都能直接使用"
+      ]
+    }
+  ],
+  "recommendation": "保留三层斜向叠层与 45° 直线切边，作为软件图标、文件图标与标语的统一识别核心。"
+}

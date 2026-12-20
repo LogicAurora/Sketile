@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        width: 1280px;
+        height: 760px;
+        background: #f5f3ff;
+        color: #1e1750;
+        font-family: 'Noto Sans CJK SC', 'Noto Sans SC', system-ui, sans-serif;
+        padding: 40px 48px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 28px;
+        letter-spacing: -0.02em;
+      }
+      p.sub {
+        margin: 6px 0 24px;
+        font-size: 14px;
+        color: #6a63a0;
+      }
+      .row {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+      .card {
+        flex: 1;
+        border-radius: 18px;
+        padding: 16px;
+        background: #fff;
+        border: 1px solid #e6e2f8;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 154px;
+      }
+      .card.dark {
+        background: #1b1450;
+        border-color: #1b1450;
+        color: #c9c2f7;
+      }
+      .card.brand {
+        background: #5b4bc4;
+        border-color: #5b4bc4;
+        color: #e7e2ff;
+      }
+      .card img {
+        max-width: 100%;
+        display: block;
+      }
+      .mark img {
+        width: 108px;
+        height: 108px;
+      }
+      .lockup img {
+        width: 100%;
+        max-height: 96px;
+        object-fit: contain;
+      }
+      .label {
+        font-size: 12px;
+        color: #7a73ae;
+        letter-spacing: 0.02em;
+      }
+      .dark .label {
+        color: #a9a0e6;
+      }
+      .brand .label {
+        color: #d8d3ff;
+      }
+      .stacked img {
+        width: 150px;
+      }
+      .smallrow {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .smallrow img {
+        height: 64px;
+      }
+      .files {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+      }
+      .files img {
+        height: 96px;
+      }
+      .webrow img {
+        height: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Sketile · 品牌图标套件</h1>
+    <p class="sub">三层斜向叠层 + 45° 直线切边 · Sketch your mind, tile by tile.</p>
+
+    <div class="row">
+      <div class="card mark">
+        <img src="symbol/sketile-mark-color.svg" alt="" /><span class="label">主标记 · 彩色</span>
+      </div>
+      <div class="card mark">
+        <img src="symbol/sketile-mark-mono.svg" alt="" /><span class="label">单色 · #5B4BC4</span>
+      </div>
+      <div class="card mark">
+        <img src="symbol/sketile-mark-black.svg" alt="" /><span class="label">黑色</span>
+      </div>
+      <div class="card mark">
+        <img src="symbol/sketile-mark-small.svg" alt="" /><span class="label"
+          >小尺寸切图 · favicon 用</span
+        >
+      </div>
+      <div class="card dark mark">
+        <img src="symbol/sketile-mark-white.svg" alt="" /><span class="label">反白 · 深色底</span>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="card lockup">
+        <img src="lockup/sketile-lockup-horizontal.svg" alt="" /><span class="label"
+          >横排组合 · 彩色</span
+        >
+      </div>
+      <div class="card lockup">
+        <img src="lockup/sketile-lockup-horizontal-mono.svg" alt="" /><span class="label"
+          >横排组合 · 单色</span
+        >
+      </div>
+      <div class="card dark lockup">
+        <img src="lockup/sketile-lockup-horizontal-white.svg" alt="" /><span class="label"
+          >横排组合 · 反白</span
+        >
+      </div>
+      <div class="card stacked">
+        <img src="lockup/sketile-lockup-stacked.svg" alt="" /><span class="label">竖排组合</span>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="card files">
+        <div class="smallrow">
+          <img src="file/sketile-file-color.svg" alt="" />
+          <img src="file/sketile-file-mono.svg" alt="" />
+        </div>
+        <span class="label">文件图标 · .mdrf（彩色与单色）</span>
+      </div>
+      <div class="card files">
+        <div class="smallrow webrow">
+          <img src="web/favicon-48.png" alt="" />
+          <img src="web/favicon-32.png" alt="" />
+          <img src="web/favicon-16.png" alt="" />
+        </div>
+        <span class="label">Web 图标 · 16 / 32 / 48</span>
+      </div>
+      <div class="card brand stacked">
+        <img src="symbol/sketile-mark-small.svg" alt="" style="width: 96px" /><span class="label"
+          >品牌紫 #5B4BC4 底</span
+        >
+      </div>
+    </div>
+  </body>
+</html>

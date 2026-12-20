@@ -93,7 +93,7 @@ fn validate_key(key: &str) -> Result<(), String> {
 
 pub(crate) fn config_dir() -> Result<PathBuf, String> {
     let dirs =
-        AppDirs::new(Some("Mindrizzle"), false).ok_or_else(|| "无法解析应用配置目录".to_owned())?;
+        AppDirs::new(Some("Sketile"), false).ok_or_else(|| "无法解析应用配置目录".to_owned())?;
     Ok(dirs.config_dir)
 }
 

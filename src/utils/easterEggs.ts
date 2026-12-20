@@ -19,14 +19,14 @@ const KONAMI_SEQUENCE = [
   'a',
 ];
 
-const DRIZZLE_WORD = 'drizzle';
-const KEY_BUFFER_LIMIT = Math.max(KONAMI_SEQUENCE.length, DRIZZLE_WORD.length);
+const SKETILE_WORD = 'sketile';
+const KEY_BUFFER_LIMIT = Math.max(KONAMI_SEQUENCE.length, SKETILE_WORD.length);
 
 export type EasterEggEffect = 'rain' | 'rainbow';
 
 type SecretHandlers = {
   onKonami: () => void;
-  onDrizzle: () => void;
+  onSketile: () => void;
 };
 
 export const activeEasterEggEffect = ref<EasterEggEffect | null>(null);
@@ -90,9 +90,9 @@ export function attachSecretKeyboard(handlers: SecretHandlers): () => void {
       handlers.onKonami();
       return;
     }
-    if (!typedKeys.join('').endsWith(DRIZZLE_WORD)) return;
+    if (!typedKeys.join('').endsWith(SKETILE_WORD)) return;
     typedKeys.length = 0;
-    handlers.onDrizzle();
+    handlers.onSketile();
   };
 
   window.addEventListener('keydown', onKeyDown, true);

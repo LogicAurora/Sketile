@@ -137,7 +137,7 @@ export function useBlockDrag(options: {
     return false;
   }
 
-  // 拖到画布边缘经 Mindrizzle:canvas-pan 事件驱动画布平移（与块拖拽共用设置里的灵敏度/速度）
+  // 拖到画布边缘经 Sketile:canvas-pan 事件驱动画布平移（与块拖拽共用设置里的灵敏度/速度）
   function panCanvas(x: number, y: number): boolean {
     const canvasEl = document.querySelector('.canvas-container') as HTMLElement | null;
     if (!canvasEl) return false;
@@ -150,7 +150,7 @@ export function useBlockDrag(options: {
     if (y < r.top + edge) dy = Math.min(r.top + edge - y, speed);
     else if (y > r.bottom - edge) dy = -Math.min(y - (r.bottom - edge), speed);
     if (!dx && !dy) return false;
-    window.dispatchEvent(new CustomEvent('Mindrizzle:canvas-pan', { detail: { dx, dy } }));
+    window.dispatchEvent(new CustomEvent('Sketile:canvas-pan', { detail: { dx, dy } }));
     return true;
   }
 
@@ -199,7 +199,7 @@ export function useBlockDrag(options: {
     // 抓段落时画布不参与，先上全局锁：工具栏刷新逻辑靠它判断，再派事件把已展开的工具栏与手柄收掉
     document.body.classList.add('block-handle-dragging');
     // preventDefault 会吞掉兼容 mousedown，已展开的选区工具栏只能靠这个事件主动收起
-    window.dispatchEvent(new CustomEvent('Mindrizzle:block-drag-start'));
+    window.dispatchEvent(new CustomEvent('Sketile:block-drag-start'));
     // 与点击手柄一致：拖拽也应选中该块
     try {
       const sel = NodeSelection.create(v.state.doc, block.pos);

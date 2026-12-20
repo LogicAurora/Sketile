@@ -101,10 +101,8 @@ mod tests {
     use super::*;
 
     fn write_temp_mdrf(name: &str) -> PathBuf {
-        let path = std::env::temp_dir().join(format!(
-            "mindrizzle-open-{}-{name}.mdrf",
-            std::process::id()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("sketile-open-{}-{name}.mdrf", std::process::id()));
         std::fs::write(&path, b"test").expect("写入测试笔记");
         path
     }
@@ -120,7 +118,7 @@ mod tests {
     #[test]
     fn accepts_file_url_and_uppercase_extension() {
         let path =
-            std::env::temp_dir().join(format!("mindrizzle-open-{}-URL.MDRF", std::process::id()));
+            std::env::temp_dir().join(format!("sketile-open-{}-URL.MDRF", std::process::id()));
         std::fs::write(&path, b"test").expect("写入测试笔记");
         let url = url::Url::from_file_path(&path).expect("转换为文件 URL");
         let parsed = mdrf_path_of_arg(url.as_str());
@@ -130,7 +128,7 @@ mod tests {
 
     #[test]
     fn ignores_other_extensions_and_missing_files() {
-        assert!(mdrf_path_of_arg("/tmp/mindrizzle-note.txt").is_none());
-        assert!(mdrf_path_of_arg("/tmp/mindrizzle-missing-note.mdrf").is_none());
+        assert!(mdrf_path_of_arg("/tmp/sketile-note.txt").is_none());
+        assert!(mdrf_path_of_arg("/tmp/sketile-missing-note.mdrf").is_none());
     }
 }

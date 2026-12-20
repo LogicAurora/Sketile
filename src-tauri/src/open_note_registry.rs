@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 
-use crate::mdr_file_op::{self, NoteFileLocation};
+use crate::sketile_file_op::{self, NoteFileLocation};
 
 static OPEN_NOTE_PATHS: LazyLock<Mutex<HashMap<String, PathBuf>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
@@ -29,8 +29,8 @@ pub fn report_open_note(
     }
     let path = location
         .map(|location| {
-            let archive =
-                mdr_file_op::resolve_note_archive(&location).map_err(|error| error.to_string())?;
+            let archive = sketile_file_op::resolve_note_archive(&location)
+                .map_err(|error| error.to_string())?;
             std::fs::canonicalize(archive.archive).map_err(|error| error.to_string())
         })
         .transpose()?;

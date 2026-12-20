@@ -99,7 +99,11 @@ fn parse_meta_xml(xml: &str) -> Result<MdrfMeta, String> {
             _ => {}
         }
     }
-    Ok(MdrfMeta { title, description, tag: tags })
+    Ok(MdrfMeta {
+        title,
+        description,
+        tag: tags,
+    })
 }
 
 fn parse_body_xml(xml: &str) -> Result<String, String> {

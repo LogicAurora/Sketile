@@ -13,14 +13,14 @@
         <key>CFBundleTypeIconFile</key>
         <string>mdrf.icns</string>
         <key>CFBundleTypeName</key>
-        <string>Mindrizzle Note</string>
+        <string>Sketile Note</string>
         <key>CFBundleTypeRole</key>
         <string>Editor</string>
         <key>LSHandlerRank</key>
         <string>Owner</string>
         <key>LSItemContentTypes</key>
         <array>
-          <string>com.logicaurora.mindrizzle.mdrf</string>
+          <string>com.logicaurora.sketile.mdrf</string>
         </array>
       </dict>
     </array>
@@ -32,9 +32,9 @@
           <string>public.data</string>
         </array>
         <key>UTTypeDescription</key>
-        <string>Mindrizzle 笔记</string>
+        <string>Sketile 笔记</string>
         <key>UTTypeIdentifier</key>
-        <string>com.logicaurora.mindrizzle.mdrf</string>
+        <string>com.logicaurora.sketile.mdrf</string>
         <key>UTTypeTagSpecification</key>
         <dict>
           <key>public.filename-extension</key>
@@ -42,7 +42,7 @@
             <string>mdrf</string>
           </array>
           <key>public.mime-type</key>
-          <string>application/x-mindrizzle-mdrf</string>
+          <string>application/x-sketile-mdrf</string>
         </dict>
       </dict>
     </array>

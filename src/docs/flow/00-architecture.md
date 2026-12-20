@@ -5,7 +5,7 @@
 ## 心智模型
 
 1. **MdrCanvas.vue 是唯一状态源**：块布局、选中、链接、缩放都在这里。
-2. **跨组件通信靠两套契约**：`Mindrizzle:*` CustomEvent + DOM 选择器（详见 02-contracts）。
+2. **跨组件通信靠两套契约**：`Sketile:*` CustomEvent + DOM 选择器（详见 02-contracts）。
 3. **坐标系是最大认知负担**：画布侧 content/screen/visual 三态，编辑器侧 layout/viewport 两态。
 
 ## 图 0.1 系统全景

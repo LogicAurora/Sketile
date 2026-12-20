@@ -4,7 +4,7 @@
 
 ## 项目概览
 
-Mindrizzle 是一款画布式桌面笔记应用：内容以「块」的形式自由摆放在无限画布上，块内可嵌富文本或代码块，笔记以 `.mdrf` 归档存于本地。
+Sketile 是一款画布式桌面笔记应用：内容以「块」的形式自由摆放在无限画布上，块内可嵌富文本或代码块，笔记以 `.mdrf` 归档存于本地。
 
 - 前端：Vue 3 + TypeScript + Vite + Vuetify，包管理用 bun
 - 编辑器：ProseKit / ProseMirror / KaTeX / highlight.js
@@ -56,7 +56,7 @@ const SELECTED_Z_BASE = Z_LAYER.selectedBlock;
 - 除 `0`/`1`/`-1`/`''` 外的魔法数字必须提为常量，常量名用大写下划线。
 - 错误处理：只在调用边界（IPC 命令入口、事件入口、定时任务触发点）统一捕获；内部工具函数直接 `throw` 原生错误，不封装 `Result<T>` / `Either`。
 - 资源配对：内存、文件句柄、监听器、rAF 与定时器必须在同一作用域内释放（`onUnmounted` 里成对 remove/cancel）。
-- 安全：所有外部输入（IPC 参数、文件名、外部 `.mdrf`）在入口校验；Rust 侧 `resolve_mdrf_file_name` 与 `mdr_file_tar` 的路径穿越检查是既有防线，不要绕过。
+- 安全：所有外部输入（IPC 参数、文件名、外部 `.mdrf`）在入口校验；Rust 侧 `resolve_mdrf_file_name` 与 `sketile_file_tar` 的路径穿越检查是既有防线，不要绕过。
 - 日志：关键业务分支与异常捕获处用既有设施（Rust `log` 宏 / 前端 `@tauri-apps/plugin-log`）并带关键上下文；浏览器调试环境无 IPC，上报前用 `isTauri()` 守卫。
 - 导入：分组为 标准库 → 第三方 → 项目内，组间一个空行；禁止通配符导入；改完立即删除未引用导入。
 
@@ -81,7 +81,7 @@ const SELECTED_Z_BASE = Z_LAYER.selectedBlock;
 | `src/utils/componentDataStore.ts`                        | 组件私有文件 `mdrfcd://` 读写唯一入口（归档内 `ComponentsData/<uuid>/`）                                 |
 | `src/Views/Editor.vue`                                   | 路由页面与工具栏交互（滚轮切工具、选区确认 overlay）                                                     |
 | `src/docs/components/`                                   | 块开发文档（从 `01-quick-start.md` 读起）                                                                |
-| `src-tauri/src/mdr_file_*.rs`                            | `.mdrf` 归档读写、缓存目录、IPC 命令                                                                     |
+| `src-tauri/src/sketile_file_*.rs`                        | `.mdrf` 归档读写、缓存目录、IPC 命令                                                                     |
 
 ## 硬约束
 
@@ -157,7 +157,7 @@ const SELECTED_Z_BASE = Z_LAYER.selectedBlock;
 
 1. `bunx tsc --noEmit`：应零报错。
 2. 改动画布/编辑器交互后，用内置浏览器实操一遍：拖块、拖组件入富文本、缩放手柄、框选、右键平移、切换缩放（0.5 / 1 / 2 / 3）。
-3. 改动 Rust 侧跑 `cargo check`；改动打包逻辑跑 `cargo test`（`mdr_file_tar` / `mdr_file_cache` 的模块文档里有 `no_run` doctest，精简文档时不要删掉示例代码块）。
+3. 改动 Rust 侧跑 `cargo check`；改动打包逻辑跑 `cargo test`（`sketile_file_tar` / `sketile_file_cache` 的模块文档里有 `no_run` doctest，精简文档时不要删掉示例代码块）。
 4. 浏览器自动化注意：`page.mouse` 在此内置浏览器里坐标不可靠（事件根本送不进页面），用 `elementFromPoint` / `dispatchEvent` 合成事件；`onCustomDragMove` 有 `isTrusted` 过滤，**块拖拽无法用合成事件验证**（框选/缩放/选中可以）。更关键：该页面里 **rAF 与 ResizeObserver 完全不派发**（`visibilityState` 仍为 `visible`），凡依赖 rAF/RO 的行为（滚动条补测、autoHeight 报高、Vue transition）都观测不到，**别把它当成 bug**——只能用同步路径或 `getBoundingClientRect` 强制布局验证。
 5. 缩放相关验证需等 vite 依赖优化完成后再交互，否则整页 reload 会丢掉状态。
 6. 如果有对于画布、编辑器的逻辑修改，一定要同步`src/docs/flow`下的流程图和对应验证日期

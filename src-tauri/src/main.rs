@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    mindrizzle_lib::run()
+    sketile_lib::run()
 }

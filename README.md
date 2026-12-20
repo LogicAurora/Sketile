@@ -1,31 +1,31 @@
 <div align="center">
 
-<h1 align="center"><img src="./src-tauri/icons/source/app-icon.png" alt="" width="64" valign="middle"> Mindrizzle</h1>
+<a href="https://github.com/LogicAurora/Sketile">
+  <img src="./assets/readme-banner.png" alt="Sketile — Sketch your mind, tile by tile." width="100%">
+</a>
 
-**Catch your mind drizzle.**<br>
-**让想法有处可落，让笔记自然成形。**<br>
-不想安装？可以直接试用[网页版](https://mindrizzle.pages.dev/)。<br>
+不想安装？可以直接试用[网页版](https://sketile.pages.dev/)。<br>
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB.svg)](https://tauri.app/)
 [![Vue](https://img.shields.io/badge/Vue-3-42B883.svg)](https://vuejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6.svg)](https://www.typescriptlang.org/)
 [![Bun](https://img.shields.io/badge/Bun-runtime-000000.svg)](https://bun.sh/)
 [![Version](https://img.shields.io/badge/version-alpha_0.0.1-orange.svg)](package.json)
-[![Top Language](https://img.shields.io/github/languages/top/LogicAurora/Mindrizzle.svg)](https://github.com/LogicAurora/Mindrizzle)
-[![GitHub Stars](https://img.shields.io/github/stars/LogicAurora/Mindrizzle.svg?style=flat)](https://github.com/LogicAurora/Mindrizzle/stargazers)
-[![Commit Activity](https://img.shields.io/github/commit-activity/y/LogicAurora/Mindrizzle.svg)](https://github.com/LogicAurora/Mindrizzle/commits/main/)
-[![Visitors](https://komarev.com/ghpvc/?username=LogicAurora&repo=Mindrizzle&label=visitors&color=blue)](https://github.com/LogicAurora/Mindrizzle)
-[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FLogicAurora%2FMindrizzle.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2FLogicAurora%2FMindrizzle?ref=badge_shield)
+[![Top Language](https://img.shields.io/github/languages/top/LogicAurora/Sketile.svg)](https://github.com/LogicAurora/Sketile)
+[![GitHub Stars](https://img.shields.io/github/stars/LogicAurora/Sketile.svg?style=flat)](https://github.com/LogicAurora/Sketile/stargazers)
+[![Commit Activity](https://img.shields.io/github/commit-activity/y/LogicAurora/Sketile.svg)](https://github.com/LogicAurora/Sketile/commits/main/)
+[![Visitors](https://komarev.com/ghpvc/?username=LogicAurora&repo=Sketile&label=visitors&color=blue)](https://github.com/LogicAurora/Sketile)
+[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FLogicAurora%2FSketile.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2FLogicAurora%2FSketile?ref=badge_shield)
 
 </div>
 
-Mindrizzle 是一款画布式桌面笔记应用：文字、代码与零散的念头，都能铺展在同一张无限画布上，自由落位、彼此连接，在梳理中渐渐成形。与必须从标题一路写到结尾的长文档不同，Mindrizzle 把笔记拆成可以独立编辑和移动的内容块，让记录顺序不必等于最终结构。
+Sketile 是一款画布式桌面笔记应用：文字、代码与零散的念头，都能铺展在同一张无限画布上，自由落位、彼此连接，在梳理中渐渐成形。与必须从标题一路写到结尾的长文档不同，Sketile 把笔记拆成可以独立编辑和移动的内容块，让记录顺序不必等于最终结构。
 
 你可以先写下一个问题，再补上相关解释、代码片段或数学公式；当它们之间的联系逐渐清晰时，再把内容块移动、缩放、排列或联结起来。画布本身可以平移和缩放，因此笔记既能从一个局部开始，也能逐步展开成更大的思路图。无需先想好完整提纲，整理本身就是记录过程的一部分。
 
-它可以用于课程与阅读笔记：把概念、例子、公式放在一起对照；也可以用于项目探索：在同一画布上并排记录问题、实现片段和待确认的想法；还可以用来收集灵感：先把零散念头放下来，等有空时再重新组织。Mindrizzle 更适合开放式草稿和可视化整理，而不是替代需要严格章节结构的正式文档。
+它可以用于课程与阅读笔记：把概念、例子、公式放在一起对照；也可以用于项目探索：在同一画布上并排记录问题、实现片段和待确认的想法；还可以用来收集灵感：先把零散念头放下来，等有空时再重新组织。Sketile 更适合开放式草稿和可视化整理，而不是替代需要严格章节结构的正式文档。
 
-Mindrizzle 目前处于 alpha 阶段，界面、交互与文件格式可能继续调整。欢迎试用、反馈问题，或通过 Issue 和 Pull Request 参与改进。
+Sketile 目前处于 alpha 阶段，界面、交互与文件格式可能继续调整。欢迎试用、反馈问题，或通过 Issue 和 Pull Request 参与改进。
 
 ## 功能概览
 
@@ -92,7 +92,7 @@ Mindrizzle 目前处于 alpha 阶段，界面、交互与文件格式可能继�
 
 ## 数据与文件
 
-桌面版的 `.mdrf` 是 Mindrizzle 使用的本地笔记归档，内部包含：
+桌面版的 `.mdrf` 是 Sketile 使用的本地笔记归档，内部包含：
 
 ```text
 <笔记>.mdrf
@@ -209,30 +209,30 @@ Arch 包不能用应用内更新：updater 靠 tauri bundler 写进二进制的 
 
 ## 参与贡献
 
-欢迎通过 [Issues](https://github.com/LogicAurora/Mindrizzle/issues) 报告问题或提出想法，也欢迎提交 Pull Request。提交前请根据改动范围运行前端类型检查、Vite 构建或 Rust 检查；涉及画布与编辑器交互时，也请同步维护 `src/docs/flow` 中的流程文档。
+欢迎通过 [Issues](https://github.com/LogicAurora/Sketile/issues) 报告问题或提出想法，也欢迎提交 Pull Request。提交前请根据改动范围运行前端类型检查、Vite 构建或 Rust 检查；涉及画布与编辑器交互时，也请同步维护 `src/docs/flow` 中的流程文档。
 
 ## 许可证
 
-Mindrizzle 采用 [GNU General Public License v3.0](LICENSE)（SPDX：`GPL-3.0-only`）。
+Sketile 采用 [GNU General Public License v3.0](LICENSE)（SPDX：`GPL-3.0-only`）。
 
 画布、批注与富文本使用以下字体：
 
 - [Excalifont](https://github.com/excalidraw/excalidraw)：Copyright © 2024 Excalidraw，采用 [SIL Open Font License 1.1](license/Excalifont/OFL.txt)。
 - [小赖字体](https://github.com/lxgw/kose-font)：Copyright © 2020–2024 LXGW、Copyright © 2014 Nozomi Seto，采用 [SIL Open Font License 1.1](license/小赖字体/OFL.txt)。
 
-[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FLogicAurora%2FMindrizzle.svg?type=large&issueType=license)](https://app.fossa.com/projects/git%2Bgithub.com%2FLogicAurora%2FMindrizzle?ref=badge_large&issueType=license)
+[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FLogicAurora%2FSketile.svg?type=large&issueType=license)](https://app.fossa.com/projects/git%2Bgithub.com%2FLogicAurora%2FSketile?ref=badge_large&issueType=license)
 
 <h2 align="center">贡献者</h2>
 
 <p align="center">
-    <a href="https://github.com/LogicAurora/Mindrizzle/graphs/contributors">
-        <img src="https://contrib.rocks/image?repo=LogicAurora/Mindrizzle" alt="Mindrizzle contributors" />
+    <a href="https://github.com/LogicAurora/Sketile/graphs/contributors">
+        <img src="https://contrib.rocks/image?repo=LogicAurora/Sketile" alt="Sketile contributors" />
     </a>
 </p>
 
 <p align="center">
-    <a href="https://github.com/LogicAurora/Mindrizzle">
-        &#9733; 给 Mindrizzle 点个 Star
+    <a href="https://github.com/LogicAurora/Sketile">
+        &#9733; 给 Sketile 点个 Star
     </a>
 </p>
 

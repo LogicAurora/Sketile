@@ -50,7 +50,7 @@ onUnmounted(() => stopFocusListener?.());
   <v-app class="float-menu-app">
     <v-card color="surface" elevation="3" rounded="sm" class="float-menu-card">
       <v-list color="surface" density="comfortable">
-        <v-list-subheader>Mindrizzle</v-list-subheader>
+        <v-list-subheader>Sketile</v-list-subheader>
         <v-list-item
           :prepend-icon="mdiCameraOutline"
           title="截图并插入笔记"
@@ -58,7 +58,7 @@ onUnmounted(() => stopFocusListener?.());
         />
         <v-list-item
           :prepend-icon="mdiOpenInNew"
-          title="打开 Mindrizzle"
+          title="打开 Sketile"
           @click="selectAction('open-main')"
         />
         <v-divider class="my-1" />

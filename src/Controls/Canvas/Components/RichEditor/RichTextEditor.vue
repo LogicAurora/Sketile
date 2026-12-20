@@ -434,7 +434,7 @@ const syncReadOnly = (readOnly: boolean) => {
   if (!editorMounted) return;
   editor.view.setProps({ editable: () => !readOnly });
   wrapperRef.value?.dispatchEvent(
-    new CustomEvent('Mindrizzle:rich-text-read-only', { detail: readOnly }),
+    new CustomEvent('Sketile:rich-text-read-only', { detail: readOnly }),
   );
 };
 
@@ -549,7 +549,7 @@ const notifyScrollbarDrag = (active: boolean) => {
   const uuid = blockUuid();
   if (uuid)
     window.dispatchEvent(
-      new CustomEvent('Mindrizzle:scrollbar-drag', {
+      new CustomEvent('Sketile:scrollbar-drag', {
         detail: { active, uuid },
       }),
     );
@@ -2162,7 +2162,7 @@ function bindLifecycleListeners(): Array<() => void> {
   // 移动端键盘弹出改的是 visualViewport，window.resize 不一定触发，工具栏与手柄要跟着重排
   const visualViewport = window.visualViewport ?? window;
   return [
-    bindEditorGlobalEvent(window, 'Mindrizzle:canvas-transform', {
+    bindEditorGlobalEvent(window, 'Sketile:canvas-transform', {
       dom,
       isActive: () => autoHeight.value || isSelectionUiActive(),
       onEvent: onCanvasTransform,
@@ -2177,12 +2177,12 @@ function bindLifecycleListeners(): Array<() => void> {
       isActive: () => props.base.active === true,
       onEvent: onAltKeyUp,
     }),
-    bindEditorGlobalEvent(window, 'Mindrizzle:rich-text-context-format', {
+    bindEditorGlobalEvent(window, 'Sketile:rich-text-context-format', {
       dom,
       isActive: () => showFormatModes.value,
       onEvent: onRichTextContextFormat,
     }),
-    bindEditorGlobalEvent(window, 'Mindrizzle:block-drag-start', {
+    bindEditorGlobalEvent(window, 'Sketile:block-drag-start', {
       dom,
       isActive: isSelectionUiActive,
       onEvent: onBlockDragStart,

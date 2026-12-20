@@ -10,7 +10,7 @@
 flowchart TD
   A["pan.x/y 或 zoom.value 变化"] --> B["watch 触发（flush: post）"]
   B --> C["invalidateCanvasScaleCache()"]
-  C --> D["派发 Mindrizzle:canvas-transform"]
+  C --> D["派发 Sketile:canvas-transform"]
   D --> D2["editorGlobalEvents<br/>按 owner 与 activeEntries 索引派发"]
   D2 --> E["useHoverState onCanvasTransform<br/>syncCanvasZoom（读缓存）+ refreshPlacement"]
   D2 --> F["useHoverUi onCanvasTransform<br/>popup/高亮未显示则提前返回"]
@@ -25,7 +25,7 @@ flowchart TD
 ```
 
 > 视口外块提示由 `edgeMarkerPath` computed 在渲染期重算，O(N) 遍历块 + 单条 path，与 `.canvas` 的 transform 同帧落盘（见 09-perf）。
-> `Mindrizzle:canvas-transform` 每帧重派，监听方全部经 `editorGlobalEvents.ts` 共享派发：
+> `Sketile:canvas-transform` 每帧重派，监听方全部经 `editorGlobalEvents.ts` 共享派发：
 > 归属块按事件目标祖先反查，其他块通过响应式 `activeEntries` 索引，只执行活跃监听。
 
 ## 图 7.2 块选中变化的连锁反应
@@ -33,7 +33,7 @@ flowchart TD
 ```mermaid
 flowchart TD
   A["state.selectedIds 变化"] --> B["watch 触发"]
-  B --> C["派发 Mindrizzle:block-selection"]
+  B --> C["派发 Sketile:block-selection"]
   C --> D["useHoverUi onBlockSelectionChange<br/>仅 hover 中或已选中的块执行"]
   D --> E["blockSelected 更新"]
   E --> F["handleVisible 重算"]
@@ -62,7 +62,7 @@ flowchart TD
 ```
 
 > `document.body.classList.contains('block-handle-dragging')` 是跨编辑器抑制 UI 的**全局 lock**。
-> 编辑器内行拖拽（`useBlockDrag`）的起手 `pointerdown.prevent` 不派发兼容 `mousedown`，所以先上这把锁、再派 `Mindrizzle:block-drag-start`，
+> 编辑器内行拖拽（`useBlockDrag`）的起手 `pointerdown.prevent` 不派发兼容 `mousedown`，所以先上这把锁、再派 `Sketile:block-drag-start`，
 > 由富文本块收起选区工具栏与触摸手柄；拖拽期间的 `selectionchange` / `pointermove` 也读这把锁，不再重开工具栏。
 
 ## 图 7.3b 平移画布时收起 popup
@@ -73,7 +73,7 @@ flowchart TD
   B --> C["useHoverState 跳过 hover 重算与 pointermove 重放"]
   B --> D["useHoverUi updateHoverUi 直接清空高亮、跳过测量"]
   E["isPanning 变 false"] --> F["body.classList.remove('canvas-panning')"]
-  F --> G["补派一次 Mindrizzle:canvas-transform"]
+  F --> G["补派一次 Sketile:canvas-transform"]
   G --> H["按落定位置重算 placement 与行高亮"]
 ```
 
@@ -165,7 +165,7 @@ flowchart TD
   G -->|右键按下| I["MdrCanvas 记录选区右键候选<br/>并启动平移会话"]
   I --> J{"位移超过拖拽阈值？"}
   J -->|是| L["继续画布平移<br/>松手不应用格式"]
-  J -->|否，右键松手| K["派发 Mindrizzle:rich-text-context-format"]
+  J -->|否，右键松手| K["派发 Sketile:rich-text-context-format"]
   K --> M["RichTextEditor 校验选区归属"]
   M --> N["应用当前 WheelPicker 模式<br/>停止平移会话"]
 ```

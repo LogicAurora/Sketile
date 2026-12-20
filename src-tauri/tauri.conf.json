@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Mindrizzle",
+  "productName": "Sketile",
   "version": "0.0.1-alpha.6",
-  "identifier": "com.LogicAurora.Mindrizzle",
+  "identifier": "com.LogicAurora.Sketile",
   "build": {
     "beforeDevCommand": "bun run dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "macOSPrivateApi": true,
     "windows": [
       {
-        "title": "Mindrizzle",
+        "title": "Sketile",
         "width": 800,
         "height": 600,
         "minHeight": 400,
@@ -31,7 +31,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZBQUFCOTU0OUVGNDI3QTMKUldTakovU2VWTG1xK25RQ2d4WDBHTjdHOTVEUXhGQWdzSm5MZkR4Q3BpYnQ5ZURuQi96WEdTR0oK",
       "endpoints": [
-        "https://raw.githubusercontent.com/LogicAurora/Mindrizzle/main/channel/stable-latest.json"
+        "https://raw.githubusercontent.com/LogicAurora/Sketile/main/channel/stable-latest.json"
       ]
     }
   },
@@ -40,11 +40,11 @@
     "active": true,
     "targets": "all",
     "publisher": "LogicAurora",
-    "homepage": "https://github.com/LogicAurora/Mindrizzle",
+    "homepage": "https://github.com/LogicAurora/Sketile",
     "copyright": "Copyright © 2026 胡刘嘉毅 and the LogicAurora Authors",
     "category": "Productivity",
     "shortDescription": "把想法放上无限画布",
-    "longDescription": "Mindrizzle 是一款画布式桌面笔记应用：文字、代码与零散的念头，都能铺展在同一张无限画布上，自由落位、彼此连接，在梳理中渐渐成形。",
+    "longDescription": "Sketile 是一款画布式桌面笔记应用：文字、代码与零散的念头，都能铺展在同一张无限画布上，自由落位、彼此连接，在梳理中渐渐成形。",
     "license": "GPL-3.0-only",
     "licenseFile": "../LICENSE",
     "icon": [
@@ -59,60 +59,60 @@
       "appimage": {
         "bundleMediaFramework": false,
         "files": {
-          "usr/share/icons/hicolor/32x32/mimetypes/application-x-mindrizzle-mdrf.png": "icons/mimetypes/32x32.png",
-          "usr/share/icons/hicolor/48x48/mimetypes/application-x-mindrizzle-mdrf.png": "icons/mimetypes/48x48.png",
-          "usr/share/icons/hicolor/64x64/mimetypes/application-x-mindrizzle-mdrf.png": "icons/mimetypes/64x64.png",
-          "usr/share/icons/hicolor/128x128/mimetypes/application-x-mindrizzle-mdrf.png": "icons/mimetypes/128x128.png",
-          "usr/share/icons/hicolor/256x256/mimetypes/application-x-mindrizzle-mdrf.png": "icons/mimetypes/256x256.png",
-          "usr/share/icons/hicolor/512x512/mimetypes/application-x-mindrizzle-mdrf.png": "icons/mimetypes/512x512.png",
-          "usr/share/icons/hicolor/scalable/mimetypes/application-x-mindrizzle-mdrf.svg": "icons/mimetypes/application-x-mindrizzle-mdrf.svg",
-          "usr/share/mime/packages/application-x-mindrizzle-mdrf.xml": "packaging/mime/application-x-mindrizzle-mdrf.xml"
+          "usr/share/icons/hicolor/32x32/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/32x32.png",
+          "usr/share/icons/hicolor/48x48/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/48x48.png",
+          "usr/share/icons/hicolor/64x64/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/64x64.png",
+          "usr/share/icons/hicolor/128x128/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/128x128.png",
+          "usr/share/icons/hicolor/256x256/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/256x256.png",
+          "usr/share/icons/hicolor/512x512/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/512x512.png",
+          "usr/share/icons/hicolor/scalable/mimetypes/application-x-sketile-mdrf.svg": "icons/mimetypes/application-x-sketile-mdrf.svg",
+          "usr/share/mime/packages/application-x-sketile-mdrf.xml": "packaging/mime/application-x-sketile-mdrf.xml"
         }
       },
       "deb": {
         "section": "editors",
         "files": {
-          "/usr/share/icons/hicolor/32x32/mimetypes/application-x-mindrizzle-mdrf.png": "icons/mimetypes/32x32.png",
-          "/usr/share/icons/hicolor/48x48/mimetypes/application-x-mindrizzle-mdrf.png": "icons/mimetypes/48x48.png",
-          "/usr/share/icons/hicolor/64x64/mimetypes/application-x-mindrizzle-mdrf.png": "icons/mimetypes/64x64.png",
-          "/usr/share/icons/hicolor/128x128/mimetypes/application-x-mindrizzle-mdrf.png": "icons/mimetypes/128x128.png",
-          "/usr/share/icons/hicolor/256x256/mimetypes/application-x-mindrizzle-mdrf.png": "icons/mimetypes/256x256.png",
-          "/usr/share/icons/hicolor/512x512/mimetypes/application-x-mindrizzle-mdrf.png": "icons/mimetypes/512x512.png",
-          "/usr/share/icons/hicolor/scalable/mimetypes/application-x-mindrizzle-mdrf.svg": "icons/mimetypes/application-x-mindrizzle-mdrf.svg",
-          "/usr/share/mime/packages/application-x-mindrizzle-mdrf.xml": "packaging/mime/application-x-mindrizzle-mdrf.xml"
+          "/usr/share/icons/hicolor/32x32/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/32x32.png",
+          "/usr/share/icons/hicolor/48x48/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/48x48.png",
+          "/usr/share/icons/hicolor/64x64/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/64x64.png",
+          "/usr/share/icons/hicolor/128x128/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/128x128.png",
+          "/usr/share/icons/hicolor/256x256/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/256x256.png",
+          "/usr/share/icons/hicolor/512x512/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/512x512.png",
+          "/usr/share/icons/hicolor/scalable/mimetypes/application-x-sketile-mdrf.svg": "icons/mimetypes/application-x-sketile-mdrf.svg",
+          "/usr/share/mime/packages/application-x-sketile-mdrf.xml": "packaging/mime/application-x-sketile-mdrf.xml"
         },
         "postInstallScript": "packaging/mime/postinst.sh",
         "postRemoveScript": "packaging/mime/postrm.sh",
-        "desktopTemplate": "packaging/mindrizzle.desktop"
+        "desktopTemplate": "packaging/sketile.desktop"
       },
       "rpm": {
         "epoch": 0,
         "files": {
-          "/usr/share/icons/hicolor/32x32/mimetypes/application-x-mindrizzle-mdrf.png": "icons/mimetypes/32x32.png",
-          "/usr/share/icons/hicolor/48x48/mimetypes/application-x-mindrizzle-mdrf.png": "icons/mimetypes/48x48.png",
-          "/usr/share/icons/hicolor/64x64/mimetypes/application-x-mindrizzle-mdrf.png": "icons/mimetypes/64x64.png",
-          "/usr/share/icons/hicolor/128x128/mimetypes/application-x-mindrizzle-mdrf.png": "icons/mimetypes/128x128.png",
-          "/usr/share/icons/hicolor/256x256/mimetypes/application-x-mindrizzle-mdrf.png": "icons/mimetypes/256x256.png",
-          "/usr/share/icons/hicolor/512x512/mimetypes/application-x-mindrizzle-mdrf.png": "icons/mimetypes/512x512.png",
-          "/usr/share/icons/hicolor/scalable/mimetypes/application-x-mindrizzle-mdrf.svg": "icons/mimetypes/application-x-mindrizzle-mdrf.svg",
-          "/usr/share/mime/packages/application-x-mindrizzle-mdrf.xml": "packaging/mime/application-x-mindrizzle-mdrf.xml"
+          "/usr/share/icons/hicolor/32x32/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/32x32.png",
+          "/usr/share/icons/hicolor/48x48/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/48x48.png",
+          "/usr/share/icons/hicolor/64x64/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/64x64.png",
+          "/usr/share/icons/hicolor/128x128/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/128x128.png",
+          "/usr/share/icons/hicolor/256x256/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/256x256.png",
+          "/usr/share/icons/hicolor/512x512/mimetypes/application-x-sketile-mdrf.png": "icons/mimetypes/512x512.png",
+          "/usr/share/icons/hicolor/scalable/mimetypes/application-x-sketile-mdrf.svg": "icons/mimetypes/application-x-sketile-mdrf.svg",
+          "/usr/share/mime/packages/application-x-sketile-mdrf.xml": "packaging/mime/application-x-sketile-mdrf.xml"
         },
         "release": "1",
         "postInstallScript": "packaging/mime/postinst.sh",
         "postRemoveScript": "packaging/mime/postrm.sh",
-        "desktopTemplate": "packaging/mindrizzle.desktop"
+        "desktopTemplate": "packaging/sketile.desktop"
       }
     },
     "fileAssociations": [
       {
         "ext": ["mdrf"],
-        "name": "Mindrizzle Note",
-        "description": "Mindrizzle 笔记",
-        "mimeType": "application/x-mindrizzle-mdrf",
+        "name": "Sketile Note",
+        "description": "Sketile 笔记",
+        "mimeType": "application/x-sketile-mdrf",
         "role": "Editor",
         "rank": "Owner",
         "exportedType": {
-          "identifier": "com.logicaurora.mindrizzle.mdrf",
+          "identifier": "com.logicaurora.sketile.mdrf",
           "conformsTo": ["public.data"]
         }
       }

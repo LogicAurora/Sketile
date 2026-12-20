@@ -12,23 +12,23 @@ use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, UNIX_EPOCH};
 use tauri::{Emitter, Window};
 
-use crate::mdr_file_cache::{
-    MindrizzleFileCache, invalidate_named, named_cache_dir, read_signature, signature_path,
+use crate::sketile_file_cache::{
+    SketileFileCache, invalidate_named, named_cache_dir, read_signature, signature_path,
     write_signature,
 };
-use crate::mdr_file_struct::{MindrizzleFileBody, MindrizzleFileMeta, MindrizzleFileMetaView};
-use crate::mdr_file_tar::{
+use crate::sketile_file_struct::{SketileFileBody, SketileFileMeta, SketileFileMetaView};
+use crate::sketile_file_tar::{
     extract_meta, extract_to_cache_with_progress, is_mdrf_compressed, pack_cache,
 };
-use crate::{mdr_file_dir, tauri_cmd};
+use crate::{sketile_file_dir, tauri_cmd};
 
 // 文件名校验规则须与前端 fileOperations/noteFileName 保持一致，集中为常量避免两处漂移
-const MINDRIZZLE_FILE_FORBIDDEN_CHARS: [char; 9] = ['\\', '/', ':', '*', '?', '"', '<', '>', '|'];
-const MINDRIZZLE_FILE_RESERVED_NAMES: [&str; 22] = [
+const SKETILE_FILE_FORBIDDEN_CHARS: [char; 9] = ['\\', '/', ':', '*', '?', '"', '<', '>', '|'];
+const SKETILE_FILE_RESERVED_NAMES: [&str; 22] = [
     "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
     "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
 ];
-const MINDRIZZLE_FILE_MAX_NAME_LEN: usize = 50;
+const SKETILE_FILE_MAX_NAME_LEN: usize = 50;
 const FILE_LOAD_PROGRESS_EVENT: &str = "file-load-progress";
 const PROGRESS_VALIDATE: u32 = 2;
 const PROGRESS_DETECT_FORMAT: u32 = 5;
@@ -136,7 +136,7 @@ pub(crate) enum CommitScreenshotOutcome {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SetNoteMetaRequest {
     location: NoteFileLocation,
-    meta: MindrizzleFileMeta,
+    meta: SketileFileMeta,
 }
 
 #[derive(Deserialize)]
@@ -144,7 +144,7 @@ pub(crate) struct SetNoteMetaRequest {
 pub(crate) struct CreateNoteRequest {
     file_name: String,
     workspace: WorkspaceLocation,
-    meta: MindrizzleFileMeta,
+    meta: SketileFileMeta,
 }
 
 #[derive(Deserialize)]
@@ -173,7 +173,7 @@ pub(crate) struct SaveNoteAsRequest {
     location: NoteFileLocation,
     workspace: WorkspaceLocation,
     file_name: String,
-    meta: MindrizzleFileMeta,
+    meta: SketileFileMeta,
 }
 
 #[derive(Deserialize)]
@@ -181,11 +181,11 @@ pub(crate) struct SaveNoteAsRequest {
 pub(crate) struct RenameNoteRequest {
     location: NoteFileLocation,
     new_file_name: String,
-    meta: Option<MindrizzleFileMeta>,
+    meta: Option<SketileFileMeta>,
 }
 
 tauri_cmd! {
-    pub fn get_mdr_file_meta(request: GetNoteMetaRequest) -> anyhow::Result<MindrizzleFileMetaView> {
+    pub fn get_mdr_file_meta(request: GetNoteMetaRequest) -> anyhow::Result<SketileFileMetaView> {
         let location = resolve_note_archive(&request.location)
             .context("校验笔记文件位置")?;
         ensure_note_archive_exists(&request.location, &location)?;
@@ -199,7 +199,7 @@ tauri_cmd! {
         let xml = String::from_utf8(data).context("转换笔记元信息编码")?;
         let meta = deserialize_mdr_file_meta_xml(&xml).context("解码笔记元信息")?;
         let updated_at = read_file_modified_millis(&path)?;
-        Ok(MindrizzleFileMetaView { meta, updated_at })
+        Ok(SketileFileMetaView { meta, updated_at })
     }
 
     pub fn set_mdr_file_body(request: SetNoteBodyRequest) -> anyhow::Result<()> {
@@ -210,7 +210,7 @@ tauri_cmd! {
         require_archive_file(&location)?;
         let compressed = is_mdrf_compressed(&location.archive).context("检测笔记压缩格式")?;
         let (cache, _) = open_note_cache(&location.archive, compressed)?;
-        let body_xml = serialize_mdr_file_body_xml(MindrizzleFileBody {
+        let body_xml = serialize_mdr_file_body_xml(SketileFileBody {
             content: request.content,
         })
             .context("编码笔记正文")?;
@@ -409,7 +409,7 @@ tauri_cmd! {
 pub async fn get_mdr_file_body(
     window: Window,
     request: GetNoteBodyRequest,
-) -> Result<MindrizzleFileBody, tauri::ipc::InvokeError> {
+) -> Result<SketileFileBody, tauri::ipc::InvokeError> {
     let result = tauri::async_runtime::spawn_blocking(move || {
         read_mdr_file_body(
             &window,
@@ -435,7 +435,7 @@ fn read_mdr_file_body(
     window: &Window,
     note_location: &NoteFileLocation,
     is_debug_progress: bool,
-) -> anyhow::Result<MindrizzleFileBody> {
+) -> anyhow::Result<SketileFileBody> {
     // 组件数据写入会失效同名暂存区，读取期间必须挡住它，否则解包到一半目录被删
     let _guard = lock_file_write();
     emit_file_load_progress(window, PROGRESS_VALIDATE, is_debug_progress);
@@ -469,9 +469,9 @@ fn detect_file_compression(
 
 fn read_cached_mdr_file_body(
     window: &Window,
-    cache: &mut MindrizzleFileCache,
+    cache: &mut SketileFileCache,
     is_debug_progress: bool,
-) -> anyhow::Result<MindrizzleFileBody> {
+) -> anyhow::Result<SketileFileBody> {
     emit_file_load_progress(window, PROGRESS_READ_BODY, is_debug_progress);
     let body_bytes = cache.read_file("body.json").context("读取笔记正文")?;
     emit_file_load_progress(window, PROGRESS_PARSE_BODY, is_debug_progress);
@@ -526,21 +526,21 @@ pub(crate) fn resolve_note_archive(
     }
 }
 
-fn default_draft_meta() -> MindrizzleFileMeta {
-    MindrizzleFileMeta {
+fn default_draft_meta() -> SketileFileMeta {
+    SketileFileMeta {
         title: String::from(DEFAULT_DRAFT_TITLE),
         description: String::new(),
         tag: Vec::new(),
     }
 }
 
-fn write_fresh_archive(archive: &Path, meta: MindrizzleFileMeta) -> anyhow::Result<()> {
+fn write_fresh_archive(archive: &Path, meta: SketileFileMeta) -> anyhow::Result<()> {
     if let Some(parent) = archive.parent() {
         fs::create_dir_all(parent).context("创建笔记目录")?;
     }
-    let cache = MindrizzleFileCache::new().context("创建笔记缓存")?;
+    let cache = SketileFileCache::new().context("创建笔记缓存")?;
     let meta_xml = serialize_mdr_file_meta_xml(meta).context("编码笔记元信息")?;
-    let body_xml = serialize_mdr_file_body_xml(MindrizzleFileBody {
+    let body_xml = serialize_mdr_file_body_xml(SketileFileBody {
         content: String::new(),
     })
     .context("编码初始笔记正文")?;
@@ -604,7 +604,7 @@ pub(crate) fn resolve_workspace_dir(raw_dir: &str) -> anyhow::Result<PathBuf> {
 
 pub(crate) fn resolve_workspace_location(workspace: &WorkspaceLocation) -> anyhow::Result<PathBuf> {
     match workspace {
-        WorkspaceLocation::Default => Ok(mdr_file_dir::get_mdr_file_save_dir()),
+        WorkspaceLocation::Default => Ok(sketile_file_dir::get_mdr_file_save_dir()),
         WorkspaceLocation::Custom { dir } => resolve_workspace_dir(dir),
     }
 }
@@ -617,7 +617,7 @@ pub(crate) fn resolve_mdrf_file_name(file_name: &str) -> anyhow::Result<String> 
     } else {
         file_name.to_string()
     };
-    if resolved.len() > MINDRIZZLE_FILE_MAX_NAME_LEN
+    if resolved.len() > SKETILE_FILE_MAX_NAME_LEN
         || resolved.starts_with(' ')
         || resolved.ends_with([' ', '.'])
     {
@@ -625,11 +625,11 @@ pub(crate) fn resolve_mdrf_file_name(file_name: &str) -> anyhow::Result<String> 
     }
     if resolved
         .chars()
-        .any(|c| MINDRIZZLE_FILE_FORBIDDEN_CHARS.contains(&c))
+        .any(|c| SKETILE_FILE_FORBIDDEN_CHARS.contains(&c))
     {
         return Err(anyhow::anyhow!("文件名不能包含 \\ / : * ? \" < > | 等字符"));
     }
-    if MINDRIZZLE_FILE_RESERVED_NAMES.contains(&resolved.to_ascii_uppercase().as_str()) {
+    if SKETILE_FILE_RESERVED_NAMES.contains(&resolved.to_ascii_uppercase().as_str()) {
         return Err(anyhow::anyhow!("文件名不能是系统保留设备名"));
     }
     Ok(resolved)
@@ -702,7 +702,7 @@ fn archive_signature(archive: &Path) -> anyhow::Result<String> {
 pub(crate) fn open_note_cache(
     archive: &Path,
     compressed: bool,
-) -> anyhow::Result<(MindrizzleFileCache, bool)> {
+) -> anyhow::Result<(SketileFileCache, bool)> {
     open_note_cache_with_progress(archive, compressed, |_| {})
 }
 
@@ -711,9 +711,9 @@ pub(crate) fn open_note_cache_with_progress(
     archive: &Path,
     compressed: bool,
     mut progress: impl FnMut(u32),
-) -> anyhow::Result<(MindrizzleFileCache, bool)> {
+) -> anyhow::Result<(SketileFileCache, bool)> {
     let signature = archive_signature(archive)?;
-    let mut cache = MindrizzleFileCache::new_named(&archive.to_string_lossy())
+    let mut cache = SketileFileCache::new_named(&archive.to_string_lossy())
         .with_context(|| format!("创建笔记缓存：{}", archive.display()))?;
     if read_signature(cache.path()).as_deref() == Some(signature.as_str()) {
         // 缓存要跨调用复用，回收交给 invalidate_named 与启动清扫
@@ -735,14 +735,14 @@ pub(crate) fn open_note_cache_with_progress(
 /// 缓存内容就是打包源，所以写完必须刷新签名，否则下次会被误判成过期
 pub(crate) fn flush_note_cache(
     archive: &Path,
-    cache: &MindrizzleFileCache,
+    cache: &SketileFileCache,
     compressed: bool,
 ) -> anyhow::Result<()> {
     pack_cache_atomic(archive, cache.path(), compressed)?;
     write_signature(cache.path(), &archive_signature(archive)?).context("更新缓存签名")
 }
 
-fn rewrite_note_meta(archive: &Path, meta: MindrizzleFileMeta) -> anyhow::Result<()> {
+fn rewrite_note_meta(archive: &Path, meta: SketileFileMeta) -> anyhow::Result<()> {
     let compressed = is_mdrf_compressed(archive).context("检测笔记压缩格式")?;
     let (cache, _) = open_note_cache(archive, compressed)?;
     let meta_xml = serialize_mdr_file_meta_xml(meta).context("编码笔记元信息")?;
@@ -787,19 +787,19 @@ fn read_note_meta_xml(
     extract_meta(file, compressed).context("读取笔记元信息")
 }
 
-fn deserialize_mdr_file_meta_xml(xml: &str) -> Result<MindrizzleFileMeta, quick_xml::DeError> {
+fn deserialize_mdr_file_meta_xml(xml: &str) -> Result<SketileFileMeta, quick_xml::DeError> {
     from_str(xml)
 }
 
-fn serialize_mdr_file_meta_xml(mdr_file: MindrizzleFileMeta) -> Result<String, quick_xml::SeError> {
+fn serialize_mdr_file_meta_xml(mdr_file: SketileFileMeta) -> Result<String, quick_xml::SeError> {
     to_string(&mdr_file)
 }
 
-fn deserialize_mdr_file_body_xml(xml: &str) -> Result<MindrizzleFileBody, quick_xml::DeError> {
+fn deserialize_mdr_file_body_xml(xml: &str) -> Result<SketileFileBody, quick_xml::DeError> {
     from_str(xml)
 }
 
-fn serialize_mdr_file_body_xml(mdr_file: MindrizzleFileBody) -> Result<String, quick_xml::SeError> {
+fn serialize_mdr_file_body_xml(mdr_file: SketileFileBody) -> Result<String, quick_xml::SeError> {
     to_string(&mdr_file)
 }
 

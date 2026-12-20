@@ -2,9 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./src-tauri/icons/source/app-icon.svg" />
     <link rel="icon" type="image/png" href="./src-tauri/icons/source/app-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mindrizzle</title>
+    <title>Sketile</title>
     <script>
       // 因 RO 循环告警是浏览器在布局稳定后补发的无害通知（下一帧会自动重投递），但 Vite 会当未捕获异常刷屏，故用早于模块脚本执行的监听拦掉
       window.addEventListener('error', (event) => {

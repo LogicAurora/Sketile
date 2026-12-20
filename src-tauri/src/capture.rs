@@ -160,7 +160,7 @@ fn restore_failed_capture(app: &AppHandle, window: &tauri::WebviewWindow) {
 pub fn notify_screenshot_inserted(app: AppHandle, note_title: String) -> Result<(), String> {
     app.notification()
         .builder()
-        .title("Mindrizzle")
+        .title("Sketile")
         .body(format!("已插入「{note_title}」"))
         .show()
         .map_err(|error| error.to_string())

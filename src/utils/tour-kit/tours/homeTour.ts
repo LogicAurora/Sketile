@@ -3,7 +3,7 @@ import type { TourStep } from '../useTourKit';
 export const homeTourSteps: TourStep[] = [
   {
     id: 'welcome',
-    title: '欢迎使用 Mindrizzle',
+    title: '欢迎使用 Sketile',
     content: '这是首页导航与回退页。启动时会直接打开默认画布，随时可以从侧栏回到这里。',
     placement: 'center',
   },

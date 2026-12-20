@@ -24,7 +24,7 @@ import { computed, ref } from 'vue';
 import { useTheme } from 'vuetify';
 
 import packageInfo from '../../../package.json';
-import appIconUrl from '../../../src-tauri/icons/source/app-icon.png';
+import appIconUrl from '../../../src-tauri/icons/source/app-icon.svg';
 import AboutUpdatePanel from './AboutUpdatePanel.vue';
 import MdrSettingsPageBase from './MdrSettingsPageBase.vue';
 import { useSecretKnock } from '../../utils/easterEggs';
@@ -32,15 +32,17 @@ import { saveDeveloperMode } from '../../utils/developerMode';
 import { pendingSettingsTab } from '../../utils/settingsTabIntent';
 import { BRAND_CHINESE_TAGLINE, BRAND_ENGLISH_TAGLINE } from '../../utils/brandCopy';
 
+const COPYRIGHT_YEAR = 2026;
+const COPY_FEEDBACK_DURATION = 2_000;
+const SNACKBAR_DURATION = 3_000;
+
 const gitCommit = import.meta.env.VITE_GIT_HASH || '未知';
 const isCopyComplete = ref(false);
 const copyError = ref('');
 const appVersion = packageInfo.version;
-// 版权年份固定为发布年，不随运行年份漂移
-const COPYRIGHT_YEAR = 2026;
-
 const theme = useTheme();
 const isSystemInfoOpen = ref(false);
+const snackbar = ref(false);
 
 const environment = computed(() => (isTauri() ? 'Tauri 桌面应用' : '浏览器预览'));
 const systemPlatform = navigator.platform || '未知';
@@ -54,55 +56,100 @@ interface SystemInfoRow {
   isMono?: boolean;
 }
 
-const systemInfoItems = computed<SystemInfoRow[]>(() => {
-  const nav = navigator as Navigator & { deviceMemory?: number };
-  const memory = nav.deviceMemory ? `${nav.deviceMemory} GB` : '不可用';
+interface SystemInfoGroup {
+  title: string;
+  items: SystemInfoRow[];
+}
+
+function collectVersionInfo(): SystemInfoGroup {
+  return {
+    title: '版本与构建',
+    items: [
+      { label: '应用版本', value: `v${appVersion}`, icon: mdiTagOutline },
+      { label: 'Git 提交', value: gitCommit, icon: mdiSourceCommit },
+      { label: '运行环境', value: environment.value, icon: mdiMonitor },
+    ],
+  };
+}
+
+function collectRuntimeInfo(): SystemInfoGroup {
   const scheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? '深色' : '浅色';
-  return [
-    { label: '应用版本', value: `v${appVersion}`, icon: mdiTagOutline },
-    { label: 'Git 提交', value: gitCommit, icon: mdiSourceCommit },
-    { label: '运行环境', value: environment.value, icon: mdiMonitor },
-    { label: '系统平台', value: systemPlatform, icon: mdiLaptop },
-    { label: '屏幕尺寸', value: screenSize, icon: mdiMonitorScreenshot },
-    {
-      label: '窗口尺寸',
-      value: `${window.innerWidth} × ${window.innerHeight}`,
-      icon: mdiWindowMaximize,
-    },
-    { label: '设备像素比', value: String(window.devicePixelRatio), icon: mdiMonitorScreenshot },
-    { label: '语言', value: navigator.language, icon: mdiTranslate },
-    {
-      label: '时区',
-      value: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      icon: mdiClockOutline,
-    },
-    {
-      label: 'CPU 核心数',
-      value: String(navigator.hardwareConcurrency || '未知'),
-      icon: mdiCpu64Bit,
-    },
-    { label: '设备内存', value: memory, icon: mdiCpu64Bit },
-    { label: '界面主题', value: theme.name.value, icon: mdiPalette },
-    { label: '色彩偏好', value: scheme, icon: mdiPalette },
-    { label: 'Tauri API', value: packageInfo.dependencies['@tauri-apps/api'], icon: mdiWeb },
-    { label: '浏览器标识', value: browserInfo, icon: mdiWeb, isMono: true },
-  ];
-});
+  return {
+    title: '运行环境',
+    items: [
+      { label: '系统平台', value: systemPlatform, icon: mdiLaptop },
+      { label: '语言', value: navigator.language, icon: mdiTranslate },
+      {
+        label: '时区',
+        value: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        icon: mdiClockOutline,
+      },
+      { label: '界面主题', value: theme.name.value, icon: mdiPalette },
+      { label: '色彩偏好', value: scheme, icon: mdiPalette },
+    ],
+  };
+}
+
+function collectDeviceInfo(): SystemInfoGroup {
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  return {
+    title: '显示与设备',
+    items: [
+      { label: '屏幕尺寸', value: screenSize, icon: mdiMonitorScreenshot },
+      {
+        label: '窗口尺寸',
+        value: `${window.innerWidth} × ${window.innerHeight}`,
+        icon: mdiWindowMaximize,
+      },
+      { label: '设备像素比', value: String(window.devicePixelRatio), icon: mdiMonitorScreenshot },
+      {
+        label: 'CPU 核心数',
+        value: String(navigator.hardwareConcurrency || '未知'),
+        icon: mdiCpu64Bit,
+      },
+      {
+        label: '设备内存',
+        value: nav.deviceMemory ? `${nav.deviceMemory} GB` : '不可用',
+        icon: mdiCpu64Bit,
+      },
+    ],
+  };
+}
+
+function collectIdentifierInfo(): SystemInfoGroup {
+  return {
+    title: '依赖与标识',
+    items: [
+      { label: 'Tauri API', value: packageInfo.dependencies['@tauri-apps/api'], icon: mdiWeb },
+      { label: '浏览器标识', value: browserInfo, icon: mdiWeb, isMono: true },
+    ],
+  };
+}
+
+const systemInfoGroups = computed<SystemInfoGroup[]>(() => [
+  collectVersionInfo(),
+  collectRuntimeInfo(),
+  collectDeviceInfo(),
+  collectIdentifierInfo(),
+]);
+
+const diagnosticText = computed(() =>
+  systemInfoGroups.value
+    .flatMap((group) => group.items)
+    .map((item) => `${item.label}：${item.value}`)
+    .join('\n'),
+);
 
 const quickLinks = [
-  {
-    name: '源代码',
-    url: 'https://github.com/LogicAurora/Mindrizzle',
-    icon: mdiGithub,
-  },
+  { name: '源代码', url: 'https://github.com/LogicAurora/Sketile', icon: mdiGithub },
   {
     name: '问题反馈',
-    url: 'https://github.com/LogicAurora/Mindrizzle/issues',
+    url: 'https://github.com/LogicAurora/Sketile/issues',
     icon: mdiAlertCircleOutline,
   },
   {
     name: '版本发布',
-    url: 'https://github.com/LogicAurora/Mindrizzle/releases',
+    url: 'https://github.com/LogicAurora/Sketile/releases',
     icon: mdiDownload,
   },
 ];
@@ -119,10 +166,6 @@ const openSourceProjects = [
   { name: '小赖字体', url: 'https://github.com/lxgw/kose-font' },
 ];
 
-const diagnosticText = computed(() =>
-  systemInfoItems.value.map((item) => `${item.label}：${item.value}`).join('\n'),
-);
-
 async function copyDiagnostics() {
   try {
     await navigator.clipboard.writeText(diagnosticText.value);
@@ -130,100 +173,91 @@ async function copyDiagnostics() {
     copyError.value = '';
     window.setTimeout(() => {
       isCopyComplete.value = false;
-    }, 2000);
+    }, COPY_FEEDBACK_DURATION);
   } catch {
     copyError.value = '无法访问剪贴板，请检查系统权限。';
   }
 }
-
-const knockVersion = useSecretKnock(() => {
-  void openDeveloperTab();
-});
-
-const snackbar = ref(false);
 
 function openDeveloperTab() {
   snackbar.value = true;
   void saveDeveloperMode(true).catch(() => undefined);
   pendingSettingsTab.value = 'developer';
 }
+
+const knockVersion = useSecretKnock(openDeveloperTab);
 </script>
 
 <template>
   <MdrSettingsPageBase>
-    <!-- 品牌横幅 -->
     <template #header>
-      <v-card class="about-hero fade-in" variant="tonal" color="primary">
-        <v-card-text class="pa-6">
-          <div class="about-hero-main">
-            <v-avatar class="about-hero-logo" rounded="lg" variant="flat">
-              <v-img :src="appIconUrl" alt="" />
-            </v-avatar>
-            <div class="about-hero-copy">
-              <div class="about-hero-eyebrow">{{ BRAND_ENGLISH_TAGLINE }}</div>
-              <h1 class="about-hero-title">Mindrizzle</h1>
-              <p class="about-hero-tagline">{{ BRAND_CHINESE_TAGLINE }}</p>
-            </div>
-            <div class="about-hero-actions">
-              <v-btn
-                v-for="link in quickLinks"
-                :key="link.name"
-                :icon="link.icon"
-                :href="link.url"
-                target="_blank"
-                rel="noopener noreferrer"
-                :aria-label="link.name"
-                :title="link.name"
-                variant="text"
-                size="small"
-              />
-            </div>
+      <section class="about-hero">
+        <div class="about-hero-main">
+          <v-img class="about-hero-mark" :src="appIconUrl" alt="Sketile 应用图标" />
+          <div class="about-hero-copy">
+            <p class="about-hero-eyebrow">{{ BRAND_ENGLISH_TAGLINE }}</p>
+            <h1 class="about-hero-title">Sketile</h1>
+            <p class="about-hero-tagline">{{ BRAND_CHINESE_TAGLINE }}</p>
           </div>
+        </div>
 
-          <div class="about-hero-meta">
-            <div class="about-hero-chips">
-              <v-chip
-                class="about-hero-version"
-                size="small"
-                variant="flat"
-                color="primary"
-                :prepend-icon="mdiTagOutline"
-                title="点击版本号"
-                @click="knockVersion"
-              >
-                v{{ appVersion }}
-              </v-chip>
-              <span class="hero-meta-text">
-                <v-icon :icon="mdiSourceCommit" size="14" />
-                {{ gitCommit }}
-              </span>
-              <span class="hero-meta-text">
-                <v-icon :icon="mdiMonitor" size="14" />
-                {{ environment }}
-              </span>
-            </div>
-            <v-btn
-              :prepend-icon="mdiInformationOutline"
-              variant="text"
-              size="small"
-              @click="isSystemInfoOpen = true"
-            >
-              系统信息
-            </v-btn>
-          </div>
-        </v-card-text>
-      </v-card>
+        <div class="about-hero-links">
+          <v-btn
+            v-for="link in quickLinks"
+            :key="link.name"
+            :href="link.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            :prepend-icon="link.icon"
+            variant="tonal"
+            size="small"
+            rounded="pill"
+          >
+            {{ link.name }}
+          </v-btn>
+        </div>
+
+        <div class="about-hero-meta">
+          <v-chip
+            class="about-hero-version"
+            size="small"
+            variant="flat"
+            color="primary"
+            :prepend-icon="mdiTagOutline"
+            title="点击版本号"
+            @click="knockVersion"
+          >
+            v{{ appVersion }}
+          </v-chip>
+          <span class="hero-meta-item">
+            <v-icon :icon="mdiSourceCommit" size="14" />
+            {{ gitCommit }}
+          </span>
+          <span class="hero-meta-item">
+            <v-icon :icon="mdiMonitor" size="14" />
+            {{ environment }}
+          </span>
+          <v-btn
+            class="about-hero-info"
+            :prepend-icon="mdiInformationOutline"
+            variant="text"
+            size="small"
+            @click="isSystemInfoOpen = true"
+          >
+            系统信息
+          </v-btn>
+        </div>
+      </section>
     </template>
 
     <AboutUpdatePanel />
-    <v-divider class="my-6" />
-    <!-- 开源鸣谢 -->
+
     <section class="settings-section credits-section">
       <div class="settings-section-head">
         <div>
           <div class="settings-section-title">开源鸣谢</div>
           <div class="settings-section-caption">
-            感谢以下项目与社区贡献者，让 Mindrizzle 得以持续成长。
+            感谢以下项目与社区贡献者，让 Sketile 得以持续成长。
           </div>
         </div>
       </div>
@@ -254,7 +288,7 @@ function openDeveloperTab() {
           </a>
           — Copyright © 2024 Excalidraw · SIL Open Font License 1.1 ·
           <a
-            href="https://github.com/LogicAurora/Mindrizzle/blob/main/license/Excalifont/OFL.txt"
+            href="https://github.com/LogicAurora/Sketile/blob/main/license/Excalifont/OFL.txt"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -267,7 +301,7 @@ function openDeveloperTab() {
           </a>
           — Copyright © 2020–2024 LXGW；Copyright © 2014 Nozomi Seto · SIL Open Font License 1.1 ·
           <a
-            href="https://github.com/LogicAurora/Mindrizzle/blob/main/license/%E5%B0%8F%E8%B5%96%E5%AD%97%E4%BD%93/OFL.txt"
+            href="https://github.com/LogicAurora/Sketile/blob/main/license/%E5%B0%8F%E8%B5%96%E5%AD%97%E4%BD%93/OFL.txt"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -277,11 +311,10 @@ function openDeveloperTab() {
       </div>
     </section>
 
-    <!-- 版权 -->
     <footer class="about-footer">
       <div class="footer-links">
         <a
-          href="https://github.com/LogicAurora/Mindrizzle/graphs/contributors"
+          href="https://github.com/LogicAurora/Sketile/graphs/contributors"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -289,13 +322,20 @@ function openDeveloperTab() {
         </a>
         <span class="footer-dot">·</span>
         <a
-          href="https://github.com/LogicAurora/Mindrizzle/blob/main/LICENSE"
+          href="https://github.com/LogicAurora/Sketile/blob/main/LICENSE"
           target="_blank"
           rel="noopener noreferrer"
         >
           GPL-3.0-only
         </a>
-        <span>特别感谢每一位为Mindrizzle做出贡献的开发者！！！</span>
+        <span class="footer-dot">·</span>
+        <a
+          href="https://github.com/LogicAurora/Sketile/releases"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          发布记录
+        </a>
       </div>
       <div class="footer-copy">
         Copyright © {{ COPYRIGHT_YEAR }} 胡刘嘉毅 and the LogicAurora Authors
@@ -303,7 +343,7 @@ function openDeveloperTab() {
     </footer>
 
     <v-dialog v-model="isSystemInfoOpen" max-width="640">
-      <v-card>
+      <v-card rounded="lg">
         <div class="sysinfo-head">
           <div>
             <div class="sysinfo-title">系统信息</div>
@@ -330,13 +370,16 @@ function openDeveloperTab() {
         </div>
         <v-divider />
         <div class="sysinfo-list">
-          <div v-for="item in systemInfoItems" :key="item.label" class="sysinfo-row">
-            <v-icon :icon="item.icon" size="16" class="sysinfo-icon" />
-            <span class="sysinfo-label">{{ item.label }}</span>
-            <span class="sysinfo-value" :class="{ 'sysinfo-value--mono': item.isMono }">
-              {{ item.value }}
-            </span>
-          </div>
+          <section v-for="group in systemInfoGroups" :key="group.title" class="sysinfo-group">
+            <h2 class="sysinfo-group-title">{{ group.title }}</h2>
+            <div v-for="item in group.items" :key="item.label" class="sysinfo-row">
+              <v-icon :icon="item.icon" size="16" class="sysinfo-icon" />
+              <span class="sysinfo-label">{{ item.label }}</span>
+              <span class="sysinfo-value" :class="{ 'sysinfo-value--mono': item.isMono }">
+                {{ item.value }}
+              </span>
+            </div>
+          </section>
         </div>
         <v-alert
           v-if="copyError"
@@ -351,97 +394,114 @@ function openDeveloperTab() {
       </v-card>
     </v-dialog>
 
-    <v-snackbar v-model="snackbar" :timeout="3000" location="bottom"> 已开启开发者模式 </v-snackbar>
+    <v-snackbar v-model="snackbar" :timeout="SNACKBAR_DURATION" location="bottom">
+      已开启开发者模式
+    </v-snackbar>
   </MdrSettingsPageBase>
 </template>
 
 <style scoped>
 /* ---------- Hero ---------- */
 .about-hero {
+  position: relative;
+  isolation: isolate;
   overflow: hidden;
+  padding: 24px;
+  border: 1px solid rgba(var(--v-theme-primary), 0.16);
+  border-radius: 24px;
+  background:
+    radial-gradient(520px 240px at 88% -20%, rgba(var(--v-theme-primary), 0.2), transparent 70%),
+    linear-gradient(135deg, rgba(var(--v-theme-primary), 0.12), rgba(var(--v-theme-primary), 0.03));
   color: rgb(var(--v-theme-on-surface));
+}
+
+/* 点阵呼应画布，从右上向左下淡出 */
+.about-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgba(var(--v-theme-primary), 0.28) 1.1px, transparent 1.1px);
+  background-size: 18px 18px;
+  mask-image: linear-gradient(120deg, transparent 42%, rgba(0, 0, 0, 0.85) 100%);
+  pointer-events: none;
 }
 
 .about-hero-main {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 20px;
 }
 
-.about-hero-logo {
-  /* 尺寸写在这里覆盖 Vuetify density 默认值；用 size prop 会注入内联样式，
-     小屏媒体查询改不动高度，logo 会被拉成 60×80 */
-  flex: 0 0 72px;
-  width: 72px;
-  height: 72px;
-  background: transparent;
+.about-hero-mark {
+  flex: 0 0 88px;
+  width: 88px;
+  height: 88px;
+  filter: drop-shadow(0 10px 20px rgba(31, 22, 92, 0.22));
 }
 
 .about-hero-copy {
   min-width: 0;
   flex: 1;
-  padding-top: 2px;
 }
 
 .about-hero-eyebrow {
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  margin: 0;
+  color: rgb(var(--v-theme-primary));
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
-  opacity: 0.55;
 }
 
 .about-hero-title {
-  margin: 8px 0 0;
-  font-size: 2rem;
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  margin: 6px 0 0;
+  font-size: 2.3rem;
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
 }
 
 .about-hero-tagline {
-  max-width: 540px;
-  margin: 8px 0 0;
-  font-size: 0.9rem;
+  max-width: 520px;
+  margin: 10px 0 0;
+  font-size: 0.92rem;
   line-height: 1.6;
-  opacity: 0.75;
+  color: rgba(var(--v-theme-on-surface), 0.72);
 }
 
-.about-hero-actions {
+.about-hero-links {
   display: flex;
-  flex: none;
-  gap: 2px;
-  margin-left: auto;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
 }
 
 .about-hero-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 8px 12px;
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-}
-
-.about-hero-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.09);
 }
 
 .about-hero-version {
   cursor: pointer;
+  font-variant-numeric: tabular-nums;
 }
 
-.hero-meta-text {
+.hero-meta-item {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   font-size: 0.75rem;
   color: rgba(var(--v-theme-on-surface), 0.62);
+}
+
+.about-hero-info {
+  margin-left: auto;
 }
 
 /* ---------- 系统信息弹窗 ---------- */
@@ -472,9 +532,22 @@ function openDeveloperTab() {
 }
 
 .sysinfo-list {
-  max-height: 60vh;
+  max-height: 62vh;
   overflow-y: auto;
-  padding: 8px 20px 16px;
+  padding: 6px 20px 16px;
+}
+
+.sysinfo-group + .sysinfo-group {
+  margin-top: 8px;
+}
+
+.sysinfo-group-title {
+  margin: 14px 0 4px;
+  color: rgb(var(--v-theme-primary));
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .sysinfo-row {
@@ -482,12 +555,12 @@ function openDeveloperTab() {
   grid-template-columns: 16px 96px minmax(0, 1fr);
   align-items: start;
   gap: 8px;
-  padding: 8px 0;
-  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.07);
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.06);
   font-size: 0.82rem;
 }
 
-.sysinfo-row:last-child {
+.sysinfo-group .sysinfo-row:last-child {
   border-bottom: none;
 }
 
@@ -522,8 +595,12 @@ function openDeveloperTab() {
   user-select: none;
   cursor: grab;
 }
-.keyword-strip:active {
-  cursor: grabbing;
+
+.credit-group-title {
+  padding-top: 4px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: rgba(var(--v-theme-on-surface), 0.56);
 }
 
 .keyword {
@@ -592,7 +669,7 @@ function openDeveloperTab() {
   align-items: center;
   justify-content: space-between;
   gap: 8px 20px;
-  margin-top: 32px;
+  margin-top: 28px;
   padding-top: 16px;
   border-top: 1px solid rgba(var(--v-theme-on-surface), 0.08);
   color: rgba(var(--v-theme-on-surface), 0.55);
@@ -609,6 +686,7 @@ function openDeveloperTab() {
   color: rgb(var(--v-theme-primary));
   text-decoration: none;
 }
+
 .footer-links a:hover {
   text-decoration: underline;
 }
@@ -617,52 +695,53 @@ function openDeveloperTab() {
   opacity: 0.5;
 }
 
-/* ---------- 入场 ---------- */
-.fade-in {
-  animation: fade-in 0.5s ease both;
-}
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 /* ---------- 响应式 ---------- */
 @media (max-width: 600px) {
-  .about-hero :deep(.v-card-text) {
-    padding: 16px !important;
+  .about-hero {
+    padding: 18px;
+    border-radius: 20px;
   }
+
   .about-hero-main {
+    align-items: flex-start;
     gap: 14px;
   }
-  .about-hero-logo {
-    flex-basis: 56px;
-    width: 56px;
-    height: 56px;
+
+  .about-hero-mark {
+    flex-basis: 64px;
+    width: 64px;
+    height: 64px;
   }
-  .about-hero-actions {
-    flex-direction: column;
-  }
+
   .about-hero-title {
-    font-size: 1.6rem;
+    font-size: 1.75rem;
   }
+
   .about-hero-tagline {
-    font-size: 0.85rem;
+    font-size: 0.86rem;
   }
+
+  .about-hero-info {
+    margin-left: 0;
+  }
+
+  .credit-group {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
   .sysinfo-row {
     grid-template-columns: 16px 1fr;
   }
+
   .sysinfo-value {
     grid-column: 1 / -1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .about-hero-version {
-    transition: none !important;
+  .credit-pill {
+    transition: none;
   }
 }
 </style>

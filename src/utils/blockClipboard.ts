@@ -35,7 +35,7 @@ export interface ClipboardEntry extends ClipboardSnapshot {
   source: ClipboardSource;
 }
 
-const STORAGE_KEY = 'mindrizzle:canvas-clipboard';
+const STORAGE_KEY = 'sketile:canvas-clipboard';
 const MAX_ENTRIES = 20;
 // 大图的 config 可能不小，localStorage 总配额有限，超出就丢最旧的记录
 const MAX_STORAGE_CHARS = 512 * 1024;

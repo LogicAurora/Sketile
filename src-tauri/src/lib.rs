@@ -1,14 +1,14 @@
 mod capture;
-mod mdr_component_data;
-pub mod mdr_file_cache;
-mod mdr_file_dir;
-mod mdr_file_op;
-mod mdr_file_struct;
-pub mod mdr_file_tar;
 mod mdrf_open;
 mod note_append;
 mod open_note_registry;
 mod settings_store;
+mod sketile_component_data;
+pub mod sketile_file_cache;
+mod sketile_file_dir;
+mod sketile_file_op;
+mod sketile_file_struct;
+pub mod sketile_file_tar;
 mod system_theme;
 mod utils;
 
@@ -22,9 +22,9 @@ use tauri_plugin_log::{
 use tokio::fs;
 
 tauri_cmd! {
-    fn fetch_file_list(request: mdr_file_op::WorkspaceRequest) -> anyhow::Result<Vec<String>> {
+    fn fetch_file_list(request: sketile_file_op::WorkspaceRequest) -> anyhow::Result<Vec<String>> {
         let mut file_list: Vec<String> = Vec::new();
-        let directory = mdr_file_op::resolve_workspace_location(&request.workspace)?;
+        let directory = sketile_file_op::resolve_workspace_location(&request.workspace)?;
         for entry in std::fs::read_dir(&directory)
             .with_context(|| format!("读取笔记目录：{}", directory.display()))?
         {
@@ -51,12 +51,12 @@ tauri_cmd! {
 }
 
 #[tauri::command]
-async fn is_file_name_valid(request: mdr_file_op::IsFileNameAvailableRequest) -> bool {
-    let location = mdr_file_op::NoteFileLocation::Workspace {
+async fn is_file_name_valid(request: sketile_file_op::IsFileNameAvailableRequest) -> bool {
+    let location = sketile_file_op::NoteFileLocation::Workspace {
         file_name: request.file_name,
         workspace: request.workspace,
     };
-    let Ok(location) = mdr_file_op::resolve_note_archive(&location) else {
+    let Ok(location) = sketile_file_op::resolve_note_archive(&location) else {
         return false;
     };
     !fs::try_exists(location.archive).await.unwrap_or(false)
@@ -92,7 +92,7 @@ const MAIN_CLOSE_REQUESTED_EVENT: &str = "main-close-requested";
 
 // 通道清单放 main 的 channel/ 下：固定 tag 的锚点 release 会一直占着 tag 与 release 列表
 const CHANNEL_MANIFEST_ROOT: &str =
-    "https://raw.githubusercontent.com/LogicAurora/Mindrizzle/main/channel";
+    "https://raw.githubusercontent.com/LogicAurora/Sketile/main/channel";
 
 fn endpoint_for(channel: &str) -> String {
     match channel {
@@ -114,7 +114,7 @@ fn create_capture_windows(app: &mut tauri::App) -> tauri::Result<()> {
     const FLOAT_WINDOW_EDGE_MARGIN: f64 = 4.0;
 
     let float = WebviewWindowBuilder::new(app, "float", WebviewUrl::App("float.html".into()))
-        .title("Mindrizzle Capture")
+        .title("Sketile Capture")
         .inner_size(FLOAT_WINDOW_SIZE, FLOAT_WINDOW_SIZE)
         .resizable(false)
         .decorations(false)
@@ -262,7 +262,7 @@ pub fn run() {
     settings_store::apply_startup_env();
 
     // 清扫历史退出残留的孤儿缓存目录；启动早期本进程尚未创建缓存，删除安全
-    mdr_file_cache::cleanup_orphan_caches();
+    sketile_file_cache::cleanup_orphan_caches();
 
     let log_level = if tauri::is_dev() {
         LevelFilter::Trace
@@ -325,30 +325,30 @@ pub fn run() {
             supports_self_update,
             check_update,
             install_update,
-            mdr_file_op::get_mdr_file_meta,
-            mdr_file_op::get_mdr_file_body,
-            mdr_file_op::set_mdr_file_body,
-            mdr_file_op::commit_screenshot,
+            sketile_file_op::get_mdr_file_meta,
+            sketile_file_op::get_mdr_file_body,
+            sketile_file_op::set_mdr_file_body,
+            sketile_file_op::commit_screenshot,
             capture::start_screenshot_session,
             capture::take_pending_capture_frame,
             capture::finish_screenshot_session,
             capture::notify_screenshot_inserted,
             capture::set_screenshot_shortcut,
             open_note_registry::report_open_note,
-            mdr_file_op::set_mdr_file_meta,
-            mdr_file_op::create_mdr_file,
-            mdr_file_op::move_mdr_file,
-            mdr_file_op::delete_mdrf_file,
-            mdr_file_op::copy_mdrf_file,
-            mdr_file_op::save_mdr_file_as,
-            mdr_file_op::reset_default_draft,
-            mdr_file_op::rename_mdrf_file,
-            mdr_component_data::list_component_data_files,
-            mdr_component_data::read_component_data_file,
-            mdr_component_data::write_component_data_file,
-            mdr_component_data::delete_component_data_file,
-            mdr_component_data::component_data_file_exists,
-            mdr_component_data::export_component_data_file,
+            sketile_file_op::set_mdr_file_meta,
+            sketile_file_op::create_mdr_file,
+            sketile_file_op::move_mdr_file,
+            sketile_file_op::delete_mdrf_file,
+            sketile_file_op::copy_mdrf_file,
+            sketile_file_op::save_mdr_file_as,
+            sketile_file_op::reset_default_draft,
+            sketile_file_op::rename_mdrf_file,
+            sketile_component_data::list_component_data_files,
+            sketile_component_data::read_component_data_file,
+            sketile_component_data::write_component_data_file,
+            sketile_component_data::delete_component_data_file,
+            sketile_component_data::component_data_file_exists,
+            sketile_component_data::export_component_data_file,
             settings_store::get_setting,
             settings_store::set_setting,
             settings_store::remove_setting,

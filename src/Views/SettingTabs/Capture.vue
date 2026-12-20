@@ -52,7 +52,7 @@ const saveShortcut = async () => {
         <div>
           <div class="settings-section-title">系统快捷键</div>
           <div class="settings-section-caption">
-            快捷键会在 Mindrizzle 运行期间生效；冲突时会保留原设置。
+            快捷键会在 Sketile 运行期间生效；冲突时会保留原设置。
           </div>
         </div>
       </div>

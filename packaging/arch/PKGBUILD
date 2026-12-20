@@ -1,11 +1,11 @@
 # Maintainer: LogicAurora <noreply@github.com>
-pkgname=mindrizzle
-_pkgname=Mindrizzle
+pkgname=sketile
+_pkgname=Sketile
 pkgver=0.0.1.alpha.6
 pkgrel=1
 pkgdesc='把想法放上无限画布'
 arch=('x86_64' 'aarch64')
-url='https://github.com/LogicAurora/Mindrizzle'
+url='https://github.com/LogicAurora/Sketile'
 license=('GPL-3.0-only')
 depends=('webkit2gtk-4.1' 'gtk3' 'hicolor-icon-theme' 'shared-mime-info')
 # clang：libspa-sys 的 bindgen 需要 libclang；pipewire：提供 libpipewire-0.3.pc
@@ -34,28 +34,28 @@ build() {
 package() {
   cd "$srcdir/$_pkgname-$pkgver"
 
-  install -Dm755 "$(_target_dir)/release/Mindrizzle" "$pkgdir/usr/bin/mindrizzle"
+  install -Dm755 "$(_target_dir)/release/Sketile" "$pkgdir/usr/bin/sketile"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-  install -Dm644 packaging/arch/mindrizzle.desktop "$pkgdir/usr/share/applications/mindrizzle.desktop"
-  install -Dm644 src-tauri/packaging/mime/application-x-mindrizzle-mdrf.xml \
-    "$pkgdir/usr/share/mime/packages/application-x-mindrizzle-mdrf.xml"
+  install -Dm644 packaging/arch/sketile.desktop "$pkgdir/usr/share/applications/sketile.desktop"
+  install -Dm644 src-tauri/packaging/mime/application-x-sketile-mdrf.xml \
+    "$pkgdir/usr/share/mime/packages/application-x-sketile-mdrf.xml"
 
   install -Dm644 src-tauri/icons/32x32.png \
-    "$pkgdir/usr/share/icons/hicolor/32x32/apps/mindrizzle.png"
+    "$pkgdir/usr/share/icons/hicolor/32x32/apps/sketile.png"
   install -Dm644 src-tauri/icons/64x64.png \
-    "$pkgdir/usr/share/icons/hicolor/64x64/apps/mindrizzle.png"
+    "$pkgdir/usr/share/icons/hicolor/64x64/apps/sketile.png"
   install -Dm644 src-tauri/icons/128x128.png \
-    "$pkgdir/usr/share/icons/hicolor/128x128/apps/mindrizzle.png"
+    "$pkgdir/usr/share/icons/hicolor/128x128/apps/sketile.png"
   install -Dm644 src-tauri/icons/128x128@2x.png \
-    "$pkgdir/usr/share/icons/hicolor/256x256/apps/mindrizzle.png"
+    "$pkgdir/usr/share/icons/hicolor/256x256/apps/sketile.png"
   install -Dm644 src-tauri/icons/icon.png \
-    "$pkgdir/usr/share/icons/hicolor/512x512/apps/mindrizzle.png"
+    "$pkgdir/usr/share/icons/hicolor/512x512/apps/sketile.png"
 
   for size in 32 48 64 128 256 512; do
     install -Dm644 "src-tauri/icons/mimetypes/${size}x${size}.png" \
-      "$pkgdir/usr/share/icons/hicolor/${size}x${size}/mimetypes/application-x-mindrizzle-mdrf.png"
+      "$pkgdir/usr/share/icons/hicolor/${size}x${size}/mimetypes/application-x-sketile-mdrf.png"
   done
-  install -Dm644 src-tauri/icons/mimetypes/application-x-mindrizzle-mdrf.svg \
-    "$pkgdir/usr/share/icons/hicolor/scalable/mimetypes/application-x-mindrizzle-mdrf.svg"
+  install -Dm644 src-tauri/icons/mimetypes/application-x-sketile-mdrf.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/mimetypes/application-x-sketile-mdrf.svg"
 }
 

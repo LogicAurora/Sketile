@@ -684,7 +684,7 @@ watch(
       return;
     }
     window.dispatchEvent(
-      new CustomEvent('Mindrizzle:canvas-transform', { detail: { zoom: zoom.value } }),
+      new CustomEvent('Sketile:canvas-transform', { detail: { zoom: zoom.value } }),
     );
     scheduleAddPreviewFrame();
   },
@@ -704,7 +704,7 @@ watch(
     }
     // pan 纯平移不影响高度，所以仅 zoom 变化需重测
     window.dispatchEvent(
-      new CustomEvent('Mindrizzle:canvas-transform', {
+      new CustomEvent('Sketile:canvas-transform', {
         detail: { zoom: zoom.value },
       }),
     );
@@ -956,7 +956,7 @@ const hasRichTextSelection = (): boolean => {
 
 const dispatchRichTextContextFormat = (): boolean =>
   !window.dispatchEvent(
-    new Event('Mindrizzle:rich-text-context-format', {
+    new Event('Sketile:rich-text-context-format', {
       cancelable: true,
     }),
   );
@@ -4071,7 +4071,7 @@ watch(
   () => [...state.selectedIds].sort().join(','),
   () =>
     window.dispatchEvent(
-      new CustomEvent('Mindrizzle:block-selection', {
+      new CustomEvent('Sketile:block-selection', {
         detail: { uuids: [...state.selectedIds] },
       }),
     ),
@@ -5056,11 +5056,11 @@ onMounted(() => {
   window.addEventListener('mousemove', updateMousePos, true);
   // 触屏拖动不派发 mousemove，autoPan 依赖 lastMouse 会永远读到旧值
   window.addEventListener('pointermove', updateMousePos, true);
-  window.addEventListener('Mindrizzle:canvas-pan', onCanvasPanEvent);
-  window.addEventListener('Mindrizzle:extract-component', onExtractComponent);
-  window.addEventListener('Mindrizzle:block-popup', onBlockPopupChange);
-  window.addEventListener('Mindrizzle:block-popup-top', onBlockPopupTopChange);
-  window.addEventListener('Mindrizzle:block-handle-active', onBlockHandleActiveChange);
+  window.addEventListener('Sketile:canvas-pan', onCanvasPanEvent);
+  window.addEventListener('Sketile:extract-component', onExtractComponent);
+  window.addEventListener('Sketile:block-popup', onBlockPopupChange);
+  window.addEventListener('Sketile:block-popup-top', onBlockPopupTopChange);
+  window.addEventListener('Sketile:block-handle-active', onBlockHandleActiveChange);
   window.addEventListener('blur', abortSessions);
   window.addEventListener('pointercancel', abortSessions);
 });
@@ -5096,11 +5096,11 @@ onUnmounted(() => {
   window.removeEventListener('contextmenu', preventContextMenu);
   window.removeEventListener('mousemove', updateMousePos, true);
   window.removeEventListener('pointermove', updateMousePos, true);
-  window.removeEventListener('Mindrizzle:canvas-pan', onCanvasPanEvent);
-  window.removeEventListener('Mindrizzle:extract-component', onExtractComponent);
-  window.removeEventListener('Mindrizzle:block-popup', onBlockPopupChange);
-  window.removeEventListener('Mindrizzle:block-popup-top', onBlockPopupTopChange);
-  window.removeEventListener('Mindrizzle:block-handle-active', onBlockHandleActiveChange);
+  window.removeEventListener('Sketile:canvas-pan', onCanvasPanEvent);
+  window.removeEventListener('Sketile:extract-component', onExtractComponent);
+  window.removeEventListener('Sketile:block-popup', onBlockPopupChange);
+  window.removeEventListener('Sketile:block-popup-top', onBlockPopupTopChange);
+  window.removeEventListener('Sketile:block-handle-active', onBlockHandleActiveChange);
   window.removeEventListener('pointercancel', abortSessions);
 });
 

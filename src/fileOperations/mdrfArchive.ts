@@ -14,8 +14,6 @@ export interface MdrfArchiveSource {
 
 export interface ParsedMdrfArchive extends MdrfArchiveSource {}
 
-let ready: Promise<void> | null = null;
-
 export async function buildMdrfBlob(source: MdrfArchiveSource): Promise<Blob> {
   const bytes = buildMdrf(
     JSON.stringify(source.meta),

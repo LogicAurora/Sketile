@@ -24,7 +24,7 @@ interface GlobalEventRegistry {
 }
 
 const NO_OWNERS: GlobalEventEntry[] = [];
-const INDEXED_EVENT_TYPES = new Set(['pointermove', 'Mindrizzle:canvas-transform']);
+const INDEXED_EVENT_TYPES = new Set(['pointermove', 'Sketile:canvas-transform']);
 const registries = new Map<string, GlobalEventRegistry>();
 const scopeIds = new WeakMap<EventTarget, number>();
 let nextScopeId = 0;

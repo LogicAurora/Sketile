@@ -176,7 +176,7 @@ onMounted(() => {
             </template>
             <v-card-title>{{ card.name }}</v-card-title>
             <v-card-subtitle :title="card.dir ?? '应用文档目录'">
-              {{ card.dir ?? 'Documents/Mindrizzle' }}
+              {{ card.dir ?? 'Documents/Sketile' }}
             </v-card-subtitle>
             <template #append>
               <v-menu v-if="card.dir">

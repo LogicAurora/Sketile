@@ -41,6 +41,6 @@ export const renderMermaid = async (source: string): Promise<string> => {
     isInitialized = true;
   }
 
-  const { svg } = await mermaid.render(`mindrizzle-mermaid-${++nextRenderId}`, source);
+  const { svg } = await mermaid.render(`sketile-mermaid-${++nextRenderId}`, source);
   return normalizeSvgSize(svg);
 };

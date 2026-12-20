@@ -59,7 +59,7 @@ flowchart LR
 > `lastMouse` 只接受 `isTrusted` 事件：缩放下 `useHoverState` 会转发带**布局坐标**的合成 `pointermove`（keepAlive 每 150ms 重发），`hideAllBlockHandles` 还会派发 `-9999`；这些坐标与容器的视觉矩形不同尺度，混进去会让贴边判定方向反转、速度直接拉满。鼠标/触屏起手使用 `pointerdown` 且会阻止默认行为，因此 mouse `pointermove` 也必须更新位置，不能只依赖兼容 `mousemove`。拖拽起手时还要用按下点对齐 `lastMouse`，否则首帧按上一会话的旧位置滚动。
 > 画布 `ResizeBox` 与富文本内嵌组件的 resize/抽出监听都运行在 window 捕获阶段；更新尺寸或 ghost 前必须拒绝非可信 `pointermove`，并校验会话 `pointerId`，否则 block-handle 的伪 hover 事件（`pointerId: 1`）会被误认成真实拖动。联结传播会把 ResizeBox 的异常尺寸扩散到相邻块。
 >
-> 边缘触发宽度与每帧速度取设置 `canvas-auto-pan`（设置 → 界面 → 画布自动平移），段落拖拽的 `Mindrizzle:canvas-pan` 共用同一组值。
+> 边缘触发宽度与每帧速度取设置 `canvas-auto-pan`（设置 → 界面 → 画布自动平移），段落拖拽的 `Sketile:canvas-pan` 共用同一组值。
 
 ## 图 4.3 Resize 与联结传播
 
@@ -124,7 +124,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  A["onDragPointerDown"] --> A2["body 加 block-handle-dragging + 派发 Mindrizzle:block-drag-start"]
+  A["onDragPointerDown"] --> A2["body 加 block-handle-dragging + 派发 Sketile:block-drag-start"]
   A2 --> B["NodeSelection.create + dispatch"]
   B --> C["source = {editor, node, from, to}"]
   C --> D["createGhost 跟随鼠标"]
@@ -147,7 +147,7 @@ flowchart TD
 ```
 
 > 这是编辑器内的行级拖拽，与画布级块拖拽（4.1）完全不同。**Tauri Linux 的 WebKitGTK 不派发 HTML5 DnD**，所以用 pointerdown + window 级事件自实现。
-> 拖拽起手的 `pointerdown.prevent` 会吞掉兼容 `mousedown`，所以选区工具栏由 `Mindrizzle:block-drag-start` 主动收起；
+> 拖拽起手的 `pointerdown.prevent` 会吞掉兼容 `mousedown`，所以选区工具栏由 `Sketile:block-drag-start` 主动收起；
 > 仅收起一次不够：`selectionchange` 与拖拽中的 `pointermove` 会把工具栏重新打开，故整个拖拽期间靠 body 的 `block-handle-dragging` 全局锁拦住所有重开路径；
 > `resolveEditorHit` / `resolveDropAnchor` 用 `elementsFromPoint` 穿透工具栏、选区手柄等浮层取下方元素，否则落点会停在浮层上并退回文档末尾。
 > 帧循环不能只靠 rAF：嵌入型浏览器（VS Code 内置预览）不派发 rAF，循环会停摆、落点线永不更新且自动滚动/平移失效，故用 `FRAME_FALLBACK_MS` 定时器兜底，rAF 正常时由它抢先并清掉定时器。

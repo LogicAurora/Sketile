@@ -83,7 +83,7 @@ function handleChannelChange(value: unknown) {
 </script>
 
 <template>
-  <v-card class="about-update" variant="tonal" rounded="lg">
+  <v-card class="about-update" variant="outlined" rounded="lg">
     <v-card-text class="pa-4">
       <div class="update-head">
         <div class="update-heading">
@@ -162,6 +162,8 @@ function handleChannelChange(value: unknown) {
 <style scoped>
 .about-update {
   margin-top: 20px;
+  border-color: rgba(var(--v-theme-on-surface), 0.12);
+  border-radius: 18px;
 }
 
 .update-head {

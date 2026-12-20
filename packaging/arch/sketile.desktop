@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Sketile
+Comment=Sketch your mind, tile by tile.
+Comment[zh_CN]=把想法放上无限画布
+Exec=sketile %F
+Icon=sketile
+Terminal=false
+Type=Application
+Categories=Office;
+MimeType=application/x-sketile-mdrf;
+StartupWMClass=sketile

@@ -71,13 +71,13 @@ export function useHoverUi(options: {
   let unbindTransform = () => {};
   onMounted(() => {
     const entryDom = () => view()?.dom ?? null;
-    unbindSelection = bindEditorGlobalEvent(window, 'Mindrizzle:block-selection', {
+    unbindSelection = bindEditorGlobalEvent(window, 'Sketile:block-selection', {
       dom: entryDom,
       // hoveredBlock 退出后仍粘滞（拖拽源要用），拿它当判据会让处理过的块永久参与派发
       isActive: () => !!activeHover.value || blockSelected.value,
       onEvent: onBlockSelectionChange,
     });
-    unbindTransform = bindEditorGlobalEvent(window, 'Mindrizzle:canvas-transform', {
+    unbindTransform = bindEditorGlobalEvent(window, 'Sketile:canvas-transform', {
       dom: entryDom,
       isActive: () => handleVisible.value || !!highlightRect.value,
       onEvent: onCanvasTransform,

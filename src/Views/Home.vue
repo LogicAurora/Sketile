@@ -168,7 +168,7 @@ const organizeEntries = [
               <v-avatar size="40" rounded="lg">
                 <v-img :src="appIconUrl" alt="" />
               </v-avatar>
-              <span class="text-h6 font-weight-medium">Mindrizzle</span>
+              <span class="text-h6 font-weight-medium">Sketile</span>
             </div>
             <v-menu location="bottom end">
               <template #activator="{ props }">

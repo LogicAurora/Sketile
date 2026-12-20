@@ -733,7 +733,7 @@ export const vueComponentNodeView = defineVueNodeView({
           clientY: point.clientY,
           accepted: false,
         };
-        window.dispatchEvent(new CustomEvent('Mindrizzle:extract-component', { detail: payload }));
+        window.dispatchEvent(new CustomEvent('Sketile:extract-component', { detail: payload }));
         if (!payload.accepted) return;
         // doc 需 block+，抽走最后一个非文本块时补空段落，否则删除会留下非法空文档
         const tr = view.state.tr;
@@ -762,11 +762,11 @@ export const vueComponentNodeView = defineVueNodeView({
         editorWrapper = view.dom.closest('.editor-wrapper') as HTMLElement | null;
         if (!editorWrapper) return;
         readOnly.value = editorWrapper.dataset.readOnly === 'true';
-        editorWrapper.addEventListener('Mindrizzle:rich-text-read-only', onReadOnlyChange);
+        editorWrapper.addEventListener('Sketile:rich-text-read-only', onReadOnlyChange);
       });
 
       onUnmounted(() =>
-        editorWrapper?.removeEventListener('Mindrizzle:rich-text-read-only', onReadOnlyChange),
+        editorWrapper?.removeEventListener('Sketile:rich-text-read-only', onReadOnlyChange),
       );
 
       return () => {

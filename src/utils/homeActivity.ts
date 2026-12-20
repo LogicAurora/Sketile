@@ -1,7 +1,7 @@
 import type { NoteFileContext } from '../fileOperations/types';
 
-const ACTIVITY_KEY = 'mindrizzle:home-activity';
-const RECENT_NOTES_KEY = 'mindrizzle:recent-notes';
+const ACTIVITY_KEY = 'sketile:home-activity';
+const RECENT_NOTES_KEY = 'sketile:recent-notes';
 const MAX_ACTIVITY_EVENTS = 10_000;
 const MAX_RECENT_NOTES = 20;
 

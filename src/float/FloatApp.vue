@@ -149,7 +149,7 @@ const onPointerUp = () => {
 const createMenuWindow = () => {
   const menu = new WebviewWindow('float-menu', {
     url: 'float-menu.html',
-    title: 'Mindrizzle',
+    title: 'Sketile',
     width: MENU_SIZE.width,
     height: MENU_SIZE.height,
     resizable: false,

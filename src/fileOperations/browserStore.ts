@@ -9,13 +9,13 @@ import type {
   RenameNoteRequest,
 } from './types';
 
-const DB_NAME = 'mindrizzle-local';
+const DB_NAME = 'sketile-local';
 const DB_VERSION = 1;
 const STORE_NAME = 'kv';
 const QUOTA_ERROR_NAME = 'QuotaExceededError';
-const FILE_INDEX_KEY = 'mindrizzle:file-index';
-const NOTE_KEY_PREFIX = 'mindrizzle:note:';
-const COMPONENT_DATA_KEY_PREFIX = 'mindrizzle:component-data:';
+const FILE_INDEX_KEY = 'sketile:file-index';
+const NOTE_KEY_PREFIX = 'sketile:note:';
+const COMPONENT_DATA_KEY_PREFIX = 'sketile:component-data:';
 const TEST_NOTE_PREFIX = '性能测试_';
 const MDRF_EXTENSION = '.mdrf';
 const MDRF_EXTENSION_AT_END = /\.mdrf$/i;

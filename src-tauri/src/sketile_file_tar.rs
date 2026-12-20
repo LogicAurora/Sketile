@@ -1,9 +1,9 @@
-//! Mindrizzle `.mdrf` 文件的打包与解包。
+//! Sketile `.mdrf` 文件的打包与解包。
 //!
 //! ```no_run
 //! use std::fs::File;
 //! use std::io;
-//! use mindrizzle_lib::mdr_file_tar::{extract_to_cache, pack_cache};
+//! use sketile_lib::sketile_file_tar::{extract_to_cache, pack_cache};
 //!
 //! let cache_dir = std::env::temp_dir().join("example");
 //! pack_cache(&cache_dir, File::create("out.mdrf")?, true)?;
@@ -196,7 +196,7 @@ mod tests {
         let mut builder = Builder::new(Vec::new());
         append_entry(&mut builder, "ComponentsData/any/test/hello.txt", b"nested");
         let archive = builder.into_inner().unwrap();
-        let target = temp_dir("mindrizzle-nested");
+        let target = temp_dir("sketile-nested");
 
         extract_to_cache(Cursor::new(archive), &target, false).unwrap();
 
@@ -232,7 +232,7 @@ mod tests {
             .append_data(&mut header, FILE_NAME, FILE_CONTENT)
             .unwrap();
         let archive = builder.into_inner().unwrap();
-        let target = temp_dir("mindrizzle-progress");
+        let target = temp_dir("sketile-progress");
         let mut progress = Vec::new();
 
         extract_to_cache_with_progress(Cursor::new(archive), &target, false, |value| {

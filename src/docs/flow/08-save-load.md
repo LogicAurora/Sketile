@@ -127,7 +127,7 @@ flowchart TD
   end
 ```
 
-- 缓存目录 `Mindrizzle_<pid>_<归档路径>` 跨调用存活；签名文件 `<目录>.synced` 记录归档大小与 mtime，
+- 缓存目录 `Sketile_<pid>_<归档路径>` 跨调用存活；签名文件 `<目录>.synced` 记录归档大小与 mtime，
   放在目录外避免被 `pack_cache` 打进 `.mdrf`。归档被外部改写时签名不匹配，自动整包重解。
 - **打包不可省**：`.mdrf` 是整包 tar(+gzip)，任何写入都要全量重写；优化点只在「不重复解包」——
   打开→保存→关闭→再打开只需一次解包。
@@ -138,7 +138,7 @@ flowchart TD
 ## 笔记定位（工作区 / 外部文件）
 
 - 前端文件接口集中在 `src/fileOperations/`：`types.ts` 定义请求类型，`index.ts` 路由到 Tauri IPC 或浏览器端 `browserStore.ts`；界面层使用命名方法，不直接传命令名和参数对象。
-- 默认工作区：只传 `fileName`，后端拼到用户文档目录 `Mindrizzle/`。
+- 默认工作区：只传 `fileName`，后端拼到用户文档目录 `Sketile/`。
 - 自定义工作区：额外传 `dir`（绝对目录），归档为 `dir/<fileName>.mdrf`。
 - 外部文件：传 `filePath`（绝对路径），后端直接读写该归档，保存写回原文件。
 - 默认草稿：`NoteFileLocation` 新增 `draft`，后端固定指向应用配置目录的 `default.mdrf`（与 `settings.json` 同目录），不在任何工作区列表中；首次读取或写入时自动初始化空归档，不进入工作区文件扫描。
@@ -169,8 +169,8 @@ flowchart TD
   L --> M["保存写回原 .mdrf"]
 ```
 
-- 关联声明在 `src-tauri/tauri.conf.json` 的 `bundle.fileAssociations`，扩展名 `mdrf`，MIME `application/x-mindrizzle-mdrf`。
-- Linux 打包额外安装 shared-mime-info 定义与 `application-x-mindrizzle-mdrf` 图标（源自 `file-icon.svg`），deb/rpm 的 postinst/postrm 刷新 MIME、图标与 desktop 数据库。
+- 关联声明在 `src-tauri/tauri.conf.json` 的 `bundle.fileAssociations`，扩展名 `mdrf`，MIME `application/x-sketile-mdrf`。
+- Linux 打包额外安装 shared-mime-info 定义与 `application-x-sketile-mdrf` 图标（源自 `file-icon.svg`），deb/rpm 的 postinst/postrm 刷新 MIME、图标与 desktop 数据库。
 - Windows 由 NSIS 钩子把 `.mdrf` 的 `DefaultIcon` 指向随包分发的 `mdrf.ico`；macOS 用 `macos-info.plist` 覆写文档类型并指定 `CFBundleTypeIconFile=mdrf.icns`。
 - 启动早期前端监听尚未挂载，因此请求同时留在 `PENDING_OPEN_FILE`，由 `take_pending_open_file` 兜底；事件与兜底拉取共用请求 id，避免同一次打开执行两遍。
 

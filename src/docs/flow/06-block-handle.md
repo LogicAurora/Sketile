@@ -110,7 +110,7 @@ flowchart TD
   C --> D["查 .drag-wrapper .handle-tm"]
   D --> E["取两者 BCR"]
   E --> F{"矩形相交？"}
-  F -->|是| G["派发 Mindrizzle:block-popup<br/>{open: true, uuid}"]
+  F -->|是| G["派发 Sketile:block-popup<br/>{open: true, uuid}"]
   F -->|否| H["派发 open: false"]
 ```
 
@@ -118,7 +118,7 @@ flowchart TD
 
 `body.canvas-panning` 与 `body.block-handle-dragging` 都会全局隐藏 `.block-handle-popup` 与行高亮；
 平移期间 `useHoverState` 跳过 hover 重算与 pointermove 重放、`useHoverUi` 跳过几何测量，
-`isPanning` 落定时额外补派一次 `Mindrizzle:canvas-transform` 让位置立即归位（见图 7.3b）。
+`isPanning` 落定时额外补派一次 `Sketile:canvas-transform` 让位置立即归位（见图 7.3b）。
 
 ## 维护提示
 

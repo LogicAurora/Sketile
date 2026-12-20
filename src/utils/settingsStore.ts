@@ -1,6 +1,6 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 
-const SETTINGS_KEY_PREFIX = 'mindrizzle:setting:';
+const SETTINGS_KEY_PREFIX = 'sketile:setting:';
 
 function validateKey(key: string): void {
   if (!key.trim()) throw new Error('设置键不能为空');

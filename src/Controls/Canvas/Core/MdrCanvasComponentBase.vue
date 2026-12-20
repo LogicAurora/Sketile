@@ -302,14 +302,14 @@ const bindSettingsDismiss = (open: boolean) => {
     window.addEventListener('keydown', onDocumentKeydown, true);
     window.addEventListener('scroll', onDocumentScroll, true);
     window.addEventListener('resize', closeSettings);
-    window.addEventListener('Mindrizzle:canvas-transform', closeSettings);
+    window.addEventListener('Sketile:canvas-transform', closeSettings);
     return;
   }
   window.removeEventListener('mousedown', onDocumentPointerDown, true);
   window.removeEventListener('keydown', onDocumentKeydown, true);
   window.removeEventListener('scroll', onDocumentScroll, true);
   window.removeEventListener('resize', closeSettings);
-  window.removeEventListener('Mindrizzle:canvas-transform', closeSettings);
+  window.removeEventListener('Sketile:canvas-transform', closeSettings);
 };
 
 watch(settingsOpen, bindSettingsDismiss);

@@ -4,7 +4,7 @@ import { getSetting, setSetting } from './settingsStore';
 
 export const COMMAND_PALETTE_SHORTCUT_KEY = 'command-palette-shortcut';
 export const DEFAULT_COMMAND_PALETTE_SHORTCUT = 'Ctrl+K';
-export const OPEN_COMMAND_PALETTE_EVENT = 'Mindrizzle:open-command-palette';
+export const OPEN_COMMAND_PALETTE_EVENT = 'Sketile:open-command-palette';
 
 export const commandPaletteShortcut = ref(DEFAULT_COMMAND_PALETTE_SHORTCUT);
 

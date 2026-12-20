@@ -48,7 +48,7 @@ const SETUP_STEPS = [
   { value: 3, title: '功能一览' },
 ] as const;
 const FIRST_STEP = 1;
-const PROJECT_URL = 'https://github.com/LogicAurora/Mindrizzle';
+const PROJECT_URL = 'https://github.com/LogicAurora/Sketile';
 // 与关于页一致：版权年份固定为发布年
 const COPYRIGHT_YEAR = 2026;
 const COPYRIGHT_TEXT = `Copyright © ${COPYRIGHT_YEAR} 胡刘嘉毅 and the LogicAurora Authors`;
@@ -56,7 +56,7 @@ const COPYRIGHT_TEXT = `Copyright © ${COPYRIGHT_YEAR} 胡刘嘉毅 and the Logi
 const WELCOME_ACKS = [
   {
     id: 'non-profit',
-    text: '我明白 Mindrizzle 是非盈利的开源项目，官方不会通过任何渠道收费；若在第三方处以付费方式获取，请告知商家并谨慎付款。',
+    text: '我明白 Sketile 是非盈利的开源项目，官方不会通过任何渠道收费；若在第三方处以付费方式获取，请告知商家并谨慎付款。',
   },
   {
     id: 'license',
@@ -232,9 +232,9 @@ function goToStep(nextStep: number) {
             <div class="setup-step welcome">
               <div class="welcome-brand">
                 <v-avatar size="88" style="overflow: visible">
-                  <v-img :src="appIconUrl" alt="Mindrizzle 应用图标" />
+                  <v-img :src="appIconUrl" alt="Sketile 应用图标" />
                 </v-avatar>
-                <h2 class="welcome-title">Mindrizzle</h2>
+                <h2 class="welcome-title">Sketile</h2>
                 <p class="welcome-tagline">{{ BRAND_ENGLISH_TAGLINE }}</p>
                 <p class="setup-caption">{{ BRAND_CHINESE_TAGLINE }}</p>
               </div>
@@ -256,7 +256,7 @@ function goToStep(nextStep: number) {
                 :href="PROJECT_URL"
                 target="_blank"
                 rel="noopener"
-                >github.com/LogicAurora/Mindrizzle</v-btn
+                >github.com/LogicAurora/Sketile</v-btn
               >
               <p class="welcome-footer">{{ COPYRIGHT_TEXT }}</p>
 

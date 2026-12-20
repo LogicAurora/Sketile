@@ -93,7 +93,7 @@ const createBrowserPreviewFrame = (): Frame => {
   context.fillRect(250, 140, 1100, 620);
   context.fillStyle = '#274b43';
   context.font = '600 54px sans-serif';
-  context.fillText('Mindrizzle · 截图预览', 330, 250);
+  context.fillText('Sketile · 截图预览', 330, 250);
   context.fillStyle = '#63736d';
   context.font = '32px sans-serif';
   context.fillText('在真实 capture.html 中检查选区和标注工具栏', 330, 320);

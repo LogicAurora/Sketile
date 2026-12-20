@@ -227,7 +227,7 @@ export function useHoverState(
       },
       { capture: true },
     );
-    unbindTransform = bindEditorGlobalEvent(window, 'Mindrizzle:canvas-transform', {
+    unbindTransform = bindEditorGlobalEvent(window, 'Sketile:canvas-transform', {
       dom: entryDom,
       isActive: () => !!activeHover.value,
       onEvent: onCanvasTransform,

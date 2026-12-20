@@ -1,12 +1,12 @@
-//! Mindrizzle 打包前的文件暂存缓存（Windows: %LOCALAPPDATA%\Mindrizzle\cache，macOS: ~/Library/Caches/Mindrizzle，Linux: $XDG_CACHE_HOME/Mindrizzle）。
+//! Sketile 打包前的文件暂存缓存（Windows: %LOCALAPPDATA%\Sketile\cache，macOS: ~/Library/Caches/Sketile，Linux: $XDG_CACHE_HOME/Sketile）。
 //! 目录随结构体 Drop 自动清理；需跨调用共享暂存区时用 `new_named(key)`。
 //!
 //! ```no_run
 //! use std::fs::File;
-//! use mindrizzle_lib::mdr_file_cache::MindrizzleFileCache;
-//! use mindrizzle_lib::mdr_file_tar::pack_cache;
+//! use sketile_lib::sketile_file_cache::SketileFileCache;
+//! use sketile_lib::sketile_file_tar::pack_cache;
 //!
-//! let cache = MindrizzleFileCache::new()?;
+//! let cache = SketileFileCache::new()?;
 //! cache.write_file("meta.json", b"<meta/>")?;
 //! pack_cache(cache.path(), File::create("out.mdrf")?, true)?;
 //! # Ok::<(), Box<dyn std::error::Error>>(())
@@ -22,16 +22,16 @@ use std::time::{SystemTime, UNIX_EPOCH};
 // 签名必须放在缓存目录外，否则会被 pack_cache 当成笔记内容一起打进 .mdrf
 const SIGNATURE_SUFFIX: &str = ".synced";
 
-pub struct MindrizzleFileCache {
+pub struct SketileFileCache {
     root: PathBuf,
     cleanup_on_drop: bool,
 }
 
-impl MindrizzleFileCache {
+impl SketileFileCache {
     pub fn new() -> io::Result<Self> {
         // 要避免并发冲突，所以用进程号+纳秒时间戳生成唯一目录
         let unique_name = format!(
-            "Mindrizzle_{:x}_{}",
+            "Sketile_{:x}_{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -84,7 +84,7 @@ impl MindrizzleFileCache {
     }
 }
 
-impl Drop for MindrizzleFileCache {
+impl Drop for SketileFileCache {
     fn drop(&mut self) {
         if self.cleanup_on_drop {
             remove_cache_dir(&self.root);
@@ -124,14 +124,14 @@ pub fn signature_path(cache_root: &Path) -> PathBuf {
 
 fn named_dir_name(key: &str) -> String {
     format!(
-        "Mindrizzle_{:x}_{}",
+        "Sketile_{:x}_{}",
         std::process::id(),
         sanitize_cache_key(key)
     )
 }
 
 fn cache_base_dir() -> Option<PathBuf> {
-    AppDirs::new(Some("Mindrizzle"), false).map(|dirs| dirs.cache_dir)
+    AppDirs::new(Some("Sketile"), false).map(|dirs| dirs.cache_dir)
 }
 
 /// 目录可能已被外部删除，清理失败需静默忽略
@@ -154,7 +154,7 @@ pub fn cleanup_orphan_caches() {
         let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
             continue;
         };
-        if !name.starts_with("Mindrizzle_") {
+        if !name.starts_with("Sketile_") {
             continue;
         }
         if path.is_dir() {

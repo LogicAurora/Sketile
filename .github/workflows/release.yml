@@ -157,7 +157,7 @@ jobs:
           if [[ "$HAS_APPLE_SIGN" == "false" || "$HAS_WIN_SIGN" == "false" ]]; then
             INSTALL_NOTE=$'## 首次安装说明（当前版本部分平台未做代码签名）\n'
             if [[ "$HAS_APPLE_SIGN" == "false" ]]; then
-              INSTALL_NOTE+=$'\n### macOS\n\n首次打开会被 Gatekeeper 拦截，任选一种方式放行：\n\n- 右键点击 App → 打开 → 再点「打开」\n- 终端：`xattr -cr /Applications/Mindrizzle.app`\n- 系统设置 → 隐私与安全性 → 仍要打开\n'
+              INSTALL_NOTE+=$'\n### macOS\n\n首次打开会被 Gatekeeper 拦截，任选一种方式放行：\n\n- 右键点击 App → 打开 → 再点「打开」\n- 终端：`xattr -cr /Applications/Sketile.app`\n- 系统设置 → 隐私与安全性 → 仍要打开\n'
             fi
             if [[ "$HAS_WIN_SIGN" == "false" ]]; then
               INSTALL_NOTE+=$'\n### Windows\n\nSmartScreen 会提示「Windows 已保护你的电脑」：\n\n- 点击「更多信息」→「仍要运行」\n'
@@ -311,8 +311,8 @@ jobs:
             console.log("Injected version into tauri.conf.json:", V);
           '
           cargo set-version --manifest-path src-tauri/Cargo.toml "$V"
-          # workspace lock 里 [[package]] name = "Mindrizzle" 的版本不会跟着变
-          cargo update -p Mindrizzle --manifest-path src-tauri/Cargo.toml --precise "$V" || true
+          # workspace lock 里 [[package]] name = "Sketile" 的版本不会跟着变
+          cargo update -p Sketile --manifest-path src-tauri/Cargo.toml --precise "$V" || true
 
       - name: Configure signing env (only if secrets set)
         shell: bash
@@ -484,7 +484,7 @@ jobs:
               ["src-tauri/tauri.conf.json", /^(  "version": ")[^"]*(",)$/m],
               ["src-tauri/Cargo.toml", /^(version = ")[^"]*(")$/m],
               // 锁文件里的版本不跟着改，cargo --locked 会直接判为过期
-              ["Cargo.lock", /(name = "Mindrizzle"\nversion = ")[^"]*(")/],
+              ["Cargo.lock", /(name = "Sketile"\nversion = ")[^"]*(")/],
             ];
             for (const [file, pattern] of targets) {
               const text = fs.readFileSync(file, "utf8");
@@ -635,7 +635,7 @@ jobs:
 
           - [ ] \`latest.json\` 含 4 个平台键：\`darwin-aarch64\` / \`darwin-x86_64\` / \`linux-x86_64\` / \`windows-x86_64\`
           - [ ] 每个平台有安装包 + 对应 \`.sig\`
-          - [ ] Arch 包 \`mindrizzle-*.pkg.tar.zst\` 已上传（pkgver 里的 \`-\` 写成 \`.\`，例 \`0.0.1.alpha.5\`）
+          - [ ] Arch 包 \`sketile-*.pkg.tar.zst\` 已上传（pkgver 里的 \`-\` 写成 \`.\`，例 \`0.0.1.alpha.5\`）
           - [ ] 版本号与 \`$VER\` 一致
 
           \`\`\`bash
