@@ -18,6 +18,12 @@ import {
   loadNoteSetEntries,
 } from '../utils/noteSetStore';
 import { isDebugLoadingEnabled } from '../utils/routeTransition';
+import {
+  isPerfHudEnabled,
+  isPerfLongTaskLogEnabled,
+  savePerfHudEnabled,
+  savePerfLongTaskLogEnabled,
+} from '../utils/perfDebug';
 import { removeSetting } from '../utils/settingsStore';
 import { mdiCrop, mdiCameraOutline } from '@mdi/js';
 
@@ -221,6 +227,18 @@ async function measureNoteSetLoad(force: boolean) {
     isPerfBusy.value = false;
   }
 }
+
+function updatePerfHud(value: unknown) {
+  void savePerfHudEnabled(value === true).catch((error) => {
+    perfHint.value = `保存性能面板设置失败：${getErrorMessage(error)}`;
+  });
+}
+
+function updatePerfLongTaskLog(value: unknown) {
+  void savePerfLongTaskLogEnabled(value === true).catch((error) => {
+    perfHint.value = `保存长任务日志设置失败：${getErrorMessage(error)}`;
+  });
+}
 </script>
 <template>
   <v-container>
@@ -402,6 +420,34 @@ async function measureNoteSetLoad(force: boolean) {
               最近一次：{{ lastNoteSetLoad.fromCache ? '缓存命中' : '重新拉取' }}，
               {{ lastNoteSetLoad.entryCount }} 条，{{ lastNoteSetLoad.durationMs.toFixed(1) }}
               ms
+            </v-col>
+          </v-row>
+          <v-row v-if="perfHint">
+            <v-col class="text-body-2">{{ perfHint }}</v-col>
+          </v-row>
+        </v-expansion-panel-text>
+      </v-expansion-panel>
+      <v-expansion-panel>
+        <v-expansion-panel-title>性能调试</v-expansion-panel-title>
+        <v-expansion-panel-text>
+          <v-row>
+            <v-col cols="12">
+              <v-switch
+                :model-value="isPerfHudEnabled"
+                color="primary"
+                label="显示性能面板（FPS / 长任务 / DOM 统计）"
+                hide-details
+                @update:model-value="updatePerfHud"
+              />
+            </v-col>
+            <v-col cols="12">
+              <v-switch
+                :model-value="isPerfLongTaskLogEnabled"
+                color="primary"
+                label="在控制台记录长任务（>50ms）"
+                hide-details
+                @update:model-value="updatePerfLongTaskLog"
+              />
             </v-col>
           </v-row>
           <v-row v-if="perfHint">

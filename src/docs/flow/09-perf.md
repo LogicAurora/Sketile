@@ -1,4 +1,4 @@
-<!-- 最后验证: 2026-12-14 -->
+<!-- 最后验证: 2026-12-20 -->
 
 # 09 性能：节流与缓存
 
@@ -7,10 +7,10 @@
 ```mermaid
 flowchart TB
   subgraph 节流点
-    A["panRafId<br/>updatePan → applyPan<br/>每帧插值追赶目标位移"]
+    A["panRafId<br/>updatePan → applyPan<br/>每帧插值追赶目标位移，仅命令式写 transform/点阵/浮层"]
     B["customDragRafId<br/>onCustomDragMove → applyCustomDrag"]
     C["geometryRafId<br/>scheduleGeometryRefresh → recomputeMasks"]
-    D["virtualRafId<br/>scheduleVirtualReconcile → runVirtualReconcileFrame<br/>每帧按批挂载/销毁块"]
+    D["virtualIdleId / virtualRafId<br/>reconcileVirtualBlocks → 按距离排序的空闲分片换手"]
     E["metricsFrame<br/>scheduleScrollMetrics"]
     F["previewRafId<br/>updateAddPreview → applyAddPreview<br/>最高 30fps 采样，CSS transform 按屏幕刷新率插值；平移时隐藏<br/>视口外只命令式写描边 path 的 d，不再画鼠标旁箭头"]
     G["contentResizeFrame<br/>onContentResize → syncAutoHeight"]
@@ -37,11 +37,14 @@ flowchart TB
   E --> F["归属块的全部 entry 执行"]
   E --> G["pointermove / canvas-transform 仅遍历响应式维护的 activeEntries"]
   E --> H["其他事件仍按需检查 isActive()"]
+  I["仅 selectionchange 且 target 非 Element 时<br/>才读取 getSelection() 的 anchorNode"]
 ```
 
 > 每个富文本块各挂十几份 `window/document` 监听时，一次 pointermove / selectionchange / pan 帧都要跑 N 遍；
 > 共享派发后事件总数与块数无关；高频事件的非交互块由响应式 watcher 维护活跃索引，不再逐帧判读。
 > 归属 DOM 在 `onMounted` 时可能还没建立（子组件先于父级 `editor.mount`），所以未解析的 entry 留到首次事件再登记。
+> `getSelection()` 在 DOM 刚写脏时会触发强制布局，所以除 selectionchange 外的事件 target 非元素就直接判无归属。
+> 画布平移中浮层已由 `canvas-panning` 全局隐藏，`Sketile:canvas-transform` 只随 zoom 变化或非平移期派发，落定时另补一次。
 
 ## 图 9.2 缓存表汇总
 
@@ -52,15 +55,17 @@ flowchart TB
     B["resizeCallbackCache<br/>按 CanvasItem 缓存 resize 回调"]
     C["interactionHandlerCache<br/>按 CanvasItem 缓存 controller 回调"]
     D["canvasScaleCache<br/>按 .canvas 元素缓存换算系数"]
+    E["basePropsCache<br/>按 CanvasItem 缓存块壳 props，内容浅比较相等时复用"]
   end
   subgraph 显式缓存
     F["edgeMasksMap / cornerHitsMap<br/>shallowRef + recomputeMasks"]
     G["paperclipCandidates + paperclipCells<br/>shallowRef + 空间网格"]
-    H["virtualSnapshots<br/>shallowRef"]
+    H["virtualSnapshots<br/>shallowRef，值为 DOM 节点或空串<br/>记录 ghost 占位与可复用快照"]
     I["dragDom / dragHandleEl / dragSettingsEl<br/>会话开始时缓存"]
     J["cachedScrollRect<br/>触摸选文手势内缓存 editor-scroll 矩形"]
     K["snapTargets / richTextDropTargets<br/>拖拽会话开始时快照"]
     L["freeSpotCache<br/>按尺寸、块数、layoutVersion、pan/zoom、视口宽度失效"]
+    M["cornerStyleCache<br/>按 cornerHitsMap 对象版本失效"]
   end
 ```
 
@@ -114,5 +119,17 @@ flowchart LR
 - 视口外块提示（ViewportEdgeMarkers）只读 `viewRect` 缓存尺寸与 `layout`，方向段合并后写单条 `path`，不要改成逐块 DOM 节点；path 是 O(N) 字符串重建，所以在 pan 的 `flush: 'post'` watch 里按 `EDGE_MARKER_REFRESH_PX` 位移阈值降频、平移落定（`panRafId === 0`）补齐，不要挪进独立 rAF（会落后画布一帧）
 - 拖拽热路径禁止每帧重扫 `state.items`：吸附候选与落点目标在会话开始时快照，松手即清空（见 `04-drag-resize.md`）
 - 新增缓存 → 更新图 9.2，并说明失效条件（如 `cachedScrollRect` 仅在手势内有效，起止必清）
+- `SkCanvas` 每帧重渲染都会重建块列表，块壳 `base` 须走 `blockBasePropsOf` 的浅比较缓存（`masks` / `cornerStyle` / `handles` / `handlers` 也必须保持稳定引用），否则所有块外壳逐帧更新；新增 `SkCanvasComponentShellProps` 字段必须同步 `BASE_PROP_KEYS`
+- `ViewportEdgeMarkers.setPreviewPath` 内部去重空串与相同值，隐藏时重复调用不会写 `d` 属性
+- 状态栏 `measureOverflow` 经 rAF 调度，避免在 patch 后同步测宽把整棵画布布局提前算一遍
+- 性能面板 `PerfHud` 仅在开发者模式 + `perf-hud` 设置开启时采样（rAF 只累加，界面每秒刷一次）；长任务日志走 `PerformanceObserver`，只开日志时不启动 rAF 循环；浮层层级登记在 `Z_LAYER.perfHud`
+- 画布压测入口在编辑器“更多操作”菜单（仅开发者模式），走 `SkCanvas.addTestBlocks`：网格批量 push 后只调一次 `recomputeMasks`，并在渲染前用 `reconcileVirtualBlocks` 给视口外的新块落占位，避免整批挂载真实编辑器
+- 块列表的模板事件绑定必须写成 `回调缓存(item).member`（成员表达式）；写成 `fn(item)` 会被编译器包成逐次渲染的新闭包，迫使每个块外壳每帧更新，千块时会直接卡死主线程
+- 虚拟化分三档：live 走完整组件链，ghost（snapshot/empty）只渲染纯元素 `div.block-ghost`，不再挂 PluginBlockHost/BlockShell/SkCanvasComponentBase 链；新增块类型不得假设 virtualized 时仍有组件实例
+- 预热距离按视口动态计算并叠加数量预算（`computeVirtualMetrics`：`mountRadius = clamp(min(vw,vh)*0.35,160,480)`，`releaseRadius = *1.6`，`snapshotRadius = *2`；`liveBudget = max(24, visible+12)`，`snapshotBudget = max(64, visible*2)`）；调策略只改常量，别退回按视口宽高扩边或无限累计快照
+- 快照存 DOM 节点（`cloneNode(true)` + 遍历删属性/辅助层）而不是 `outerHTML` 字符串，ghost 用 `v-block-snapshot` 指令复用；自定义 `snapshot()` 才需要解析 HTML
+- 手动平移期间不写响应式 `pan`：`applyPan` 只改 `panVisual` 并命令式写 `.canvas` / 点阵 / floating-layer 的 transform，按位移阈值用 `ViewportEdgeMarkers.setPath` 更新提示，`finishPanGesture` 才提交 `pan` 并派发 `canvas-transform`；模板里的 `canvasStyle()/dotsStyle()/canvasFloatingLayerStyle()` 是函数而非 computed，确保中途重渲染也拿到当前 `panVisual`
+- 程序化平移（`panToBlock` / `panBy`）统一走 `animatePanTo` 缓出补帧（160–320ms，`PAN_FOLLOW_RATIO` 仅用于右键拖拽跟手插值）；动画期间与手动平移一样只命令式写 transform，落定再提交 `pan` 并派发事件
+- 代码块未聚焦渲染静态高亮 `<pre>`（复用 CodeMirror 语言包的 Lezer 语法树 + `highlightTree`，不建 EditorView），顶部工具栏常显；点击才创建/聚焦 CodeMirror，失焦即销毁；复制提示走 `showAppNotice`，不要再给每块挂 `v-select`/`v-snackbar`
 - 新增全局事件监听 → 用 `bindEditorGlobalEvent`，不要 `window.addEventListener`；`isActive` 只写「本块浮层/工具栏正显示」这类真需要无归属派发的条件，别拿粘滞的 `hoveredBlock` 当判据
 - 每块的富文本扩展描述已在 `extension.ts` 里构建一次（`richTextExtension`），不要改回组件内 `defineExtension()`

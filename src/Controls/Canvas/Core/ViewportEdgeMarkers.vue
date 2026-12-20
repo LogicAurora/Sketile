@@ -11,7 +11,7 @@
       :width="frameWidth"
       :height="frameHeight"
     />
-    <path v-if="path" class="edge-markers" :d="path" />
+    <path v-if="path" ref="edgePathEl" class="edge-markers" :d="path" />
     <path ref="previewPathEl" class="edge-markers edge-preview-markers" />
   </svg>
 </template>
@@ -31,13 +31,26 @@ const frameWidth = computed(() => Math.max(props.viewport.width - EDGE_MARKER_IN
 const frameHeight = computed(() => Math.max(props.viewport.height - EDGE_MARKER_INSET * 2, 0));
 
 const previewPathEl = ref<SVGPathElement | null>(null);
+const edgePathEl = ref<SVGPathElement | null>(null);
+let lastPreviewPath = '';
+let lastEdgePath = '';
 
-// 加块预览位置随指针每帧变化，走响应式会让整棵画布重渲染，所以由画布侧直接写 d
+// 加块预览位置随指针每帧变化，走响应式会让整棵画布重渲染，所以由画布侧直接写 d；
+// 每次 mousemove 都会清空一次，值不变时跳过写属性避免无谓的样式失效与重绘
 const setPreviewPath = (d: string) => {
+  if (d === lastPreviewPath) return;
+  lastPreviewPath = d;
   previewPathEl.value?.setAttribute('d', d);
 };
 
-defineExpose({ setPreviewPath });
+// 平移期间同样不驱动响应式，由画布侧按位移阈值直接更新块方向提示的 d
+const setPath = (d: string) => {
+  if (d === lastEdgePath) return;
+  lastEdgePath = d;
+  edgePathEl.value?.setAttribute('d', d);
+};
+
+defineExpose({ setPreviewPath, setPath });
 </script>
 
 <style scoped>

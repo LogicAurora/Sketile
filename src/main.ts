@@ -6,6 +6,7 @@ import Startup from './Views/Startup.vue';
 import { routeTransition } from './utils/routeTransition.ts';
 import { loadEditorComponent } from './utils/editorRoute';
 import { isDeveloperMode, loadDeveloperMode } from './utils/developerMode';
+import { loadPerfDebugSettings } from './utils/perfDebug';
 import { restoreAppearance } from './utils/restoreAppearance';
 import 'unfonts.css';
 import './styles/overrides.css';
@@ -96,6 +97,12 @@ async function mountApplication() {
     await loadDeveloperMode();
   } catch (error) {
     console.error('读取开发者模式设置失败：', error);
+  }
+
+  try {
+    await loadPerfDebugSettings();
+  } catch (error) {
+    console.error('读取性能调试设置失败：', error);
   }
 
   try {

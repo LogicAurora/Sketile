@@ -83,9 +83,11 @@ function ownersOf(registry: GlobalEventRegistry, target: Node | null): GlobalEve
   return NO_OWNERS;
 }
 
-// selectionchange 的目标是 document，只能按选区锚点反查归属块
+// selectionchange 的目标是 document，只能按选区锚点反查归属块；
+// 其余事件 target 是 window 等非元素时直接判无归属，避免 getSelection 在布局失效时强制重排
 function eventNode(event: Event): Node | null {
   if (event.target instanceof Element) return event.target;
+  if (event.type !== 'selectionchange') return null;
   return window.getSelection()?.anchorNode ?? null;
 }
 

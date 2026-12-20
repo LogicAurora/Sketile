@@ -49,7 +49,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import {
   mdiChevronUp,
   mdiCursorDefault,
@@ -166,7 +166,20 @@ const measureOverflow = () => {
   isCondensed.value = measure.getBoundingClientRect().width > available + OVERFLOW_TOLERANCE;
 };
 
-const scheduleMeasure = () => nextTick(measureOverflow);
+// hints 变化紧跟在画布 patch 之后，nextTick 里测宽会把刚写脏的整棵画布布局同步算一遍；推到 rAF 与渲染管线的布局合并
+let measureFrame = 0;
+const scheduleMeasure = () => {
+  if (measureFrame) return;
+  measureFrame = requestAnimationFrame(() => {
+    measureFrame = 0;
+    measureOverflow();
+  });
+};
+const cancelMeasure = () => {
+  if (!measureFrame) return;
+  cancelAnimationFrame(measureFrame);
+  measureFrame = 0;
+};
 
 let resizeObserver: ResizeObserver | null = null;
 
@@ -186,6 +199,7 @@ onMounted(() => {
 onUnmounted(() => {
   resizeObserver?.disconnect();
   resizeObserver = null;
+  cancelMeasure();
   window.removeEventListener('resize', measureOverflow);
 });
 </script>

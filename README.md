@@ -15,7 +15,7 @@
 [![GitHub Stars](https://img.shields.io/github/stars/LogicAurora/Sketile.svg?style=flat)](https://github.com/LogicAurora/Sketile/stargazers)
 [![Commit Activity](https://img.shields.io/github/commit-activity/y/LogicAurora/Sketile.svg)](https://github.com/LogicAurora/Sketile/commits/main/)
 [![Visitors](https://komarev.com/ghpvc/?username=LogicAurora&repo=Sketile&label=visitors&color=blue)](https://github.com/LogicAurora/Sketile)
-[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FLogicAurora%2FSketile.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2FLogicAurora%2FSketile?ref=badge_shield)
+[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FLogicAurora%2FSketile.svg?type=shield&issueType=license)](https://app.fossa.com/projects/git%2Bgithub.com%2FLogicAurora%2FSketile?ref=badge_shield&issueType=license)
 
 </div>
 

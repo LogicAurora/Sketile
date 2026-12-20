@@ -5,6 +5,12 @@ import { useRouter } from 'vue-router';
 
 import SkSettingsPageBase from './SkSettingsPageBase.vue';
 import { isDeveloperMode, saveDeveloperMode } from '../../utils/developerMode';
+import {
+  isPerfHudEnabled,
+  isPerfLongTaskLogEnabled,
+  savePerfHudEnabled,
+  savePerfLongTaskLogEnabled,
+} from '../../utils/perfDebug';
 
 const router = useRouter();
 const settingsError = ref('');
@@ -15,6 +21,14 @@ function reportSettingsError(error: unknown) {
 
 function updateDeveloperMode(value: unknown) {
   void saveDeveloperMode(value === true).catch(reportSettingsError);
+}
+
+function updatePerfHud(value: unknown) {
+  void savePerfHudEnabled(value === true).catch(reportSettingsError);
+}
+
+function updatePerfLongTaskLog(value: unknown) {
+  void savePerfLongTaskLogEnabled(value === true).catch(reportSettingsError);
 }
 
 function openDebugPage() {
@@ -57,6 +71,31 @@ function openDebugPage() {
           >打开调试页面</v-btn
         >
       </div>
+    </section>
+
+    <section class="settings-section">
+      <div class="settings-section-head">
+        <div>
+          <div class="settings-section-title">性能调试</div>
+          <div class="settings-section-caption">
+            面板每秒采样一次，仅在开发者模式开启时显示；长任务日志输出到控制台。
+          </div>
+        </div>
+      </div>
+      <v-switch
+        :model-value="isPerfHudEnabled"
+        color="primary"
+        label="显示性能面板（FPS / 长任务 / DOM 统计）"
+        hide-details
+        @update:model-value="updatePerfHud"
+      />
+      <v-switch
+        :model-value="isPerfLongTaskLogEnabled"
+        color="primary"
+        label="在控制台记录长任务（>50ms）"
+        hide-details
+        @update:model-value="updatePerfLongTaskLog"
+      />
     </section>
   </SkSettingsPageBase>
 </template>

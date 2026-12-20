@@ -1,45 +1,49 @@
 <template>
-  <div class="code-editor-container">
-    <div v-if="showToolbar" class="toolbar">
-      <v-select
-        :model-value="language"
-        :items="languageOptions"
+  <div ref="rootRef" class="code-editor-container" @focusout="onFocusOut">
+    <div v-if="showToolbar" class="toolbar" @mousedown.stop>
+      <select
+        class="language-select"
+        :value="language"
         :disabled="readOnly"
         aria-label="语言"
-        variant="solo"
-        density="compact"
-        hide-details
-        class="language-select"
-        @update:model-value="onLanguageChange"
-      />
-      <v-btn
-        variant="text"
-        :icon="mdiContentCopy"
-        size="x-small"
-        title="复制代码"
-        @click="copyCode"
-      />
+        @change="onLanguageSelect"
+      >
+        <option v-for="option in languageOptions" :key="option.value" :value="option.value">
+          {{ option.title }}
+        </option>
+      </select>
+      <button type="button" class="copy-button" title="复制代码" @click="copyCode">复制</button>
     </div>
 
-    <div ref="editorHost" class="editor-host" />
-
-    <v-snackbar
-      v-model="snackbar"
-      :timeout="1500"
-      color="success"
-      location="top"
-      :prepend-icon="mdiCheck"
+    <!-- 未聚焦只渲染静态高亮文本：避免每块常驻 CodeMirror 与整套 Vuetify 控件 -->
+    <div
+      v-if="!isEditing"
+      class="code-static"
+      :class="{
+        'code-static--editable': !readOnly,
+        'code-static--with-toolbar': showToolbar,
+      }"
+      @click="enterEdit"
     >
-      代码已复制到剪贴板
-    </v-snackbar>
+      <pre class="code-static-pre"><code v-html="highlightedHtml"></code></pre>
+    </div>
+    <div
+      v-else
+      ref="editorHost"
+      class="editor-host"
+      :class="{ 'editor-host--with-toolbar': showToolbar }"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useTheme } from 'vuetify';
-import { mdiCheck, mdiContentCopy } from '@mdi/js';
 import { error as logError, warn } from '@tauri-apps/plugin-log';
+import type { LanguageSupport } from '@codemirror/language';
+import { classHighlighter, highlightTree } from '@lezer/highlight';
+
+import { showAppNotice } from '../../../../utils/appNotice';
 
 import { basicSetup } from 'codemirror';
 import { Compartment, EditorState, type Extension } from '@codemirror/state';
@@ -107,8 +111,9 @@ const languageOptions: LanguageOption[] = [
   { title: 'PHP', value: 'php' },
 ];
 
+const rootRef = ref<HTMLElement | null>(null);
 const editorHost = ref<HTMLElement | null>(null);
-const snackbar = ref<boolean>(false);
+const isEditing = ref(false);
 
 // 用 Compartment 让语言/主题/只读可以在同一个 EditorView 上动态切换
 const languageCompartment: Compartment = new Compartment();
@@ -117,36 +122,94 @@ const readOnlyCompartment: Compartment = new Compartment();
 
 let view: EditorView | null = null;
 
-const languageExtensionOf = (lang: string): Extension => {
+const languageSupportCache = new Map<string, LanguageSupport | null>();
+
+const languageSupportOf = (lang: string): LanguageSupport | null => {
+  if (languageSupportCache.has(lang)) return languageSupportCache.get(lang) ?? null;
+  let support: LanguageSupport | null = null;
   switch (lang) {
     case 'javascript':
-      return javascript();
+      support = javascript();
+      break;
     case 'typescript':
-      return javascript({ typescript: true });
+      support = javascript({ typescript: true });
+      break;
     case 'python':
-      return python();
+      support = python();
+      break;
     case 'html':
-      return html();
+      support = html();
+      break;
     case 'css':
-      return css();
+      support = css();
+      break;
     case 'json':
-      return json();
+      support = json();
+      break;
     case 'sql':
-      return sql();
+      support = sql();
+      break;
     case 'cpp':
-      return cpp();
+      support = cpp();
+      break;
     case 'java':
-      return java();
+      support = java();
+      break;
     case 'go':
-      return go();
+      support = go();
+      break;
     case 'rust':
-      return rust();
+      support = rust();
+      break;
     case 'php':
-      return php();
+      support = php();
+      break;
     default:
-      return [];
+      support = null;
   }
+  languageSupportCache.set(lang, support);
+  return support;
 };
+
+const languageExtensionOf = (lang: string): Extension => languageSupportOf(lang) ?? [];
+
+type HighlightParser = { parse(input: string): Parameters<typeof highlightTree>[0] };
+const highlightParserCache = new Map<string, HighlightParser | null>();
+
+const highlightParserOf = (lang: string): HighlightParser | null => {
+  if (highlightParserCache.has(lang)) return highlightParserCache.get(lang) ?? null;
+  const support = languageSupportOf(lang);
+  const parser =
+    (support?.language as unknown as { parser?: HighlightParser } | undefined)?.parser ?? null;
+  highlightParserCache.set(lang, parser);
+  return parser;
+};
+
+const HTML_ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+};
+
+const escapeHtml = (text: string): string => text.replace(/[&<>]/g, (char) => HTML_ESCAPES[char]);
+
+// 静态视图复用 CodeMirror 语言包的 Lezer 语法树做高亮，不创建 EditorView
+const highlightToHtml = (code: string, language: string): string => {
+  const parser = highlightParserOf(language);
+  if (!parser) return escapeHtml(code);
+  const tree = parser.parse(code);
+  let html = '';
+  let cursor = 0;
+  highlightTree(tree, classHighlighter, (from, to, classes) => {
+    if (from > cursor) html += escapeHtml(code.slice(cursor, from));
+    html += `<span class="${classes}">${escapeHtml(code.slice(from, to))}</span>`;
+    cursor = to;
+  });
+  if (cursor < code.length) html += escapeHtml(code.slice(cursor));
+  return html;
+};
+
+const highlightedHtml = computed(() => highlightToHtml(props.code, props.language));
 
 // 只读用 EditorState.readOnly 控制行为，EditorView.editable 控制能否获得焦点/弹出键盘
 const readOnlyExtensionOf = (readOnly: boolean): Extension[] => [
@@ -157,7 +220,7 @@ const readOnlyExtensionOf = (readOnly: boolean): Extension[] => [
 const themeExtensionOf = (dark: boolean): Extension => (dark ? oneDark : []);
 
 const createEditor = (): void => {
-  if (!editorHost.value) return;
+  if (!editorHost.value || view) return;
 
   const state: EditorState = EditorState.create({
     doc: props.code,
@@ -177,6 +240,41 @@ const createEditor = (): void => {
     state,
     parent: editorHost.value,
   });
+  view.focus();
+};
+
+const destroyEditor = (): void => {
+  view?.destroy();
+  view = null;
+};
+
+// 点击静态视图才创建 EditorView，退出编辑就销毁，避免块数量叠加时每块常驻编辑器
+const enterEdit = async (): Promise<void> => {
+  if (props.readOnly || isEditing.value) return;
+  isEditing.value = true;
+  await nextTick();
+  createEditor();
+};
+
+const exitEdit = (): void => {
+  if (!isEditing.value) return;
+  destroyEditor();
+  isEditing.value = false;
+};
+
+const onFocusOut = (event: FocusEvent): void => {
+  const root = rootRef.value;
+  const next = event.relatedTarget;
+  if (root && next instanceof Node && root.contains(next)) return;
+  exitEdit();
+};
+
+// 画布空白 mousedown 会 preventDefault 阻止焦点转移，只靠 focusout 会留在编辑态；捕获阶段点击外部立即退出
+const onGlobalPointerDown = (event: PointerEvent): void => {
+  if (!isEditing.value) return;
+  const root = rootRef.value;
+  if (root && event.target instanceof Node && root.contains(event.target)) return;
+  exitEdit();
 };
 
 const syncExternalCode = (): void => {
@@ -200,6 +298,7 @@ watch(
 watch(
   () => props.readOnly,
   (readOnly: boolean): void => {
+    if (readOnly) exitEdit();
     view?.dispatch({
       effects: readOnlyCompartment.reconfigure(readOnlyExtensionOf(readOnly)),
     });
@@ -217,8 +316,9 @@ watch(
   (): void => syncExternalCode(),
 );
 
-const onLanguageChange = (value: unknown): void => {
-  emit('update:language', String(value ?? 'plaintext'));
+const onLanguageSelect = (event: Event): void => {
+  const select = event.target as HTMLSelectElement | null;
+  emit('update:language', select?.value ?? 'plaintext');
 };
 
 const copyCode = async (): Promise<void> => {
@@ -240,7 +340,7 @@ const copyCode = async (): Promise<void> => {
       document.execCommand('copy');
       document.body.removeChild(fallback);
     }
-    snackbar.value = true;
+    showAppNotice('代码已复制到剪贴板');
   } catch (error) {
     const message: string = error instanceof Error ? error.message : String(error);
     logError('复制失败: ' + message);
@@ -248,13 +348,13 @@ const copyCode = async (): Promise<void> => {
   }
 };
 
-onMounted((): void => {
-  createEditor();
+onMounted(() => {
+  window.addEventListener('pointerdown', onGlobalPointerDown, true);
 });
 
-onBeforeUnmount((): void => {
-  view?.destroy();
-  view = null;
+onBeforeUnmount(() => {
+  window.removeEventListener('pointerdown', onGlobalPointerDown, true);
+  destroyEditor();
 });
 </script>
 
@@ -277,39 +377,165 @@ onBeforeUnmount((): void => {
   height: 40px;
   min-height: 40px;
   padding: 2px 6px;
-  background-color: var(--v-theme-surface, #f6f8fa);
+  background-color: rgb(var(--v-theme-surface, 246, 248, 250));
   border: 1px solid var(--v-theme-border, #e1e4e8);
   border-bottom: none;
   border-radius: 6px 6px 0 0;
 }
 
+.code-static {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--v-theme-border, #e1e4e8);
+  border-radius: 6px;
+  background-color: rgb(var(--v-theme-surface, 246, 248, 250));
+  color: rgb(var(--v-theme-on-surface, 0, 0, 0));
+}
+
+.code-static--editable {
+  cursor: text;
+}
+
+.code-static--with-toolbar {
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+}
+
+.code-static-pre {
+  margin: 0;
+  padding: 8px 10px;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: pre;
+  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+  font-size: 14px;
+  line-height: 1.5;
+  --tok-comment: #8a8f98;
+  --tok-keyword: #a626a4;
+  --tok-atom: #0184bc;
+  --tok-string: #50a14f;
+  --tok-number: #986801;
+  --tok-name: #383a42;
+  --tok-property: #e45649;
+  --tok-type: #c18401;
+  --tok-function: #4078f2;
+  --tok-operator: #0184bc;
+  --tok-punctuation: #383a42;
+}
+
+.v-theme--dark .code-static-pre {
+  --tok-comment: #7f848e;
+  --tok-keyword: #c678dd;
+  --tok-atom: #d19a66;
+  --tok-string: #98c379;
+  --tok-number: #d19a66;
+  --tok-name: #e06c75;
+  --tok-property: #e06c75;
+  --tok-type: #e5c07b;
+  --tok-function: #61afef;
+  --tok-operator: #56b6c2;
+  --tok-punctuation: #abb2bf;
+}
+
+.code-static-pre :deep(.tok-comment) {
+  color: var(--tok-comment);
+  font-style: italic;
+}
+
+.code-static-pre :deep(.tok-keyword),
+.code-static-pre :deep(.tok-macroName) {
+  color: var(--tok-keyword);
+}
+
+.code-static-pre :deep(.tok-atom),
+.code-static-pre :deep(.tok-bool) {
+  color: var(--tok-atom);
+}
+
+.code-static-pre :deep(.tok-string),
+.code-static-pre :deep(.tok-string2) {
+  color: var(--tok-string);
+}
+
+.code-static-pre :deep(.tok-number),
+.code-static-pre :deep(.tok-literal) {
+  color: var(--tok-number);
+}
+
+.code-static-pre :deep(.tok-variableName) {
+  color: var(--tok-name);
+}
+
+.code-static-pre :deep(.tok-variableName.tok-definition),
+.code-static-pre :deep(.tok-variableName2) {
+  color: var(--tok-function);
+}
+
+.code-static-pre :deep(.tok-propertyName) {
+  color: var(--tok-property);
+}
+
+.code-static-pre :deep(.tok-typeName),
+.code-static-pre :deep(.tok-className),
+.code-static-pre :deep(.tok-namespace) {
+  color: var(--tok-type);
+}
+
+.code-static-pre :deep(.tok-operator) {
+  color: var(--tok-operator);
+}
+
+.code-static-pre :deep(.tok-punctuation) {
+  color: var(--tok-punctuation);
+}
+
+.code-static-pre :deep(.tok-link),
+.code-static-pre :deep(.tok-url),
+.code-static-pre :deep(.tok-labelName),
+.code-static-pre :deep(.tok-meta),
+.code-static-pre :deep(.tok-heading) {
+  color: var(--tok-function);
+}
+
+.code-static-pre :deep(.tok-inserted) {
+  color: var(--tok-string);
+}
+
+.code-static-pre :deep(.tok-deleted),
+.code-static-pre :deep(.tok-invalid) {
+  color: var(--tok-property);
+}
+
+.code-static-pre :deep(.tok-strong) {
+  font-weight: 700;
+}
+
+.code-static-pre :deep(.tok-emphasis) {
+  font-style: italic;
+}
+
 .language-select {
   max-width: 160px;
+  height: 32px;
+  padding: 0 6px;
   font-size: 13px;
-  --v-input-control-height: 32px;
+  color: inherit;
+  border: 1px solid var(--v-theme-border, #e1e4e8);
+  border-radius: 4px;
+  background-color: rgb(var(--v-theme-surface, 246, 248, 250));
 }
 
-.language-select :deep(.v-input__control),
-.language-select :deep(.v-field),
-.language-select :deep(.v-field__input) {
+.copy-button {
   height: 32px;
-  min-height: 32px;
-}
-
-.language-select :deep(.v-field) {
-  overflow: hidden;
-}
-
-.language-select :deep(.v-field__input) {
-  padding-top: 0;
-  padding-bottom: 0;
-  line-height: 1.2;
-}
-
-.toolbar :deep(.v-btn) {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+  color: inherit;
+  border: 1px solid var(--v-theme-border, #e1e4e8);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
 }
 
 .editor-host {
@@ -317,9 +543,13 @@ onBeforeUnmount((): void => {
   min-height: 0;
   overflow: hidden;
   border: 1px solid var(--v-theme-border, #e1e4e8);
+  border-radius: 6px;
+  background-color: rgb(var(--v-theme-surface, 246, 248, 250));
+}
+
+.editor-host--with-toolbar {
   border-top: none;
   border-radius: 0 0 6px 6px;
-  background-color: var(--v-theme-surface, #f6f8fa);
 }
 
 .editor-host :deep(.cm-editor) {

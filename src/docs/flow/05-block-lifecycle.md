@@ -1,11 +1,12 @@
-<!-- 最后验证: 2026-12-13 -->
+<!-- 最后验证: 2026-12-20 -->
 
 # 05 块生命周期
 
 ## 三种状态
 
-- **Active**：真实组件实例挂载，ProseMirror 完整运行
-- **Snapshot**：视口外，实例销毁，只留 sanitized DOM 快照
+- **Active（live）**：真实 Vue 组件链挂载（PluginBlockHost → 块组件 → BlockShell → SkCanvasComponentBase → ResizeBox），编辑器完整运行
+- **Ghost（snapshot）**：超出动态 live 距离或预算，Vue 组件整体卸载，只渲染纯元素占位 `div.drag-wrapper.block-ghost`，内容为可复用的 DOM 快照节点
+- **Ghost（empty）**：超出快照保留带/预算，同一占位元素但不挂内容，回到 live 距离时按 config 重建
 - **Removed**：已删除
 
 ## 图 5.1 块虚拟化状态机
@@ -13,10 +14,14 @@
 ```mermaid
 stateDiagram-v2
   [*] --> Active: addComponent / load
-  Active --> Snapshot: 退到视口宽高 + 400px 外<br/>virtualizeBlock()
-  Snapshot --> Active: 进入视口宽高 + 200px / 被固定<br/>重建实例 + applyBlockScrolls
+  Active --> GhostSnapshot: 超出动态 live 距离或 live 预算<br/>virtualizeBlock() 克隆 DOM 节点
+  Active --> GhostEmpty: 同时超出快照保留带/预算<br/>不克隆直接留空
+  GhostSnapshot --> Active: 进入 live 距离 / 被固定 / 聚焦<br/>重建组件 + applyBlockScrolls
+  GhostEmpty --> Active: 进入 live 距离 / 被固定 / 聚焦
+  GhostSnapshot --> GhostEmpty: 超出快照保留带或快照预算<br/>clear-snapshot
   Active --> Removed: deleteSelected
-  Snapshot --> Removed: deleteSelected
+  GhostSnapshot --> Removed: deleteSelected
+  GhostEmpty --> Removed: deleteSelected
   Removed --> [*]
 ```
 
@@ -34,9 +39,9 @@ flowchart TD
   E -->|是| Z
   E -->|否| F{"richTextDropTargetId === item.uuid?"}
   F -->|是| Z
-  F -->|否| G{"isBlockNearViewport(item, 是否已挂载)?"}
+  F -->|否| G{"distanceOf(item) <= liveDistance<br/>或 focusedUuid 命中?"}
   G -->|是| Z
-  G -->|否| H["false 走虚拟化"]
+  G -->|否| H["false 走 ghost 占位"]
 ```
 
 > 以下情况永不虚拟化：选中 / 拖拽中 / resize 中 / popup 打开 / 富文本落点目标。
@@ -45,26 +50,27 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  A["reconcileVirtualBlocks"] --> B["seedVirtualPlaceholders<br/>首次渲染前标记未实例化的远端块"]
-  B --> C["startVirtualPass<br/>保存 items + cursor"]
-  C --> D["requestIdleCallback<br/>超时 80ms；不支持时回退 rAF"]
-  D --> E["runVirtualReconcileSlice<br/>空闲预算或最多扫描 48 项"]
-  E --> F{"画布正在平移？"}
-  F -->|是| Z["中止本轮，平移结束后按最新视口重扫"]
-  F -->|否| G{"需要 mount / release？"}
-  G -->|否| H{"扫描完成？"}
-  H -->|否| D
-  H -->|是| I{"期间收到新调度？"}
-  I -->|是| C
-  I -->|否| Z["结束"]
-  G -->|是| J["按当前视口与固定状态复核"]
-  J --> K["每个分片最多执行一个换手"]
-  K --> L["更新 virtualSnapshots"]
+  A["reconcileVirtualBlocks"] --> B["computeVirtualMetrics<br/>按视口算 mount/release/snapshot 距离<br/>再按 visibleCount 算 live/snapshot 预算"]
+  B --> C["seedVirtualPlaceholders<br/>首次渲染前标记超出 live 距离的块为空占位"]
+  C --> D["startVirtualPass<br/>按到视口距离排序 items + cursor"]
+  D --> E["requestIdleCallback<br/>超时 80ms；不支持时回退 rAF"]
+  E --> F["runVirtualReconcileSlice<br/>空闲预算内最多扫描 512 项"]
+  F --> G{"画布正在平移？"}
+  G -->|是| Z["中止本轮，平移落定后按最新视口重扫"]
+  G -->|否| H{"需要 mount / release / clear？"}
+  H -->|否| I{"扫描完成？"}
+  I -->|否| E
+  I -->|是| J{"期间收到新调度？"}
+  J -->|是| D
+  J -->|否| Z["结束"]
+  H -->|是| K["按当前 live/snapshot 距离与固定状态复核"]
+  K --> L["更新 virtualSnapshots（DOM 节点或空串）"]
   L --> M["restoreScrollsSoon"]
-  M --> D
+  M --> E
 ```
 
-> 新增远端块在首次渲染前只做轻量占位；视口宽高分别作为预热距离，另加 200px 安全区，挂载距离随视口尺寸变化；销毁距离再增加 200px 防止边界抖动。实例换手分到 idle slice，每片最多处理一个块；平移期间暂停挂载与销毁，继续平移会中止旧视口扫描，停下后按最新视口重新计算。
+> 预热距离动态计算：`mountRadius = clamp(min(vw, vh) * 0.35, 160, 480)`，`releaseRadius = mountRadius * 1.6` 做迟滞，`snapshotRadius = releaseRadius * 2`；同时叠加数量预算：`liveBudget = max(24, visibleCount + 12)`、`snapshotBudget = max(64, visibleCount * 2)`，按距离取第 K 个作为实际阈值。密集网格、缩放到 0.5、窗口变大都不会让活实例数失控。
+> 新增远端块在首次渲染前只做纯元素空占位；实例换手在 idle slice 的空闲时间预算内批量执行，优先处理最近视口的块；平移期间暂停挂载与销毁，继续平移会中止旧视口扫描，停下后按最新视口重新计算。
 > Vue 组件与 DOM 仍必须在主线程实例化；这里通过主动让出主线程降低单次阻塞，不是 Worker 后台挂载。
 > 插件配置/快照回调失败时记录块 UUID 并保留当前实例，扫描继续处理后续块，避免 idle pass 卡在活动状态。
 
@@ -77,17 +83,19 @@ flowchart TD
   C -->|否| Z["返回空串"]
   C -->|是| D["flushConfig() ?? saveConfig() 落回 config"]
   D --> E["scrollRecordsOf 记录滚动位置"]
-  E --> F["snapshotHtml() ?? root.outerHTML"]
-  F --> G["sanitizeSnapshot 去 contenteditable/tabindex"]
-  G --> H["virtualSnapshots[id] = 快照"]
+  E --> F["snapshotHtml() 自定义 HTML<br/>或 root.cloneNode(true)"]
+  F --> G["sanitizeSnapshotRoot 遍历删 contenteditable/tabindex<br/>与 CodeMirror/选区/浮层等辅助节点"]
+  G --> H["virtualSnapshots[id] = DOM 节点<br/>（自定义 HTML 才解析一次）"]
 ```
 
 - SDK 宿主块的 `snapshotHtml()` 按注册项的 `snapshot` 声明产出：`'html'` 取块内 DOM、`'none'` 留占位、
   函数则自绘（canvas / WebGL / iframe 类必须自绘，DOM 克隆是空白）。
-- 无论哪条路线，快照都仍过一遍 `sanitizeSnapshot`，并保留 `.inner-component` 类的交接约束。
+- 无论哪条路线，快照都仍过一遍 `sanitizeSnapshotRoot`，并保留 `.inner-component` 类的交接约束。
+- 快照存 DOM 节点而不是 HTML 字符串：ghost 以 `v-block-snapshot` 指令直接 append 节点，不再重新解析；退到快照保留带外直接写空串占位，跳过 DOM 克隆。
+- 代码块未聚焦时渲染静态高亮 `<pre>` 与顶部工具栏，`virtualizeBlock` 克隆到的是轻量静态视图而不是 CodeMirror DOM。
 
-> 顺序很重要：**先 saveConfig → 再记录滚动 → 最后克隆 HTML**。实例一去，doc 与 DOM 都取不到。
-> 虚拟化后的占位实例没有可信状态，代码块等也可能只剩快照或占位内容，所以 `syncComponentData` 统一跳过所有虚拟化块，避免默认状态覆盖已落库的 config。富文本未挂载时还会让 `saveConfig` 返回 `undefined`。
+> 顺序很重要：**先 saveConfig → 再记录滚动 → 最后克隆 DOM**。实例一去，doc 与 DOM 都取不到。
+> ghost 占位没有活组件实例，`syncComponentData` 统一跳过所有虚拟化块，避免默认状态覆盖已落库的 config；`componentRefs` 只保证 live 块存在。富文本未挂载时还会让 `saveConfig` 返回 `undefined`。
 
 ## 图 5.5 自动高度与光标跟随（组件内实现）
 

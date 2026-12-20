@@ -50,6 +50,13 @@
             <v-list-item-title>导出为 PDF</v-list-item-title>
             <v-list-item-subtitle>带分页导出预览</v-list-item-subtitle>
           </v-list-item>
+          <template v-if="isDeveloperMode">
+            <v-divider class="my-1" />
+            <v-list-item :prepend-icon="mdiBug" @click="openTestBlocksDialog">
+              <v-list-item-title>生成大量测试块…</v-list-item-title>
+              <v-list-item-subtitle>性能调试用，会写入当前笔记</v-list-item-subtitle>
+            </v-list-item>
+          </template>
           <template v-if="noteRef.draft">
             <v-divider class="my-1" />
             <v-list-item :prepend-icon="mdiDeleteOutline" @click="isClearDraftOpen = true">
@@ -168,12 +175,46 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <v-dialog v-model="isTestBlocksOpen" max-width="420">
+      <v-card>
+        <v-card-title>生成大量测试块</v-card-title>
+        <v-card-text>
+          <v-text-field
+            v-model.number="testBlockCount"
+            type="number"
+            :min="1"
+            :max="TEST_BLOCK_LIMIT"
+            label="数量"
+            hide-details
+            class="mb-3"
+          />
+          <v-select
+            v-model="testBlockComponent"
+            :items="testBlockOptions"
+            item-title="title"
+            item-value="key"
+            label="块类型"
+            hide-details
+          />
+          <p class="text-caption text-medium-emphasis mt-3">
+            生成内容会进入当前画布并可能被自动保存，请只在空白或临时笔记里使用；大量富文本块会明显占用内存。
+          </p>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="isTestBlocksOpen = false">取消</v-btn>
+          <v-btn color="primary" @click="createTestBlocks">生成</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </v-sheet>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, onUnmounted, computed, watch, inject } from 'vue';
 import {
+  mdiBug,
   mdiCheck,
   mdiContentSave,
   mdiDeleteOutline,
@@ -351,6 +392,31 @@ const onMouseUp = (e: MouseEvent) => {
 
 const toggleEditMode = () => {
   SkCRef.value!.isEditMode = !SkCRef.value!.isEditMode;
+};
+
+const TEST_BLOCK_LIMIT = 1000;
+const TEST_BLOCK_DEFAULT_COUNT = 50;
+
+const isTestBlocksOpen = ref(false);
+const testBlockCount = ref(TEST_BLOCK_DEFAULT_COUNT);
+const testBlockComponent = ref('RichTextEditor');
+const testBlockOptions = computed(() =>
+  CANVAS_COMPONENTS.map(({ key, title }) => ({ key, title })),
+);
+
+const openTestBlocksDialog = () => {
+  isTestBlocksOpen.value = true;
+};
+
+const createTestBlocks = () => {
+  const count = Math.min(Math.max(Math.floor(testBlockCount.value) || 0, 0), TEST_BLOCK_LIMIT);
+  const created = SkCRef.value?.addTestBlocks(count, testBlockComponent.value) ?? 0;
+  if (created === 0) {
+    showHint('生成失败：请检查数量与块类型');
+    return;
+  }
+  isTestBlocksOpen.value = false;
+  showHint(`已生成 ${created} 个测试块`);
 };
 
 // 中转一次，避免模板里写嵌套 ref 赋值

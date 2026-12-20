@@ -35,4 +35,6 @@ export const Z_LAYER = {
   // 富文本 hover 行高亮挂在 body，须压过画布内容但不能盖住右侧的选择器
   blockLineHighlight: 1008,
   appLoadingCurtain: 10002,
+  // 开发者性能面板是全局调试浮层，需压过加载幕布
+  perfHud: 10003,
 } as const;

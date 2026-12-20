@@ -4,6 +4,7 @@ import { escapeHtml } from '../../../utils/escapeHtml.ts';
 import type { MermaidBlockConfig } from '../Registry/canvasComponents.ts';
 import { MERMAID_BLOCK_CONSTRAINTS } from '../Registry/componentConstraints.ts';
 import { defineBlock } from '../Sdk/defineBlock.ts';
+import { peekMermaidSvg } from './MermaidBlock/mermaidRenderer.ts';
 
 const SNAPSHOT_STYLE =
   'width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden';
@@ -22,8 +23,9 @@ export default defineBlock<MermaidBlockConfig>({
   defaultSize: { w: 480, h: 320 },
   statusHintOf: () => '编辑 Mermaid 代码',
   snapshot: (config, root) => {
-    const svg = root?.querySelector('.mermaid-preview svg')?.outerHTML;
+    const source = String(config.code ?? '');
+    const svg = peekMermaidSvg(source) ?? root?.querySelector('.mermaid-preview svg')?.outerHTML;
     if (svg) return `<div style="${SNAPSHOT_STYLE}">${svg}</div>`;
-    return `<pre style="white-space:pre-wrap">${escapeHtml(String(config.code ?? ''))}</pre>`;
+    return `<pre style="white-space:pre-wrap">${escapeHtml(source)}</pre>`;
   },
 });

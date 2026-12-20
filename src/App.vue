@@ -34,6 +34,7 @@ import { isNavigationFailure, useRoute, useRouter, type RouteLocationRaw } from 
 import { error as logError } from '@tauri-apps/plugin-log';
 
 import QuickOpenPalette from './Controls/QuickOpenPalette.vue';
+import PerfHud from './Controls/PerfHud.vue';
 import OsFileOpenBridge from './Controls/OsFileOpenBridge.vue';
 import UpdateDialog from './Controls/UpdateDialog.vue';
 import FirstRunSetupDialog from './Controls/FirstRunSetupDialog.vue';
@@ -563,6 +564,7 @@ function navigateFromMenu(path: string) {
       </router-view>
     </v-main>
     <QuickOpenPalette />
+    <PerfHud />
     <UpdateDialog />
     <FirstRunSetupDialog />
     <v-snackbar :model-value="Boolean(appNoticeMessage)" location="bottom" timeout="-1">

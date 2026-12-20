@@ -11,12 +11,12 @@
     @focusin="handleCanvasFocusin"
   >
     <!-- background-position 平移会每帧重绘整容器，所以独立成层用 transform 合成移动 -->
-    <div class="canvas-dots" :style="dotsStyle" aria-hidden="true" />
+    <div class="canvas-dots" ref="dotsRef" :style="dotsStyle()" aria-hidden="true" />
     <!-- .canvas 平移后不覆盖整容器，所以事件挂容器级；data-layout-version 仅为订阅 layout 版本号（块已 markRaw） -->
     <div
       class="canvas"
       :class="{ panning: isPanning }"
-      :style="canvasStyle"
+      :style="canvasStyle()"
       :data-layout-version="layoutVersion"
       spellcheck="false"
       ref="canvasRef"
@@ -31,21 +31,45 @@
         />
       </div>
       <!-- 虚拟化切换必须换 key：自带壳的块只有整体重建才会重新 mount 内部编辑器 -->
-      <component
+      <template
         v-for="item in state.items"
-        :key="`${documentEpoch}-${item.uuid}-${isVirtualized(item.uuid) ? 'v' : 'a'}`"
-        :is="blockHostOf(item)"
-        :ref="componentRefOf(item)"
-        v-bind="blockDefinitionPropsOf(item)"
-        :config="item.config"
-        :virtualized="isVirtualized(item.uuid)"
-        :snapshot="virtualSnapshots[item.uuid] ?? ''"
-        :base="blockBasePropsOf(item)"
-        @resizestart="resizeCallbacksOf(item).start"
-        @resizing="resizeCallbacksOf(item).resizing"
-        @resizestop="resizeCallbacksOf(item).resizestop"
-        @dragstart="onFloatingHandleDown(item, $event)"
-      />
+        :key="`${documentEpoch}-${item.uuid}-${isVirtualized(item.uuid) ? 'g' : 'a'}`"
+      >
+        <!-- 远块不挂 Vue 组件链，只渲染同几何的纯元素占位；快照节点直接挂进 ghost-content -->
+        <div
+          v-if="isVirtualized(item.uuid)"
+          class="drag-wrapper resize-box sk-canvas-component block-ghost"
+          :data-uuid="item.uuid"
+          :style="ghostBoxStyleOf(item)"
+        >
+          <div class="block-container ghost-container" :style="cornerStyleOf(item.uuid)">
+            <div
+              v-for="mask in masksOf(item.uuid)"
+              :key="`${mask.side}-${mask.start}`"
+              class="edge-mask"
+              :style="maskStyleOf(mask)"
+            />
+            <div v-if="virtualSnapshots[item.uuid]" class="content-area ghost-content-area">
+              <div
+                class="virtual-snapshot inner-component ghost-snapshot"
+                v-block-snapshot="virtualSnapshots[item.uuid]"
+              />
+            </div>
+          </div>
+        </div>
+        <component
+          v-else
+          :is="blockHostOf(item)"
+          :ref="componentRefOf(item)"
+          v-bind="blockDefinitionPropsOf(item)"
+          :config="item.config"
+          :base="blockBasePropsOf(item)"
+          @resizestart="resizeCallbacksOf(item).start"
+          @resizing="resizeCallbacksOf(item).resizing"
+          @resizestop="resizeCallbacksOf(item).resizestop"
+          @dragstart="resizeCallbacksOf(item).dragstart"
+        />
+      </template>
 
       <AnnotationLayer
         :items="annotations"
@@ -186,7 +210,7 @@
       :path="edgeMarkerPath"
       :viewport="edgeMarkerViewport"
     />
-    <div class="canvas-floating-layer" :style="canvasFloatingLayerStyle" />
+    <div ref="floatingLayerRef" class="canvas-floating-layer" :style="canvasFloatingLayerStyle()" />
     <AnnotationToolbar
       :visible="isAnnotationMode"
       :tool="annotationTool"
@@ -233,6 +257,7 @@ import {
   useId,
   type Component,
   type CSSProperties,
+  type Directive,
   provide,
 } from 'vue';
 
@@ -259,6 +284,7 @@ import {
   handleBarStyleOf,
   sideSettingsStyleOf,
   settingsBarRectOf as settingsBarRectOfContent,
+  maskStyleOf,
   HANDLE_GAP,
   HANDLE_HEIGHT,
   OUTLINE_PX,
@@ -531,6 +557,8 @@ const serializeAnnotations = (offsetX: number, offsetY: number) =>
 const componentRefs = ref<Record<string, ComponentController | undefined>>({});
 const canvasRef = ref<HTMLElement | null>(null);
 const canvasContainerRef = ref<HTMLElement | null>(null);
+const dotsRef = ref<HTMLElement | null>(null);
+const floatingLayerRef = ref<HTMLElement | null>(null);
 
 // Vuetify 组件 ref 是实例而非 DOM，所以经 $el 取根元素
 const setCanvasContainerRef = (el: unknown) => {
@@ -643,6 +671,46 @@ const panSession = reactive({
   startPanX: 0,
   startPanY: 0,
 });
+
+// 平移期间不写响应式 pan：每帧只命令式改整层 transform，松手再一次性提交，避免整棵画布重渲染
+const panVisual = { x: 0, y: 0 };
+const panTransformOf = (x: number, y: number) =>
+  `translate(${(x + origin.x) / zoom.value}px, ${(y + origin.y) / zoom.value}px)`;
+const modDotsPeriod = (value: number, period: number) => ((value % period) + period) % period;
+
+const writePanVisualStyle = () => {
+  const canvas = canvasRef.value;
+  if (canvas) canvas.style.transform = panTransformOf(panVisual.x, panVisual.y);
+  const floatingLayer = floatingLayerRef.value;
+  if (floatingLayer) {
+    floatingLayer.style.transform = panTransformOf(panVisual.x, panVisual.y);
+  }
+  const dots = dotsRef.value;
+  if (!dots) return;
+  const period = DOTS_TILE * zoom.value;
+  const extend = period;
+  dots.style.transform = `translate3d(${modDotsPeriod(panVisual.x + origin.x + extend, period)}px, ${modDotsPeriod(panVisual.y + origin.y + extend, period)}px, 0)`;
+};
+
+const syncVisualEdgeMarkers = () => {
+  if (
+    Math.abs(panVisual.x - edgeMarkerAnchor.x) < EDGE_MARKER_REFRESH_PX &&
+    Math.abs(panVisual.y - edgeMarkerAnchor.y) < EDGE_MARKER_REFRESH_PX
+  ) {
+    return;
+  }
+  edgeMarkerAnchor.x = panVisual.x;
+  edgeMarkerAnchor.y = panVisual.y;
+  edgeMarkersRef.value?.setPath(
+    buildEdgeMarkerPath(
+      state.items.map((item) => item.layout),
+      createEdgeFrame(
+        { zoom: zoom.value, origin: { x: origin.x, y: origin.y }, pan: { ...panVisual } },
+        edgeMarkerViewport.value,
+      ),
+    ),
+  );
+};
 // #endregion 平移与原点重定位
 
 // zoom 供 canvas 变换与各交互换算共用（交互坐标按 /zoom 换算）
@@ -683,9 +751,7 @@ watch(
       hideAddPreview();
       return;
     }
-    window.dispatchEvent(
-      new CustomEvent('Sketile:canvas-transform', { detail: { zoom: zoom.value } }),
-    );
+    // transform 事件由 pan 提交后的 watch 统一派发，避免平移落定连发两次
     scheduleAddPreviewFrame();
   },
   { flush: 'sync' },
@@ -702,12 +768,14 @@ watch(
       canvasMetricsZoom = zoom.value;
       invalidateCanvasScaleCache();
     }
-    // pan 纯平移不影响高度，所以仅 zoom 变化需重测
-    window.dispatchEvent(
-      new CustomEvent('Sketile:canvas-transform', {
-        detail: { zoom: zoom.value },
-      }),
-    );
+    // 平移中浮层已被全局隐藏，逐帧派发只会让每个块空跑重算；仅 zoom 变化或非平移期需要，落定时 watch(isPanning) 另补一次
+    if (isZoomChanged || !isPanning.value) {
+      window.dispatchEvent(
+        new CustomEvent('Sketile:canvas-transform', {
+          detail: { zoom: zoom.value },
+        }),
+      );
+    }
     // zoom 变化会让子组件用冻结的 prop 重写 transform，所以拖拽中须在渲染落定后补写命令式位置
     if (customDrag.active) syncDragDom();
     const isEdgeStale =
@@ -726,41 +794,51 @@ watch(
   { flush: 'post' },
 );
 
+// 平移期间样式读取可视化 pan（非响应式），但仍读一次 committed pan 维持响应式依赖；
+// 这样中途任何无关重渲染都不会把 imperative 写入的 transform 盖回旧值
+const activePan = (): { x: number; y: number } => {
+  const committed = { x: pan.x, y: pan.y };
+  return panSession.active || panRafId !== 0 ? panVisual : committed;
+};
+
 // 保留 translate 小数，避免 zoom 放大前取整造成画布相对指针偏移
-const canvasStyle = computed<CSSProperties>(() => ({
-  zoom: zoom.value,
-  transform: `translate(${(pan.x + origin.x) / zoom.value}px, ${(pan.y + origin.y) / zoom.value}px)`,
-  transformOrigin: '0 0',
-}));
+const canvasStyle = (): CSSProperties => {
+  const current = activePan();
+  return {
+    zoom: zoom.value,
+    transform: `translate(${(current.x + origin.x) / zoom.value}px, ${(current.y + origin.y) / zoom.value}px)`,
+    transformOrigin: '0 0',
+  };
+};
 // 浮层用 fixed 脱离 .canvas-container 的 overflow:clip，否则近顶部的工具栏会被容器裁掉、看起来像被 v-toolbar 盖住；
 // 补上容器相对视口的偏移（除以 zoom 抵消 zoom 缩放）后坐标系仍与 .canvas 对齐
-const canvasFloatingLayerStyle = computed<CSSProperties>(() => {
+const canvasFloatingLayerStyle = (): CSSProperties => {
   const left = viewRect.value?.left ?? 0;
   const top = viewRect.value?.top ?? 0;
   return {
-    ...canvasStyle.value,
+    ...canvasStyle(),
     translate: `${left / zoom.value}px ${top / zoom.value}px`,
     zIndex: Z_LAYER.textSelectionToolbar,
   };
-});
+};
 // #endregion 缩放与画布变换
 
 // 点阵需随 pan 平移且附着内容网格，所以周期取 tile*zoom，按 (pan+origin+extend) 对周期取余对齐原点
 // #region 点阵背景与容器样式
 const DOTS_TILE = 24;
-const dotsStyle = computed<CSSProperties>(() => {
+const dotsStyle = (): CSSProperties => {
+  const current = activePan();
   const period = DOTS_TILE * zoom.value;
   const extend = period;
-  const mod = (v: number) => ((v % period) + period) % period;
   return {
     top: `${-extend}px`,
     left: `${-extend}px`,
     right: `${-extend}px`,
     bottom: `${-extend}px`,
     backgroundSize: `${period}px ${period}px`,
-    transform: `translate3d(${mod(pan.x + origin.x + extend)}px, ${mod(pan.y + origin.y + extend)}px, 0)`,
+    transform: `translate3d(${modDotsPeriod(current.x + origin.x + extend, period)}px, ${modDotsPeriod(current.y + origin.y + extend, period)}px, 0)`,
   };
-});
+};
 
 const containerStyle = computed<CSSProperties>(() => ({
   // scoped CSS 的 min-height:0 在 v-sheet 上未生效，所以 inline 强制允许收缩（否则溢出处竖向滚动条）
@@ -918,11 +996,14 @@ const startPan = (e: MouseEvent) => {
   // 任意位置右键都要能平移，所以不依赖 Vue 的 .right 修饰符
   if (e.button !== 2) return;
   e.preventDefault();
+  settlePan();
   panSession.active = true;
   panSession.startClientX = e.clientX;
   panSession.startClientY = e.clientY;
   panSession.startPanX = pan.x;
   panSession.startPanY = pan.y;
+  panVisual.x = pan.x;
+  panVisual.y = pan.y;
   isPanning.value = true;
 };
 
@@ -990,6 +1071,19 @@ const handleCanvasMouseDownCapture = (e: MouseEvent) => {
 let panRafId = 0;
 let panTargetX = 0;
 let panTargetY = 0;
+interface PanAnimation {
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  start: number;
+  duration: number;
+}
+let panAnim: PanAnimation | null = null;
+// 程序化移动用短时缓出补帧，避免直接跳位；距离越远时长略增
+const PAN_ANIMATION_MIN_MS = 160;
+const PAN_ANIMATION_MAX_MS = 320;
+const PAN_ANIMATION_DISTANCE_FACTOR = 4;
 const updatePan = (e: MouseEvent) => {
   if (!panSession.active) return;
   if (rightClickTextSelectionGesture) {
@@ -1014,37 +1108,124 @@ const PAN_FOLLOW_RATIO = 0.6;
 // 亚像素残差直接吸齐，否则插值会一直停在整数目标差 1px 的地方
 const PAN_SETTLE_DISTANCE = 1;
 
+const finishPanGesture = () => {
+  panAnim = null;
+  pan.x = Math.round(panVisual.x);
+  pan.y = Math.round(panVisual.y);
+  panVisual.x = pan.x;
+  panVisual.y = pan.y;
+  isPanning.value = false;
+  maybeRebaseOrigin();
+  scheduleVirtualReconcile();
+};
+
 const applyPan = () => {
   panRafId = 0;
-  const deltaX = panTargetX - pan.x;
-  const deltaY = panTargetY - pan.y;
+  const deltaX = panTargetX - panVisual.x;
+  const deltaY = panTargetY - panVisual.y;
   // 亚像素平移会致界面模糊，所以落定值取整
   if (Math.abs(deltaX) <= PAN_SETTLE_DISTANCE && Math.abs(deltaY) <= PAN_SETTLE_DISTANCE) {
-    pan.x = Math.round(panTargetX);
-    pan.y = Math.round(panTargetY);
-    scheduleVirtualReconcile();
+    panVisual.x = Math.round(panTargetX);
+    panVisual.y = Math.round(panTargetY);
+    writePanVisualStyle();
+    syncVisualEdgeMarkers();
+    if (!panSession.active) finishPanGesture();
     return;
   }
-  pan.x = Math.round(pan.x + deltaX * PAN_FOLLOW_RATIO);
-  pan.y = Math.round(pan.y + deltaY * PAN_FOLLOW_RATIO);
+  panVisual.x = Math.round(panVisual.x + deltaX * PAN_FOLLOW_RATIO);
+  panVisual.y = Math.round(panVisual.y + deltaY * PAN_FOLLOW_RATIO);
+  writePanVisualStyle();
+  syncVisualEdgeMarkers();
   panRafId = requestAnimationFrame(applyPan);
 };
 
 // 新会话从当前视觉位置起算，所以先把没走完的插值一次对齐
 const settlePan = () => {
-  if (!panRafId) return;
+  const animation = panAnim;
+  panAnim = null;
+  if (!panRafId) {
+    panVisual.x = pan.x;
+    panVisual.y = pan.y;
+    return;
+  }
   cancelAnimationFrame(panRafId);
   panRafId = 0;
-  pan.x = Math.round(panTargetX);
-  pan.y = Math.round(panTargetY);
+  pan.x = Math.round(animation ? animation.toX : panTargetX);
+  pan.y = Math.round(animation ? animation.toY : panTargetY);
+  panVisual.x = pan.x;
+  panVisual.y = pan.y;
+};
+
+const panAnimationDuration = (fromX: number, fromY: number, toX: number, toY: number): number => {
+  const distance = Math.hypot(toX - fromX, toY - fromY);
+  return Math.min(
+    PAN_ANIMATION_MAX_MS,
+    Math.max(PAN_ANIMATION_MIN_MS, Math.sqrt(distance) * PAN_ANIMATION_DISTANCE_FACTOR),
+  );
+};
+
+const stepPanAnimation = (now: number) => {
+  panRafId = 0;
+  const animation = panAnim;
+  if (!animation) return;
+  const progress =
+    animation.duration > 0 ? Math.min((now - animation.start) / animation.duration, 1) : 1;
+  const eased = 1 - (1 - progress) ** 3;
+  panVisual.x = Math.round(animation.fromX + (animation.toX - animation.fromX) * eased);
+  panVisual.y = Math.round(animation.fromY + (animation.toY - animation.fromY) * eased);
+  writePanVisualStyle();
+  syncVisualEdgeMarkers();
+  if (progress >= 1) {
+    panVisual.x = Math.round(animation.toX);
+    panVisual.y = Math.round(animation.toY);
+    finishPanGesture();
+    return;
+  }
+  panRafId = requestAnimationFrame(stepPanAnimation);
+};
+
+// 程序化移动画布（panToBlock / panBy）统一补帧；连续调用会累加到当前动画目标
+const animatePanTo = (targetX: number, targetY: number) => {
+  if (panSession.active) return;
+  const hasPending = panRafId !== 0 || panAnim !== null;
+  const fromX = hasPending ? panVisual.x : pan.x;
+  const fromY = hasPending ? panVisual.y : pan.y;
+  if (panRafId) {
+    cancelAnimationFrame(panRafId);
+    panRafId = 0;
+  }
+  panAnim = null;
+  const toX = Math.round(targetX);
+  const toY = Math.round(targetY);
+  if (Math.abs(toX - fromX) < 0.5 && Math.abs(toY - fromY) < 0.5) {
+    panVisual.x = fromX;
+    panVisual.y = fromY;
+    if (isPanning.value || hasPending) finishPanGesture();
+    return;
+  }
+  panVisual.x = fromX;
+  panVisual.y = fromY;
+  panTargetX = toX;
+  panTargetY = toY;
+  panAnim = {
+    fromX,
+    fromY,
+    toX,
+    toY,
+    start: performance.now(),
+    duration: panAnimationDuration(fromX, fromY, toX, toY),
+  };
+  isPanning.value = true;
+  writePanVisualStyle();
+  syncVisualEdgeMarkers();
+  panRafId = requestAnimationFrame(stepPanAnimation);
 };
 
 const stopPan = () => {
   if (!panSession.active) return;
   panSession.active = false;
-  isPanning.value = false;
-  maybeRebaseOrigin();
-  scheduleVirtualReconcile();
+  // 还有追帧时让 applyPan 收尾，落定后再提交 pan 并结束平移态
+  if (!panRafId) finishPanGesture();
 };
 
 const onRightClickTextSelectionMouseUp = (event: MouseEvent) => {
@@ -1107,11 +1288,61 @@ const componentRefOf = (item: CanvasItem) => {
   return handler;
 };
 
+// 新增根组件 props 字段时必须同步，否则变更会被浅比较漏掉而驻留旧值
+const BASE_PROP_KEYS: readonly (keyof SkCanvasComponentShellProps)[] = [
+  'uuid',
+  'x',
+  'y',
+  'width',
+  'height',
+  'minWidth',
+  'minHeight',
+  'maxWidth',
+  'maxHeight',
+  'active',
+  'dragging',
+  'showHandle',
+  'showSettings',
+  'handles',
+  'zIndex',
+  'zoom',
+  'placement',
+  'popupOpen',
+  'cornerStyle',
+  'masks',
+  'readOnly',
+  'draggable',
+  'handlers',
+];
+
+const isSameBaseProps = (prev: SkCanvasComponentShellProps, next: SkCanvasComponentShellProps) => {
+  const prevRecord = prev as Record<string, unknown>;
+  const nextRecord = next as Record<string, unknown>;
+  for (const key of BASE_PROP_KEYS) {
+    if (prevRecord[key] !== nextRecord[key]) return false;
+  }
+  return true;
+};
+
+// 父组件每帧重渲染都会重建 base 对象，逐帧传新引用会让所有块外壳跟着重渲染；内容未变时复用旧对象跳过子组件更新
+const basePropsCache = new WeakMap<CanvasItem, SkCanvasComponentShellProps>();
+
+// 远块占位需与 ResizeBox 的 renderRect 几何一致，否则从 ghost 切回实体时会跳位
+const ghostBoxStyleOf = (item: CanvasItem): CSSProperties => {
+  const layout = layoutOf(item);
+  return {
+    transform: `translate(${roundToPx(layout.x)}px, ${roundToPx(layout.y)}px)`,
+    width: `${roundToPx(layout.w)}px`,
+    height: `${roundToPx(layout.h)}px`,
+    zIndex: blockZ(item.uuid),
+  };
+};
+
 // 块组件只收通用壳层属性，块类型相关映射由组件内部自行处理
 const blockBasePropsOf = (item: CanvasItem): SkCanvasComponentShellProps => {
   const layout = layoutOf(item);
   const c = constraintsOf(item);
-  return {
+  const next: SkCanvasComponentShellProps = {
     uuid: item.uuid,
     x: layout.x,
     y: layout.y,
@@ -1136,6 +1367,10 @@ const blockBasePropsOf = (item: CanvasItem): SkCanvasComponentShellProps => {
     draggable: isEditMode.value,
     handlers: interactionHandlersOf(item),
   };
+  const prev = basePropsCache.get(item);
+  if (prev && isSameBaseProps(prev, next)) return prev;
+  basePropsCache.set(item, next);
+  return next;
 };
 
 const writeItemConfig = (item: CanvasItem, patch: Partial<WidgetConfig>) => {
@@ -1254,7 +1489,8 @@ const computeEdgeMasks = (pairs: Uint32Array): Record<string, EdgeMask[]> => {
   return map;
 };
 const edgeMasksMap = shallowRef<Record<string, EdgeMask[]>>({});
-const masksOf = (id: string): EdgeMask[] => edgeMasksMap.value[id] ?? [];
+const EMPTY_EDGE_MASKS: EdgeMask[] = [];
+const masksOf = (id: string): EdgeMask[] => edgeMasksMap.value[id] ?? EMPTY_EDGE_MASKS;
 
 // 保留圆角会在接触边两端露弧形缺口，所以接触角归零圆角
 const ROUNDED = 4;
@@ -1291,13 +1527,27 @@ const computeCornerHits = (): Record<
 const cornerHitsMap = shallowRef<
   Record<string, { tl: boolean; tr: boolean; bl: boolean; br: boolean }>
 >({});
+const EMPTY_CORNER_STYLE: CSSProperties = {};
+const MAX_RADIUS = `${ROUNDED}px ${ROUNDED}px ${ROUNDED}px ${ROUNDED}px`;
+let cornerStyleSource: typeof cornerHitsMap.value | null = null;
+const cornerStyleCache = new Map<string, CSSProperties>();
+// 每次现建对象会让 base 浅比较恒不相等，所以按 cornerHitsMap 版本缓存
 const cornerStyleOf = (id: string): CSSProperties => {
+  if (cornerStyleSource !== cornerHitsMap.value) {
+    cornerStyleSource = cornerHitsMap.value;
+    cornerStyleCache.clear();
+  }
+  const cached = cornerStyleCache.get(id);
+  if (cached) return cached;
   const c = cornerHitsMap.value[id];
-  if (!c) return {};
-  const r = (hit: boolean) => (hit ? 0 : ROUNDED);
-  const radius = `${r(c.tl)}px ${r(c.tr)}px ${r(c.br)}px ${r(c.bl)}px`;
-  if (radius === `${ROUNDED}px ${ROUNDED}px ${ROUNDED}px ${ROUNDED}px`) return {};
-  return { borderRadius: radius };
+  let style: CSSProperties = EMPTY_CORNER_STYLE;
+  if (c) {
+    const r = (hit: boolean) => (hit ? 0 : ROUNDED);
+    const radius = `${r(c.tl)}px ${r(c.tr)}px ${r(c.br)}px ${r(c.bl)}px`;
+    if (radius !== MAX_RADIUS) style = { borderRadius: radius };
+  }
+  cornerStyleCache.set(id, style);
+  return style;
 };
 
 // 邻接关系只在增删块、布局落定或交互收尾时刷新，避免拖动期间重复计算
@@ -2253,11 +2503,12 @@ const resizeHandlesOf = (item: CanvasItem): string[] => {
   return HANDLES_ALL;
 };
 
-// 内联箭头回调逐次渲染都是新引用、会迫使 ResizeBox 重渲染，所以按块缓存稳定回调
+// 事件表达式写成调用获取回调会让编译器逐次渲染包新闭包，迫使全部块外壳更新，所以按块缓存稳定回调
 interface ResizeCallbacks {
   start: (handle: string) => void;
   resizing: (x: number, y: number, w: number, h: number) => void;
   resizestop: (x: number, y: number, w: number, h: number) => void;
+  dragstart: (event: PointerEvent) => void;
 }
 const resizeCallbackCache = new WeakMap<CanvasItem, ResizeCallbacks>();
 const resizeCallbacksOf = (item: CanvasItem): ResizeCallbacks => {
@@ -2267,6 +2518,7 @@ const resizeCallbacksOf = (item: CanvasItem): ResizeCallbacks => {
     start: (handle) => onResizeStart(item, handle),
     resizing: (x, y, w, h) => onResizing(item, x, y, w, h),
     resizestop: (x, y, w, h) => onResizeStop(item, x, y, w, h),
+    dragstart: (event) => onFloatingHandleDown(item, event),
   };
   resizeCallbackCache.set(item, callbacks);
   return callbacks;
@@ -2306,8 +2558,12 @@ const resizeBlockTo = (item: CanvasItem, size: Partial<BlockSize>) => {
 };
 
 const panCanvasBy = (dx: number, dy: number) => {
-  pan.x += Math.round(dx);
-  pan.y += Math.round(dy);
+  const stepX = Math.round(dx);
+  const stepY = Math.round(dy);
+  if (!stepX && !stepY) return;
+  const baseX = panAnim?.toX ?? (panRafId ? panVisual.x : pan.x);
+  const baseY = panAnim?.toY ?? (panRafId ? panVisual.y : pan.y);
+  animatePanTo(baseX + stepX, baseY + stepY);
 };
 
 const zoomCanvasTo = (value: number) => {
@@ -3221,6 +3477,8 @@ const startTouchPan = ({ x, y }: TouchPoint) => {
   panSession.startClientY = y;
   panSession.startPanX = pan.x;
   panSession.startPanY = pan.y;
+  panVisual.x = pan.x;
+  panVisual.y = pan.y;
   isPanning.value = true;
 };
 
@@ -3457,7 +3715,10 @@ hoverPointerQuery.addEventListener('change', syncHoverPointer);
 // 预览坐标直接写入浮层，避免每帧响应式更新导致整张画布重新渲染
 const addPreviewKey = ref<CanvasItem['component'] | null>(null);
 const addPreviewElement = ref<HTMLElement | null>(null);
-const edgeMarkersRef = ref<{ setPreviewPath: (d: string) => void } | null>(null);
+const edgeMarkersRef = ref<{
+  setPreviewPath: (d: string) => void;
+  setPath: (d: string) => void;
+} | null>(null);
 let previewRafId = 0;
 let previewClientX = 0;
 let previewClientY = 0;
@@ -4069,12 +4330,15 @@ watch(
 // 编辑器嵌在块内拿不到画布选中态，所以选中集变化时派发全局事件
 watch(
   () => [...state.selectedIds].sort().join(','),
-  () =>
+  () => {
     window.dispatchEvent(
       new CustomEvent('Sketile:block-selection', {
         detail: { uuids: [...state.selectedIds] },
       }),
-    ),
+    );
+    // 选中块必须固定为活实例，选中后立刻重算一次虚拟集
+    scheduleVirtualReconcile();
+  },
 );
 
 const onResize = () => {
@@ -4178,8 +4442,7 @@ const panToBlock = (id: string) => {
   const vh = cont?.clientHeight ?? window.innerHeight;
   const cx = (layout.x + layout.w / 2) * zoom.value;
   const cy = (layout.y + layout.h / 2) * zoom.value;
-  pan.x = Math.round(vw / 2 - origin.x - cx);
-  pan.y = Math.round(vh / 2 - origin.y - cy);
+  animatePanTo(vw / 2 - origin.x - cx, vh / 2 - origin.y - cy);
 };
 
 // 新增块在屏幕内不动摄像机，在屏幕外才移动视角
@@ -4263,6 +4526,46 @@ const addComponent = (
 };
 // #endregion 自动布局与添加
 
+// #region 调试：批量生成测试块
+const TEST_BLOCK_LIMIT = 1000;
+const TEST_BLOCK_GAP = 40;
+
+// 压力测试路径：网格从现有内容下方铺开，避免逐块做重叠检查与视口校正
+const addTestBlocks = (count: number, componentKey: CanvasItem['component']): number => {
+  const meta = componentMetaOf(componentKey);
+  const total = Math.min(Math.max(Math.floor(Number(count)) || 0, 0), TEST_BLOCK_LIMIT);
+  if (!meta || total === 0) return 0;
+  const { w, h } = meta.defaultSize;
+  const columns = Math.ceil(Math.sqrt(total));
+  const bounds = itemsBounds.value;
+  const startX = bounds?.minX ?? 0;
+  const startY = bounds ? bounds.maxY + TEST_BLOCK_GAP : 0;
+  const firstUuid = generateBlockUuid();
+  const addedItems: CanvasItem[] = [];
+  for (let index = 0; index < total; index += 1) {
+    const item: CanvasItem = markRaw({
+      uuid: index === 0 ? firstUuid : generateBlockUuid(),
+      component: componentKey,
+      config: meta.defaultConfig(),
+      layout: {
+        x: startX + (index % columns) * (w + TEST_BLOCK_GAP),
+        y: startY + Math.floor(index / columns) * (h + TEST_BLOCK_GAP),
+        w,
+        h,
+      },
+      arranged: true,
+    });
+    state.items.push(item);
+    addedItems.push(item);
+  }
+  recomputeMasks();
+  panToBlock(firstUuid);
+  // 先落占位再渲染，否则视口外的新块会整批挂载真实编辑器
+  reconcileVirtualBlocks(addedItems);
+  return total;
+};
+// #endregion
+
 // #region 插入组件拖出成块
 // 节点名 → 块注册项由注册表声明，画布不感知具体组件类型
 const extractMetaOf = (nodeName: string) => embeddedBlockOf(nodeName);
@@ -4311,13 +4614,22 @@ const onExtractComponent = (event: Event) => {
 
 // #region 编辑器虚拟化
 // ProseMirror 实例带着插件 state、ResizeObserver 与逐块 window 捕获监听，所以视口外的块销毁实例、只留静态快照
-const VIRTUAL_SAFETY_MARGIN = 200;
 const VIRTUAL_IDLE_TIMEOUT_MS = 80;
-const VIRTUAL_SCAN_LIMIT = 48;
+const VIRTUAL_SCAN_LIMIT = 512;
 const VIRTUAL_MIN_IDLE_MS = 1;
+// 预热距离按视口动态计算，再叠加数量预算：密集网格或缩小时也不能把活实例数放大到失控
+const VIRTUAL_MOUNT_RADIUS_RATIO = 0.35;
+const VIRTUAL_MOUNT_RADIUS_MIN = 160;
+const VIRTUAL_MOUNT_RADIUS_MAX = 480;
+const VIRTUAL_RELEASE_RATIO = 1.6;
+const VIRTUAL_SNAPSHOT_RADIUS_RATIO = 2;
+const VIRTUAL_LIVE_BUDGET_BASE = 24;
+const VIRTUAL_LIVE_BUDGET_EXTRA = 12;
+const VIRTUAL_SNAPSHOT_BUDGET_BASE = 64;
+const VIRTUAL_SNAPSHOT_BUDGET_FACTOR = 2;
 
-// 快照表既是"已虚拟化"的标记也是占位内容：从未渲染过的块存空串，回视口时按 config 重建
-const virtualSnapshots = shallowRef<Record<string, string>>({});
+// 快照表既是"已虚拟化"的标记也是占位内容：'' 表示空占位，DOM 节点表示可复用的静态快照
+const virtualSnapshots = shallowRef<Record<string, Node | ''>>({});
 const isVirtualized = (id: string): boolean => virtualSnapshots.value[id] !== undefined;
 
 interface ScrollRecord {
@@ -4329,36 +4641,92 @@ interface ScrollRecord {
 // 块内滚动量随实例一起销毁，所以画布侧留一份：快照克隆与重建后的实例都要还原
 const virtualScrolls = new Map<string, ScrollRecord[]>();
 
-const virtualMarginOf = (viewport: NonNullable<typeof viewRect.value>, isMounted: boolean) => {
-  const width = viewport.right - viewport.left;
-  const height = viewport.bottom - viewport.top;
-  const margin = VIRTUAL_SAFETY_MARGIN * (isMounted ? 2 : 1);
-  return {
-    x: width + margin,
-    y: height + margin,
-  };
-};
-
 // 判定纯走换算公式（不读 DOM 矩形），否则每帧要为 N 个块触发强制布局
-const isBlockNearViewport = (item: CanvasItem, isMounted: boolean): boolean => {
+const screenBoxDistance = (item: CanvasItem): number => {
   const viewport = viewRect.value;
-  if (!viewport) return true;
+  if (!viewport) return 0;
+  const transform = canvasTransform();
   const layout = layoutOf(item);
-  const topLeft = contentToScreen(canvasTransform(), viewport, layout.x, layout.y);
+  const topLeft = contentToScreen(transform, viewport, layout.x, layout.y);
   const bottomRight = contentToScreen(
-    canvasTransform(),
+    transform,
     viewport,
     layout.x + layout.w,
     layout.y + layout.h,
   );
-  const margin = virtualMarginOf(viewport, isMounted);
-  return (
-    topLeft.x < viewport.right + margin.x &&
-    bottomRight.x > viewport.left - margin.x &&
-    topLeft.y < viewport.bottom + margin.y &&
-    bottomRight.y > viewport.top - margin.y
-  );
+  const dx = Math.max(viewport.left - bottomRight.x, topLeft.x - viewport.right, 0);
+  const dy = Math.max(viewport.top - bottomRight.y, topLeft.y - viewport.bottom, 0);
+  return Math.hypot(dx, dy);
 };
+
+interface VirtualMetrics {
+  liveDistance: number;
+  snapshotDistance: number;
+}
+
+let virtualMetrics: VirtualMetrics = { liveDistance: 0, snapshotDistance: 0 };
+const virtualDistances = new Map<CanvasItem, number>();
+const distanceOf = (item: CanvasItem): number =>
+  virtualDistances.get(item) ?? screenBoxDistance(item);
+
+const computeVirtualMetrics = (): VirtualMetrics => {
+  const viewport = viewRect.value;
+  virtualDistances.clear();
+  if (!viewport) return { liveDistance: Infinity, snapshotDistance: Infinity };
+  const width = viewport.right - viewport.left;
+  const height = viewport.bottom - viewport.top;
+  const mountRadius = Math.min(
+    Math.max(Math.min(width, height) * VIRTUAL_MOUNT_RADIUS_RATIO, VIRTUAL_MOUNT_RADIUS_MIN),
+    VIRTUAL_MOUNT_RADIUS_MAX,
+  );
+  const releaseRadius = mountRadius * VIRTUAL_RELEASE_RATIO;
+  const snapshotRadius = releaseRadius * VIRTUAL_SNAPSHOT_RADIUS_RATIO;
+  let visibleCount = 0;
+  const withinSnapshot: number[] = [];
+  state.items.forEach((item) => {
+    const distance = screenBoxDistance(item);
+    virtualDistances.set(item, distance);
+    if (distance === 0) visibleCount += 1;
+    if (distance <= snapshotRadius) withinSnapshot.push(distance);
+  });
+  withinSnapshot.sort((a, b) => a - b);
+  const liveBudget = Math.max(VIRTUAL_LIVE_BUDGET_BASE, visibleCount + VIRTUAL_LIVE_BUDGET_EXTRA);
+  const snapshotBudget = Math.max(
+    VIRTUAL_SNAPSHOT_BUDGET_BASE,
+    visibleCount * VIRTUAL_SNAPSHOT_BUDGET_FACTOR,
+  );
+  const liveBudgetDistance =
+    withinSnapshot.length > liveBudget ? withinSnapshot[liveBudget - 1] : Infinity;
+  const snapshotBudgetDistance =
+    withinSnapshot.length > snapshotBudget ? withinSnapshot[snapshotBudget - 1] : Infinity;
+  return {
+    liveDistance: Math.min(releaseRadius, liveBudgetDistance),
+    snapshotDistance: Math.min(snapshotRadius, snapshotBudgetDistance),
+  };
+};
+
+// 快照节点只在 ghost 元素上挂载；节点本身留在 map 里复用，避免每次重渲染重新解析 HTML
+type GhostHost = HTMLElement & { __ghostSnapshot?: Node | '' };
+const setGhostSnapshot = (el: HTMLElement, value: Node | '' | undefined): void => {
+  const host = el as GhostHost;
+  if (host.__ghostSnapshot === value) return;
+  host.__ghostSnapshot = value;
+  el.replaceChildren();
+  if (value instanceof Node) el.appendChild(value);
+};
+const vBlockSnapshot: Directive<HTMLElement, Node | '' | undefined> = {
+  mounted: (el, binding) => setGhostSnapshot(el, binding.value),
+  updated: (el, binding) => setGhostSnapshot(el, binding.value),
+};
+
+const isBlockRequired = (item: CanvasItem, focusedId: string | null): boolean =>
+  focusedId === item.uuid || isBlockPinned(item);
+
+const shouldBlockBeLive = (item: CanvasItem, focusedId: string | null): boolean =>
+  isBlockRequired(item, focusedId) || distanceOf(item) <= virtualMetrics.liveDistance;
+
+const shouldKeepSnapshot = (item: CanvasItem): boolean =>
+  distanceOf(item) <= virtualMetrics.snapshotDistance;
 
 // 焦点在块内时销毁实例会丢光标与未提交输入，所以按 activeElement 反查（整轮只查一次）
 const focusedUuid = (): string | null =>
@@ -4374,15 +4742,38 @@ const isBlockPinned = (item: CanvasItem): boolean =>
   popupActiveUuid.value === item.uuid ||
   richTextDropTargetId.value === item.uuid;
 
-// 克隆里残留的 contenteditable/tabindex 会让快照仍可聚焦与输入，所以要剔除
-const sanitizeSnapshot = (html: string): string => {
-  const holder = document.createElement('template');
-  holder.innerHTML = html;
-  holder.content.querySelectorAll('[contenteditable], [tabindex]').forEach((el) => {
+// 编辑器光标/选区/朗读辅助层与浮层菜单在静态快照里不显示，留着只会凭空复制节点
+const SNAPSHOT_DROP_SELECTORS =
+  '.cm-cursorLayer, .cm-selectionLayer, .cm-announced, .cm-panels, .cm-tooltip, .cm-dialog, .cm-widgetBuffer, .text-selection-highlight, .block-handle-positioner, .block-handle-popup, .slash-menu, .mention-menu, .inline-block-menu';
+
+const stripSnapshotAttrs = (root: ParentNode): void => {
+  const elements: Element[] = [];
+  if (root instanceof Element) elements.push(root);
+  elements.push(...Array.from(root.querySelectorAll('[contenteditable], [tabindex]')));
+  elements.forEach((el) => {
     el.removeAttribute('contenteditable');
     el.removeAttribute('tabindex');
   });
-  return holder.innerHTML;
+};
+
+// 克隆里残留的 contenteditable/tabindex 会让快照仍可聚焦与输入，所以要剔除
+const sanitizeSnapshotRoot = (root: ParentNode): void => {
+  root.querySelectorAll(SNAPSHOT_DROP_SELECTORS).forEach((el) => el.remove());
+  stripSnapshotAttrs(root);
+};
+
+// 存 DOM 节点而不是 HTML 字符串：再次挂进 ghost 时直接移动节点，省掉序列化与 innerHTML 解析
+const parseSnapshotNode = (html: string): Node | '' => {
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  sanitizeSnapshotRoot(template.content);
+  const nodes = Array.from(template.content.childNodes);
+  if (nodes.length === 0) return '';
+  if (nodes.length === 1) return nodes[0];
+  const wrapper = document.createElement('div');
+  wrapper.className = 'inner-component';
+  wrapper.append(...nodes);
+  return wrapper;
 };
 
 // 可滚动层的类名在两种组件里都稳定（.editor-scroll / .edit-layer / .highlight-layer），所以按类名 + 序号定位
@@ -4406,7 +4797,7 @@ const scrollRecordsOf = (root: HTMLElement): ScrollRecord[] => {
 };
 
 // 销毁前必须先把内容与视觉搬走——实例一去，doc 与 DOM 都取不到
-const virtualizeBlock = (item: CanvasItem): string => {
+const virtualizeBlock = (item: CanvasItem): Node | '' => {
   const root = canvasRef.value?.querySelector<HTMLElement>(
     `.drag-wrapper[data-uuid="${item.uuid}"] .inner-component`,
   );
@@ -4418,7 +4809,10 @@ const virtualizeBlock = (item: CanvasItem): string => {
   if (records.length) virtualScrolls.set(item.uuid, records);
   // 自绘块（canvas/WebGL）的 DOM 克隆是空白，快照内容由块自己给出；空串表示走 DOM 克隆
   const custom = inst?.snapshotHtml?.();
-  return sanitizeSnapshot(custom ? custom : root.outerHTML);
+  if (custom) return parseSnapshotNode(custom);
+  const clone = root.cloneNode(true) as HTMLElement;
+  sanitizeSnapshotRoot(clone);
+  return clone;
 };
 
 const applyScrollRecords = (root: HTMLElement | null, records: ScrollRecord[]): void => {
@@ -4451,7 +4845,7 @@ const restoreScrollsSoon = (ids: string[]): void => {
 // 导出期间必须保住全部活实例，补一次虚拟化就会把未渲染完的 Mermaid 换成源码快照
 let isCapturingExport = false;
 
-type VirtualAction = 'mount' | 'release';
+type VirtualAction = 'mount' | 'release' | 'release-empty' | 'clear-snapshot';
 
 interface VirtualTask {
   id: string;
@@ -4460,37 +4854,68 @@ interface VirtualTask {
 }
 
 const virtualTaskOf = (item: CanvasItem, focusedId: string | null): VirtualTask | null => {
-  const isMounted = !isVirtualized(item.uuid);
-  const isRequired =
-    focusedId === item.uuid || isBlockPinned(item) || isBlockNearViewport(item, isMounted);
-  if (isRequired) return isMounted ? null : { id: item.uuid, item, action: 'mount' };
-  if (isMounted) return { id: item.uuid, item, action: 'release' };
+  const snapshot = virtualSnapshots.value[item.uuid];
+  const isLive = snapshot === undefined;
+  if (shouldBlockBeLive(item, focusedId)) {
+    return isLive ? null : { id: item.uuid, item, action: 'mount' };
+  }
+  if (isLive) {
+    return {
+      id: item.uuid,
+      item,
+      action: shouldKeepSnapshot(item) ? 'release' : 'release-empty',
+    };
+  }
+  if (snapshot !== '' && !shouldKeepSnapshot(item)) {
+    return { id: item.uuid, item, action: 'clear-snapshot' };
+  }
   return null;
 };
 
+// 只有彻底离开快照保留带的虚拟化块才清空快照内容，回到预挂载距离时会按 config 重建真实实例
+const clearVirtualSnapshot = (
+  task: VirtualTask,
+  focusedId: string | null,
+  isLive: boolean,
+): boolean => {
+  if (isLive || isBlockRequired(task.item, focusedId) || shouldKeepSnapshot(task.item))
+    return false;
+  virtualSnapshots.value[task.id] = '';
+  return true;
+};
+
+const releaseVirtualBlock = (
+  task: VirtualTask,
+  focusedId: string | null,
+  isLive: boolean,
+): boolean => {
+  if (!isLive || isBlockRequired(task.item, focusedId) || shouldBlockBeLive(task.item, focusedId))
+    return false;
+  if (task.action === 'release-empty' || !shouldKeepSnapshot(task.item)) {
+    virtualSnapshots.value[task.id] = '';
+    return true;
+  }
+  try {
+    virtualSnapshots.value[task.id] = virtualizeBlock(task.item);
+  } catch (cause) {
+    if (isTauri()) void logError(`虚拟化块失败（${task.id}）：${getErrorMessage(cause)}`);
+    return false;
+  }
+  return true;
+};
+
 const applyVirtualTask = (task: VirtualTask, focusedId: string | null): boolean => {
-  const isMounted = !isVirtualized(task.id);
+  const isLive = virtualSnapshots.value[task.id] === undefined;
+  if (task.action === 'clear-snapshot') {
+    if (!clearVirtualSnapshot(task, focusedId, isLive)) return false;
+    triggerRef(virtualSnapshots);
+    return true;
+  }
   if (task.action === 'mount') {
-    if (
-      isMounted ||
-      (focusedId !== task.id && !isBlockPinned(task.item) && !isBlockNearViewport(task.item, false))
-    )
-      return false;
+    if (isLive || !shouldBlockBeLive(task.item, focusedId)) return false;
     delete virtualSnapshots.value[task.id];
-  } else {
-    if (
-      !isMounted ||
-      focusedId === task.id ||
-      isBlockPinned(task.item) ||
-      isBlockNearViewport(task.item, true)
-    )
-      return false;
-    try {
-      virtualSnapshots.value[task.id] = virtualizeBlock(task.item);
-    } catch (cause) {
-      if (isTauri()) void logError(`虚拟化块失败（${task.id}）：${getErrorMessage(cause)}`);
-      return false;
-    }
+  } else if (!releaseVirtualBlock(task, focusedId, isLive)) {
+    return false;
   }
   triggerRef(virtualSnapshots);
   restoreScrollsSoon([task.id]);
@@ -4499,15 +4924,12 @@ const applyVirtualTask = (task: VirtualTask, focusedId: string | null): boolean 
 
 const seedVirtualPlaceholders = (items: CanvasItem[], includeMounted: boolean) => {
   if (isPanning.value || panRafId !== 0) return;
+  if (!viewRect.value) return;
   let changed = false;
   for (const item of items) {
-    if (
-      isVirtualized(item.uuid) ||
-      (!includeMounted && componentRefs.value[item.uuid]) ||
-      isBlockPinned(item) ||
-      isBlockNearViewport(item, false)
-    )
-      continue;
+    if (isVirtualized(item.uuid)) continue;
+    if (!includeMounted && componentRefs.value[item.uuid]) continue;
+    if (isBlockPinned(item) || distanceOf(item) <= virtualMetrics.liveDistance) continue;
     virtualSnapshots.value[item.uuid] = '';
     changed = true;
   }
@@ -4543,7 +4965,9 @@ const scheduleVirtualSlice = () => {
 };
 
 const startVirtualPass = () => {
-  virtualItems = state.items;
+  virtualMetrics = computeVirtualMetrics();
+  // 按到视口的距离排序后优先处理可见块，避免视口落在数组后段时要先扫完远处的块
+  virtualItems = [...state.items].sort((a, b) => distanceOf(a) - distanceOf(b));
   virtualCursor = 0;
   virtualPassPending = false;
   virtualPassActive = true;
@@ -4574,17 +4998,12 @@ function runVirtualReconcileSlice(deadline: VirtualIdleDeadline) {
   }
   const focusedId = focusedUuid();
   let scanned = 0;
-  while (
-    virtualCursor < virtualItems.length &&
-    scanned < VIRTUAL_SCAN_LIMIT &&
-    (deadline.didTimeout || deadline.timeRemaining() > VIRTUAL_MIN_IDLE_MS)
-  ) {
+  while (virtualCursor < virtualItems.length && scanned < VIRTUAL_SCAN_LIMIT) {
     const item = virtualItems[virtualCursor++];
     scanned += 1;
     const task = virtualTaskOf(item, focusedId);
     if (!task || !applyVirtualTask(task, focusedId)) continue;
-    scheduleVirtualSlice();
-    return;
+    if (deadline.timeRemaining() <= VIRTUAL_MIN_IDLE_MS) break;
   }
   if (virtualCursor < virtualItems.length) {
     scheduleVirtualSlice();
@@ -4598,6 +5017,7 @@ const reconcileVirtualBlocks = (
   includeMounted = false,
 ) => {
   if (isCapturingExport) return;
+  virtualMetrics = computeVirtualMetrics();
   seedVirtualPlaceholders(itemsToSeed, includeMounted);
   startVirtualPass();
 };
@@ -4715,6 +5135,8 @@ const resetDocumentState = () => {
   documentEpoch.value++;
   virtualItems = [];
   virtualCursor = 0;
+  virtualSnapshots.value = {};
+  virtualScrolls.clear();
   state.items = [];
   state.selectedIds = new Set();
   Object.keys(zMap).forEach((id) => delete zMap[id]);
@@ -4750,6 +5172,11 @@ const resetDocumentState = () => {
   selectionBox.value = null;
   pan.x = 0;
   pan.y = 0;
+  panAnim = null;
+  panTargetX = 0;
+  panTargetY = 0;
+  panVisual.x = 0;
+  panVisual.y = 0;
   origin.x = 0;
   origin.y = 0;
   if (zoom.value !== 1) {
@@ -5079,6 +5506,8 @@ onUnmounted(() => {
   if (virtualRafId) cancelAnimationFrame(virtualRafId);
   virtualPassActive = false;
   if (panRafId) cancelAnimationFrame(panRafId);
+  panAnim = null;
+  document.body.classList.remove('canvas-panning');
   canvasContainerRef.value?.removeEventListener('mousedown', handleCanvasMouseDownCapture, true);
   window.removeEventListener('mousedown', onGlobalMouseDownCapture, true);
   window.removeEventListener('mousedown', trackLeftButtonDown, true);
@@ -5219,6 +5648,7 @@ defineExpose({
   blockBasePropsOf,
   setComponentRef,
   addComponent,
+  addTestBlocks,
   setAddPreview,
   copySelection,
   pasteBlocks,
@@ -5461,6 +5891,54 @@ defineExpose({
    刻意不含 paint：会裁剪 RichTextEditor 用负边距外扩 64/80px 的左右 gutter（hover 命中与 popup 参考依赖它） */
 .drag-wrapper {
   contain: layout style;
+}
+
+/* 远块纯元素占位：复刻 ResizeBox/SkCanvasComponentBase 的壳层外观，不创建任何 Vue 组件实例 */
+.block-ghost {
+  position: absolute;
+  box-sizing: border-box;
+  contain: layout style;
+}
+
+.block-ghost .ghost-container {
+  height: 100%;
+  width: 100%;
+  position: relative;
+  overflow: visible;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.15);
+  border-radius: 4px;
+  background-color: rgb(var(--v-theme-surface));
+}
+
+.block-ghost .ghost-content-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 4px;
+  box-sizing: border-box;
+  background-color: transparent;
+  position: relative;
+  z-index: 15;
+}
+
+/* 快照克隆节点没有 SkCanvas 的 scoped 属性，所以这些规则必须走 :deep */
+.block-ghost :deep(.ghost-content-area .inner-component:not(.ghost-snapshot)) {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+}
+
+.block-ghost .ghost-content-area .ghost-snapshot {
+  display: contents;
+}
+
+.block-ghost :deep(.ghost-content-area *) {
+  pointer-events: none !important;
 }
 
 .left-handle {
