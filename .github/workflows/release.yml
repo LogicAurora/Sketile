@@ -68,11 +68,21 @@ jobs:
           if [[ "$CH" == "stable" ]]; then
             VER="$BASE"; PRE=false
           else
-            # 转义 PREFIX 中的点，并用 10# 避免前导零被当作八进制
-            PREFIX_ESCAPED="v${BASE}-${CH}\\."
-            LAST=$(git tag -l "v${BASE}-${CH}.*" | sed "s/^v${BASE}-${CH}\.//" | grep -E '^[0-9]+$' | sort -n | tail -n1 || true)
-            LAST_CLEAN="${LAST:-0}"
-            N=$((10#$LAST_CLEAN + 1))
+            # 序号基线取「匹配的 tag」与「package.json 当前版本」的较大值：tag 被清理后只认 tag 会退回 .1，而本地清单版本号已经走到更高，cargo 会拒绝降级
+            TAG_LAST=$(git tag -l "v${BASE}-${CH}.*" | sed "s/^v${BASE}-${CH}\.//" | grep -E '^[0-9]+$' | sort -n | tail -n1 || true)
+            CUR_VER=$(jq -r '.version // ""' package.json)
+            MANIFEST_LAST=0
+            if [[ "$CUR_VER" == "${BASE}-${CH}."* ]]; then
+              num="${CUR_VER#"${BASE}-${CH}."}"
+              [[ "$num" =~ ^[0-9]+$ ]] && MANIFEST_LAST="$num"
+            fi
+            TAG_LAST="${TAG_LAST:-0}"
+            if (( 10#$TAG_LAST >= 10#$MANIFEST_LAST )); then
+              LAST="$TAG_LAST"
+            else
+              LAST="$MANIFEST_LAST"
+            fi
+            N=$((10#$LAST + 1))
             VER="${BASE}-${CH}.${N}"; PRE=true
           fi
           TAG="v$VER"
@@ -282,10 +292,6 @@ jobs:
         with:
           ref: ${{ github.sha }}
 
-      - name: Install cargo-set-version
-        shell: bash
-        run: cargo install cargo-set-version --locked
-
       - name: Inject version
         shell: bash
         env:
@@ -310,9 +316,21 @@ jobs:
             fs.writeFileSync(p1, JSON.stringify(c, null, 2) + "\n");
             console.log("Injected version into tauri.conf.json:", V);
           '
-          cargo set-version --manifest-path src-tauri/Cargo.toml "$V"
-          # workspace lock 里 [[package]] name = "Sketile" 的版本不会跟着变
-          cargo update -p Sketile --manifest-path src-tauri/Cargo.toml --precise "$V" || true
+          node -e '
+            const fs = require("fs");
+            const V = process.env.V;
+            const targets = [
+              ["src-tauri/Cargo.toml", /(^version = ")[^"]*("$)/m],
+              // 根 workspace 的 Cargo.lock 里只有 Sketile 要跟着改，src-wasm 是独立版本号
+              ["Cargo.lock", /(name = "Sketile"\nversion = ")[^"]*(")/],
+            ];
+            for (const [file, pattern] of targets) {
+              const text = fs.readFileSync(file, "utf8");
+              if (!pattern.test(text)) throw new Error(`未匹配到版本字段: ${file}`);
+              fs.writeFileSync(file, text.replace(pattern, `$1${V}$2`));
+            }
+            console.log("Injected version into Rust manifests:", V);
+          '
 
       - name: Configure signing env (only if secrets set)
         shell: bash
@@ -466,7 +484,7 @@ jobs:
           pacman -Syu --noconfirm --needed \
             git nodejs rust bun sudo github-cli \
             webkit2gtk-4.1 gtk3 hicolor-icon-theme shared-mime-info \
-            clang pipewire
+            clang pipewire wasm-pack rust-wasm
           useradd -m builder
           echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
 
