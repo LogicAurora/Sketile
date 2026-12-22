@@ -6,7 +6,6 @@ import {
   mdiWindowMaximize,
   mdiWindowClose,
   mdiFormatListBulleted,
-  mdiCalendarBlankOutline,
   mdiCogOutline,
   mdiHomeOutline,
   mdiFolderMultipleOutline,
@@ -521,11 +520,13 @@ function navigateFromMenu(path: string) {
           :prepend-icon="mdiChartTimelineVariant"
           @click="navigateFromMenu('/stats')"
         />
-        <v-list-item
-          :prepend-icon="mdiCalendarBlankOutline"
-          title="记事板"
-          @click="navigateFromMenu('/board')"
-        />
+        <!-- 
+          <v-list-item
+            :prepend-icon="mdiCalendarBlankOutline"
+            title="记事板"
+            @click="navigateFromMenu('/board')"
+          />
+        -->
         <v-list-item
           :prepend-icon="mdiCogOutline"
           title="设置"

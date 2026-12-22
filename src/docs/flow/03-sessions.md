@@ -1,4 +1,4 @@
-<!-- 最后验证: 2026-12-20 -->
+<!-- 最后验证: 2026-12-21 -->
 
 # 03 交互会话状态机（SkCanvas 内部）
 
@@ -17,7 +17,7 @@
 > 批注绘制（`AnnotationLayer` 内的 `isDrawing`）是第 6 个会话，但它挂在 `.annotation-catcher` 上并 `stopPropagation`，
 > 不参与上面五个会话的优先级判定；批注模式开启时 `startSelection` 直接短路。详见 12-annotation。
 >
-> 手动/触摸平移的 `applyPan` 每帧只追赶目标位移的 60%（`PAN_FOLLOW_RATIO`），残差 ≤1px 时吸齐：掉帧时画布不会一帧瞬移，松手后插值继续收敛到目标（`stopPan` 只结束会话）。收敛期间虚拟化视同平移中，只挂载不销毁。
+> 手动/触摸平移由 `updatePan` 用 rAF 合并到每帧一次，`applyPan` 直接把最新目标取整后命令式写 transform（严格跟手，不做逐帧插值追赶，松手后不会再滑一段）；`stopPan` 结束会话，若还有未落地的合并帧，由 `applyPan` 收尾并提交 `pan`。
 > 平移期间不写响应式 `pan`：只更新 `panVisual` 并命令式写 `.canvas` / 点阵 / floating-layer 的 transform，`finishPanGesture` 才一次性提交 `pan`、移除 `canvas-panning` 并派发 `Sketile:canvas-transform`；中途任何重渲染的样式函数都读 `activePan()` 保持视觉一致。
 > 程序化移动（`panToBlock` / `panBy`）走 `animatePanTo`：160–320ms 缓出补帧，期间同样只写 `panVisual` 与命令式样式，结束才提交 `pan` 并重算虚拟集；连续调用会把步进累加到当前动画目标。
 

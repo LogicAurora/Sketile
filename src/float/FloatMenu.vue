@@ -3,13 +3,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import { onMounted, onUnmounted, ref } from 'vue';
 import { emit } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import {
-  mdiCameraOutline,
-  mdiCogOutline,
-  mdiMicrophoneOutline,
-  mdiOpenInNew,
-  mdiPower,
-} from '@mdi/js';
+import { mdiCameraOutline, mdiCogOutline, mdiOpenInNew, mdiPower } from '@mdi/js';
 
 type MenuAction = 'capture' | 'open-main' | 'settings' | 'exit';
 
@@ -62,7 +56,9 @@ onUnmounted(() => stopFocusListener?.());
           @click="selectAction('open-main')"
         />
         <v-divider class="my-1" />
-        <v-list-item :prepend-icon="mdiMicrophoneOutline" title="会议记录" disabled />
+        <!-- 
+          <v-list-item :prepend-icon="mdiMicrophoneOutline" title="会议记录" disabled />
+        -->
         <v-list-item :prepend-icon="mdiCogOutline" title="设置" @click="selectAction('settings')" />
         <v-list-item :prepend-icon="mdiPower" title="退出整个应用" @click="selectAction('exit')" />
       </v-list>

@@ -132,8 +132,8 @@ const FEATURE_GROUPS = [
       },
       {
         icon: mdiFolderMultipleOutline,
-        title: '便签集与记事板',
-        subtitle: '首页管理本地笔记文件；便签集按工作区浏览，记事板汇总近期动态。',
+        title: '便签集',
+        subtitle: '首页管理本地笔记文件；便签集按工作区浏览。',
       },
     ],
   },

@@ -1,4 +1,4 @@
-<!-- 最后验证: 2026-12-20 -->
+<!-- 最后验证: 2026-12-21 -->
 
 # 05 块生命周期
 
@@ -45,7 +45,6 @@ flowchart TD
 ```
 
 > 以下情况永不虚拟化：选中 / 拖拽中 / resize 中 / popup 打开 / 富文本落点目标。
-
 > 富文本沉浸模式只改变块的呈现位置：根节点 Teleport 到 `body` 并以 `fixed` 铺满视口，块本身仍保持选中、不参与虚拟化；退出时重新按块尺寸还原。根换成 Teleport 后父级的 `resizestart / resizing / resizestop / dragstart` 监听不会自动落到块壳，`RichTextEditor` 用 `useAttrs()` 合并进 `shellProps` 显式转发。
 
 ## 图 5.3 虚拟化任务扫描与空闲分片
@@ -115,7 +114,7 @@ flowchart TD
   I --> J["光标超出视口底部 → panBy(0, -over)"]
 ```
 
-> `heightChangable` 由块组件注册项声明（富文本 autoHeight 时不可改高），画布与 base 共用同一判定；`isPanning` 由 `getViewData` 提供，拖拽平移期间组件不跟随光标。
+> `heightChangable` 由块组件注册项声明（富文本 autoHeight 时不可改高），画布与 base 共用同一判定；`isPanning` 由 `getViewData` 提供，拖拽平移期间组件不跟随光标；光标跟随只在 `document.activeElement` 落在本块编辑器内时执行，虚拟化重新挂载或后台测高触发的自动高度同步不得平移画布。
 > 拖宽度手柄期间内容的 `resizeTo({ height })` 会被画布每帧重算覆盖，所以 `applyResizeLayout` 对不可改高的块改用当前 `layout.h`（内容刚回填的值），会话结束后块高才不会被拉回起始高度。
 > 组件自己调用 `resizeTo` 不受 changable 拦截；自动大小（如图片块）在尺寸落定后把两轴都置为不可变，手柄随之收掉。
 >

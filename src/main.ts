@@ -34,11 +34,6 @@ const routes = [
     meta: { level: 2, title: '回顾与统计' },
   },
   {
-    path: '/board',
-    component: () => import('./Views/NoteBoard.vue'),
-    meta: { level: 2, title: '记事板' },
-  },
-  {
     path: '/editor/:fileName',
     name: 'editor',
     component: loadEditorComponent,

@@ -252,6 +252,8 @@ const knockVersion = useSecretKnock(openDeveloperTab);
 
     <AboutUpdatePanel />
 
+    <v-divider class="my-6" />
+
     <section class="settings-section credits-section">
       <div class="settings-section-head">
         <div>

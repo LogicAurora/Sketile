@@ -1109,11 +1109,6 @@ const updatePan = (e: MouseEvent) => {
   if (panRafId) return;
   panRafId = requestAnimationFrame(applyPan);
 };
-// 每帧只追赶目标位移的一部分：掉帧时画布不会一帧瞬移一大段，松手后也自然收尾
-const PAN_FOLLOW_RATIO = 0.6;
-// 亚像素残差直接吸齐，否则插值会一直停在整数目标差 1px 的地方
-const PAN_SETTLE_DISTANCE = 1;
-
 const finishPanGesture = () => {
   panAnim = null;
   pan.x = Math.round(panVisual.x);
@@ -1125,27 +1120,18 @@ const finishPanGesture = () => {
   scheduleVirtualReconcile();
 };
 
+// updatePan 已用 rAF 合并成每帧一次，这里直接落到最新目标：画布严格跟手，松手后不会再有残余追赶
 const applyPan = () => {
   panRafId = 0;
-  const deltaX = panTargetX - panVisual.x;
-  const deltaY = panTargetY - panVisual.y;
   // 亚像素平移会致界面模糊，所以落定值取整
-  if (Math.abs(deltaX) <= PAN_SETTLE_DISTANCE && Math.abs(deltaY) <= PAN_SETTLE_DISTANCE) {
-    panVisual.x = Math.round(panTargetX);
-    panVisual.y = Math.round(panTargetY);
-    writePanVisualStyle();
-    syncVisualEdgeMarkers();
-    if (!panSession.active) finishPanGesture();
-    return;
-  }
-  panVisual.x = Math.round(panVisual.x + deltaX * PAN_FOLLOW_RATIO);
-  panVisual.y = Math.round(panVisual.y + deltaY * PAN_FOLLOW_RATIO);
+  panVisual.x = Math.round(panTargetX);
+  panVisual.y = Math.round(panTargetY);
   writePanVisualStyle();
   syncVisualEdgeMarkers();
-  panRafId = requestAnimationFrame(applyPan);
+  if (!panSession.active) finishPanGesture();
 };
 
-// 新会话从当前视觉位置起算，所以先把没走完的插值一次对齐
+// 新会话从当前视觉位置起算，所以先把上一轮未落地的目标一次对齐
 const settlePan = () => {
   const animation = panAnim;
   panAnim = null;

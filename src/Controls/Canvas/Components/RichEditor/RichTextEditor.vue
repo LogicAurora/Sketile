@@ -2088,6 +2088,8 @@ const followCursor = (cursorY: number) => {
   const canvas = baseRef.value?.canvasController;
   const view = canvas?.getViewData();
   if (!view?.viewport || view.isPanning) return;
+  // 只有正在本块输入时才跟随：虚拟化挂载/后台测高的自动高度同步不能把画布拽走
+  if (!editorDom?.contains(document.activeElement)) return;
   // 屏幕 y = 容器顶 + content*zoom + origin + pan，与画布侧几何同公式
   const cursorBottom =
     view.viewport.top + view.block.y * view.zoom + view.origin.y + view.pan.y + cursorY;
