@@ -96,7 +96,7 @@ jobs:
             replaceFirst("src-tauri/Cargo.toml", /^version = ".*"$/m, `version = "${version}"`);
             replaceFirst("src-tauri/tauri.conf.json", /^  "version": ".*",$/m, `  "version": "${version}",`);
             // 工作区成员版本写在 [[package]] 块里，Cargo.toml 改了它不会跟着变
-            replaceFirst("Cargo.lock", /(name = "Sketile"\nversion = ")[^"]*(")/, `$1${version}$2`);
+            replaceFirst("Cargo.lock", /(name = "Sketile"\r?\nversion = ")[^"]*(")/, `$1${version}$2`);
             // Arch 的 pkgver 不允许连字符，预发布号用点号分隔；新版本从 pkgrel=1 重新计数
             const pkgver = version.replace(/-/g, ".");
             replaceFirst("packaging/arch/PKGBUILD", /^pkgver=.*$/m, `pkgver=${pkgver}`);
