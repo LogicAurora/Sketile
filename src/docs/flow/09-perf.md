@@ -126,7 +126,7 @@ flowchart LR
 - 画布压测入口在编辑器“更多操作”菜单（仅开发者模式），走 `SkCanvas.addTestBlocks`：网格批量 push 后只调一次 `recomputeMasks`，并在渲染前用 `reconcileVirtualBlocks` 给视口外的新块落占位，避免整批挂载真实编辑器
 - 块列表的模板事件绑定必须写成 `回调缓存(item).member`（成员表达式）；写成 `fn(item)` 会被编译器包成逐次渲染的新闭包，迫使每个块外壳每帧更新，千块时会直接卡死主线程
 - 虚拟化分三档：live 走完整组件链，ghost（snapshot/empty）只渲染纯元素 `div.block-ghost`，不再挂 PluginBlockHost/BlockShell/SkCanvasComponentBase 链；新增块类型不得假设 virtualized 时仍有组件实例
-- 预热距离按视口动态计算并叠加数量预算（`computeVirtualMetrics`：`mountRadius = clamp(min(vw,vh)*0.35,160,480)`，`releaseRadius = *1.6`，`snapshotRadius = *2`；`liveBudget = max(24, visible+12)`，`snapshotBudget = max(64, visible*2)`）；调策略只改常量，别退回按视口宽高扩边或无限累计快照
+- 预热距离按视口动态计算并叠加数量预算（`computeVirtualMetrics`：`mountRadius = clamp(min(vw,vh)*0.35,160,480)`，`releaseRadius = *1.6`，`snapshotRadius = *2`；`liveBudget = max(24, visible+12)`，`snapshotBudget = max(64, visible*2)`；挂载按 `mountRadius`、已挂载块退到 `releaseRadius` 之外才释放，做迟滞）；调策略只改常量，别退回按视口宽高扩边或无限累计快照
 - 快照存 DOM 节点（`cloneNode(true)` + 遍历删属性/辅助层）而不是 `outerHTML` 字符串，ghost 用 `v-block-snapshot` 指令复用；自定义 `snapshot()` 才需要解析 HTML
 - 手动平移期间不写响应式 `pan`：`applyPan` 只改 `panVisual` 并命令式写 `.canvas` / 点阵 / floating-layer 的 transform，按位移阈值用 `ViewportEdgeMarkers.setPath` 更新提示，`finishPanGesture` 才提交 `pan` 并派发 `canvas-transform`；模板里的 `canvasStyle()/dotsStyle()/canvasFloatingLayerStyle()` 是函数而非 computed，确保中途重渲染也拿到当前 `panVisual`
 - 程序化平移（`panToBlock` / `panBy`）统一走 `animatePanTo` 缓出补帧（160–320ms）；动画期间与手动平移一样只命令式写 transform，落定再提交 `pan` 并派发事件

@@ -42,8 +42,11 @@ pub fn remove_setting(key: String) -> Result<(), String> {
     write_settings(&settings)
 }
 
+#[cfg(target_os = "linux")]
 const DMABUF_RENDERER_MODE_SETTING_KEY: &str = "advanced.dmabufRendererMode";
+#[cfg(target_os = "linux")]
 const DMABUF_RENDERER_MODE_DISABLE_RENDERER: &str = "disable-renderer";
+#[cfg(target_os = "linux")]
 const DMABUF_RENDERER_MODE_FORCE_SHM: &str = "force-shm";
 
 /// 在 GTK/WebKitGTK 初始化前套用需要重启才生效的图形开关。

@@ -4656,11 +4656,16 @@ const screenBoxDistance = (item: CanvasItem): number => {
 };
 
 interface VirtualMetrics {
-  liveDistance: number;
+  mountDistance: number;
+  releaseDistance: number;
   snapshotDistance: number;
 }
 
-let virtualMetrics: VirtualMetrics = { liveDistance: 0, snapshotDistance: 0 };
+let virtualMetrics: VirtualMetrics = {
+  mountDistance: 0,
+  releaseDistance: 0,
+  snapshotDistance: 0,
+};
 const virtualDistances = new Map<CanvasItem, number>();
 const distanceOf = (item: CanvasItem): number =>
   virtualDistances.get(item) ?? screenBoxDistance(item);
@@ -4668,7 +4673,8 @@ const distanceOf = (item: CanvasItem): number =>
 const computeVirtualMetrics = (): VirtualMetrics => {
   const viewport = viewRect.value;
   virtualDistances.clear();
-  if (!viewport) return { liveDistance: Infinity, snapshotDistance: Infinity };
+  if (!viewport)
+    return { mountDistance: Infinity, releaseDistance: Infinity, snapshotDistance: Infinity };
   const width = viewport.right - viewport.left;
   const height = viewport.bottom - viewport.top;
   const mountRadius = Math.min(
@@ -4695,8 +4701,10 @@ const computeVirtualMetrics = (): VirtualMetrics => {
     withinSnapshot.length > liveBudget ? withinSnapshot[liveBudget - 1] : Infinity;
   const snapshotBudgetDistance =
     withinSnapshot.length > snapshotBudget ? withinSnapshot[snapshotBudget - 1] : Infinity;
+  // 挂载用 mountRadius、释放用更大的 releaseRadius，形成迟滞，避免块停在阈值附近反复换手
   return {
-    liveDistance: Math.min(releaseRadius, liveBudgetDistance),
+    mountDistance: Math.min(mountRadius, liveBudgetDistance),
+    releaseDistance: Math.min(releaseRadius, liveBudgetDistance),
     snapshotDistance: Math.min(snapshotRadius, snapshotBudgetDistance),
   };
 };
@@ -4719,7 +4727,10 @@ const isBlockRequired = (item: CanvasItem, focusedId: string | null): boolean =>
   focusedId === item.uuid || isBlockPinned(item);
 
 const shouldBlockBeLive = (item: CanvasItem, focusedId: string | null): boolean =>
-  isBlockRequired(item, focusedId) || distanceOf(item) <= virtualMetrics.liveDistance;
+  isBlockRequired(item, focusedId) || distanceOf(item) <= virtualMetrics.mountDistance;
+
+const shouldReleaseBlock = (item: CanvasItem, focusedId: string | null): boolean =>
+  !isBlockRequired(item, focusedId) && distanceOf(item) > virtualMetrics.releaseDistance;
 
 const shouldKeepSnapshot = (item: CanvasItem): boolean =>
   distanceOf(item) <= virtualMetrics.snapshotDistance;
@@ -4856,6 +4867,7 @@ const virtualTaskOf = (item: CanvasItem, focusedId: string | null): VirtualTask 
     return isLive ? null : { id: item.uuid, item, action: 'mount' };
   }
   if (isLive) {
+    if (!shouldReleaseBlock(item, focusedId)) return null;
     return {
       id: item.uuid,
       item,
@@ -4885,8 +4897,7 @@ const releaseVirtualBlock = (
   focusedId: string | null,
   isLive: boolean,
 ): boolean => {
-  if (!isLive || isBlockRequired(task.item, focusedId) || shouldBlockBeLive(task.item, focusedId))
-    return false;
+  if (!isLive || !shouldReleaseBlock(task.item, focusedId)) return false;
   if (task.action === 'release-empty' || !shouldKeepSnapshot(task.item)) {
     virtualSnapshots.value[task.id] = '';
     return true;
@@ -4925,7 +4936,7 @@ const seedVirtualPlaceholders = (items: CanvasItem[], includeMounted: boolean) =
   for (const item of items) {
     if (isVirtualized(item.uuid)) continue;
     if (!includeMounted && componentRefs.value[item.uuid]) continue;
-    if (isBlockPinned(item) || distanceOf(item) <= virtualMetrics.liveDistance) continue;
+    if (isBlockPinned(item) || distanceOf(item) <= virtualMetrics.mountDistance) continue;
     virtualSnapshots.value[item.uuid] = '';
     changed = true;
   }

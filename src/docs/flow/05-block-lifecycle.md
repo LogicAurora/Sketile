@@ -1,4 +1,4 @@
-<!-- 最后验证: 2026-12-21 -->
+<!-- 最后验证: 2026-12-23 -->
 
 # 05 块生命周期
 
@@ -39,7 +39,7 @@ flowchart TD
   E -->|是| Z
   E -->|否| F{"richTextDropTargetId === item.uuid?"}
   F -->|是| Z
-  F -->|否| G{"distanceOf(item) <= liveDistance<br/>或 focusedUuid 命中?"}
+  F -->|否| G{"distanceOf(item) <= mountDistance<br/>（已挂载块按 releaseDistance 释放）或 focusedUuid 命中?"}
   G -->|是| Z
   G -->|否| H["false 走 ghost 占位"]
 ```
@@ -70,7 +70,7 @@ flowchart TD
   M --> E
 ```
 
-> 预热距离动态计算：`mountRadius = clamp(min(vw, vh) * 0.35, 160, 480)`，`releaseRadius = mountRadius * 1.6` 做迟滞，`snapshotRadius = releaseRadius * 2`；同时叠加数量预算：`liveBudget = max(24, visibleCount + 12)`、`snapshotBudget = max(64, visibleCount * 2)`，按距离取第 K 个作为实际阈值。密集网格、缩放到 0.5、窗口变大都不会让活实例数失控。
+> 预热距离动态计算：`mountRadius = clamp(min(vw, vh) * 0.35, 160, 480)`，`releaseRadius = mountRadius * 1.6` 做迟滞（挂载用 `mountRadius`、已挂载块退到 `releaseRadius` 之外才释放），`snapshotRadius = releaseRadius * 2`；同时叠加数量预算：`liveBudget = max(24, visibleCount + 12)`、`snapshotBudget = max(64, visibleCount * 2)`，按距离取第 K 个作为实际阈值。密集网格、缩放到 0.5、窗口变大都不会让活实例数失控。
 > 新增远端块在首次渲染前只做纯元素空占位；实例换手在 idle slice 的空闲时间预算内批量执行，优先处理最近视口的块；平移期间暂停挂载与销毁，继续平移会中止旧视口扫描，停下后按最新视口重新计算。
 > Vue 组件与 DOM 仍必须在主线程实例化；这里通过主动让出主线程降低单次阻塞，不是 Worker 后台挂载。
 > 插件配置/快照回调失败时记录块 UUID 并保留当前实例，扫描继续处理后续块，避免 idle pass 卡在活动状态。

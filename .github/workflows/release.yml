@@ -444,9 +444,23 @@ jobs:
           version: 'latest'
 
       - uses: swatinem/rust-cache@v2
-        with: { workspaces: './src-tauri -> target' }
+        # 仓库根是 Cargo workspace，target 在根目录；写 ./src-tauri -> target 会指到不存在的 src-tauri/target
+        with: { workspaces: '. -> target' }
 
       - run: bun install --frozen-lockfile
+
+      - name: Clean stale bundle scratch
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        run: |
+          # FIXME: Tauri 上游 issue #14622
+          # 缓存恢复回来的 NSIS 暂存目录可能是只读或句柄未释放，tauri-bundler 的 remove_dir_all 会以 Access denied 失败
+          foreach ($dir in @('target/release/nsis', 'target/release/bundle')) {
+            if (Test-Path $dir) {
+              Get-ChildItem -Force -Recurse $dir | ForEach-Object { $_.Attributes = 'Normal' }
+              Remove-Item -Force -Recurse $dir
+            }
+          }
 
       - name: Build & upload to draft
         uses: tauri-apps/tauri-action@v1
@@ -464,7 +478,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: bundles-${{ matrix.name }}
-          path: src-tauri/target/**/release/bundle/
+          # target 在仓库根 workspace 下，不在 src-tauri/target
+          path: target/**/release/bundle/
           retention-days: 7
 
   arch-package:
