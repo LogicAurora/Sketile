@@ -62,7 +62,7 @@ const gitCommit = import.meta.env.VITE_GIT_HASH || '未知';
 const environment = isWebEnv ? '浏览器预览' : 'Tauri 桌面应用';
 const storageUsage = ref('');
 
-const testNoteCount = ref(DEFAULT_TEST_NOTE_COUNT);
+const testNoteCount = ref<string | number>(DEFAULT_TEST_NOTE_COUNT);
 const isPerfBusy = ref(false);
 const noteHint = ref('');
 const perfHint = ref('');
@@ -204,7 +204,10 @@ function clearHomeData() {
 
 // 批量造样本只为压列表渲染与逐条取元信息的开销，只允许在浏览器端跑
 async function generateTestNotes() {
-  const count = Math.min(Math.max(Math.floor(testNoteCount.value) || 1, 1), MAX_TEST_NOTE_COUNT);
+  const count = Math.min(
+    Math.max(Math.floor(Number(testNoteCount.value)) || 1, 1),
+    MAX_TEST_NOTE_COUNT,
+  );
   await createTestNotes(count);
   invalidateNoteSetEntries();
   noteHint.value = `已生成 ${count} 个测试便签`;

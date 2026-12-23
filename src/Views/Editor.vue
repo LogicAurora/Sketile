@@ -404,7 +404,7 @@ const TEST_BLOCK_LIMIT = 1000;
 const TEST_BLOCK_DEFAULT_COUNT = 50;
 
 const isTestBlocksOpen = ref(false);
-const testBlockCount = ref(TEST_BLOCK_DEFAULT_COUNT);
+const testBlockCount = ref<string | number>(TEST_BLOCK_DEFAULT_COUNT);
 const testBlockComponent = ref('RichTextEditor');
 const testBlockOptions = computed(() =>
   CANVAS_COMPONENTS.map(({ key, title }) => ({ key, title })),
@@ -415,7 +415,10 @@ const openTestBlocksDialog = () => {
 };
 
 const createTestBlocks = () => {
-  const count = Math.min(Math.max(Math.floor(testBlockCount.value) || 0, 0), TEST_BLOCK_LIMIT);
+  const count = Math.min(
+    Math.max(Math.floor(Number(testBlockCount.value)) || 0, 0),
+    TEST_BLOCK_LIMIT,
+  );
   const created = SkCRef.value?.addTestBlocks(count, testBlockComponent.value) ?? 0;
   if (created === 0) {
     showHint('生成失败：请检查数量与块类型');
