@@ -16,6 +16,12 @@ import { MAX_IMAGE_BYTES, imageExtensionOf } from '../../ImageBlock/imageConfig.
 
 const FETCH_TIMEOUT_MS = 8000;
 const CODE_LANGUAGE_PATTERN = /(?:language|lang)-([\w+#.-]+)/i;
+const MERMAID_LANGUAGES = new Set(['mermaid', 'mmd']);
+// 部分网站把源码放在 class="mermaid" 的 pre 上，没有 language- 前缀
+const MERMAID_CLASS_PATTERN = /(?:^|\s)mermaid(?:\s|$)/i;
+// 按首行图表类型声明判定，避免把普通文本误当 mermaid 源码
+const MERMAID_DIAGRAM_PATTERN =
+  /^\s*(?:(?:graph|flowchart(?:-elk)?)\s+(?:TD|TB|BT|RL|LR)\b|sequenceDiagram\b|classDiagram(?:-v2)?\b|stateDiagram(?:-v2)?\b|erDiagram\b|journey\b|gantt\b|pie\b|quadrantChart\b|requirementDiagram\b|gitGraph\b|mindmap\b|timeline\b|xychart-beta\b|block-beta\b|sankey-beta\b|packet-beta\b|architecture-beta\b|C4(?:Context|Container|Component|Dynamic|Deployment)\b)/;
 const DATA_URL_PATTERN = /^data:([^;,]+)(;base64)?,(.*)$/s;
 const SUPPORTED_CODE_LANGUAGES = new Set([
   'plaintext',
@@ -97,6 +103,14 @@ export const looksLikeMarkdown = (text: string): boolean => {
   });
 };
 
+// 直接粘贴 mermaid 源码时也生成图表块，而不是留成纯文本
+export const looksLikeMermaid = (text: string): boolean => {
+  const firstLine = text
+    .split(/\r?\n/)
+    .find((line) => line.trim() && !line.trim().startsWith('%%'));
+  return !!firstLine && MERMAID_DIAGRAM_PATTERN.test(firstLine);
+};
+
 const createEmbedElement = (
   nodeName: string,
   configOverrides: Record<string, unknown> = {},
@@ -121,18 +135,29 @@ const stripExternalEmbedMarkers = (container: HTMLElement): void => {
   });
 };
 
+const extractCodeLanguage = (className: string): string =>
+  CODE_LANGUAGE_PATTERN.exec(className)?.[1]?.toLowerCase() ?? '';
+
+const isMermaidCode = (className: string): boolean =>
+  MERMAID_LANGUAGES.has(extractCodeLanguage(className)) || MERMAID_CLASS_PATTERN.test(className);
+
 const detectCodeLanguage = (className: string): string => {
-  const matched = CODE_LANGUAGE_PATTERN.exec(className)?.[1]?.toLowerCase() ?? '';
+  const matched = extractCodeLanguage(className);
   const language = CODE_LANGUAGE_ALIASES[matched] ?? matched;
   return SUPPORTED_CODE_LANGUAGES.has(language) ? language : 'plaintext';
+};
+
+const createPreEmbed = (className: string, code: string): HTMLElement | null => {
+  if (isMermaidCode(className)) return createEmbedElement('MermaidBlock', { code: code.trim() });
+  return createEmbedElement('CodeBlock', { code, language: detectCodeLanguage(className) });
 };
 
 const convertCodeBlocks = (container: HTMLElement): void => {
   container.querySelectorAll('pre').forEach((pre) => {
     const codeElement = pre.querySelector('code');
     const code = (codeElement ?? pre).textContent ?? '';
-    const language = detectCodeLanguage(`${pre.className} ${codeElement?.className ?? ''}`);
-    const embed = createEmbedElement('CodeBlock', { code, language });
+    const className = `${pre.className} ${codeElement?.className ?? ''}`;
+    const embed = createPreEmbed(className, code);
     pre.replaceWith(embed ?? document.createTextNode(code));
   });
 };
@@ -316,6 +341,15 @@ const runPaste = async (view: EditorView, input: PasteInput): Promise<void> => {
 const imageFilesOf = (clipboard: DataTransfer): File[] =>
   Array.from(clipboard.files).filter((file) => file.type.startsWith('image/'));
 
+const pasteMermaid = (view: EditorView, code: string): void => {
+  const container = document.createElement('div');
+  const embed = createEmbedElement('MermaidBlock', { code: code.trim() });
+  if (!embed) return;
+  container.appendChild(embed);
+  const slice = parseSliceFromContainer(view, container);
+  if (slice) dispatchSlice(view, slice);
+};
+
 // VS Code 等 markdown 编辑器复制时会同时给语法高亮的 HTML 和纯文本，识别出 markdown 后要用纯文本
 const hasRichHtmlContent = (html: string): boolean =>
   /<(?:table|pre|h[1-6]|ul|ol|li|blockquote|p|strong|em|b|i|a|code)[\s>]/i.test(html);
@@ -328,10 +362,16 @@ const handlePaste = (view: EditorView, event: ClipboardEvent): boolean => {
   if (rawHtml.includes('data-pm-slice')) return false;
   const html = rawHtml.trim() ? rawHtml : '';
   const text = clipboard.getData('text/plain');
-  const useMarkdown = looksLikeMarkdown(text) && (!html || !hasRichHtmlContent(html));
+  const useMermaid = !html && looksLikeMermaid(text);
+  const useMarkdown =
+    !useMermaid && looksLikeMarkdown(text) && (!html || !hasRichHtmlContent(html));
   const useHtml = !!html && !useMarkdown;
-  const files = useHtml || useMarkdown ? [] : imageFilesOf(clipboard);
-  if (!useHtml && !useMarkdown && !files.length) return false;
+  const files = useHtml || useMarkdown || useMermaid ? [] : imageFilesOf(clipboard);
+  if (!useHtml && !useMarkdown && !files.length && !useMermaid) return false;
+  if (useMermaid) {
+    pasteMermaid(view, text);
+    return true;
+  }
   void runPaste(view, {
     html: useHtml ? html : '',
     text,

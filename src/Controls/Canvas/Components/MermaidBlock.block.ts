@@ -4,6 +4,7 @@ import { escapeHtml } from '../../../utils/escapeHtml.ts';
 import type { MermaidBlockConfig } from '../Registry/canvasComponents.ts';
 import { MERMAID_BLOCK_CONSTRAINTS } from '../Registry/componentConstraints.ts';
 import { defineBlock } from '../Sdk/defineBlock.ts';
+import MermaidBlockEmbed from './MermaidBlock/MermaidBlockEmbed.vue';
 import { peekMermaidSvg } from './MermaidBlock/mermaidRenderer.ts';
 
 const SNAPSHOT_STYLE =
@@ -22,6 +23,12 @@ export default defineBlock<MermaidBlockConfig>({
   }),
   defaultSize: { w: 480, h: 320 },
   statusHintOf: () => '编辑 Mermaid 代码',
+  embed: {
+    nodeName: 'MermaidBlock',
+    component: MermaidBlockEmbed,
+    toProps: (config) => ({ code: config.code }),
+    fromProps: (props) => ({ code: String(props.code ?? '') }),
+  },
   snapshot: (config, root) => {
     const source = String(config.code ?? '');
     const svg = peekMermaidSvg(source) ?? root?.querySelector('.mermaid-preview svg')?.outerHTML;

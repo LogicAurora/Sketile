@@ -12,6 +12,7 @@ import {
   mdiFormatQuoteClose,
   mdiMathIntegral,
   mdiMinus,
+  mdiSitemapOutline,
   mdiTable,
 } from '@mdi/js';
 import {
@@ -21,6 +22,7 @@ import {
   AutocompletePositioner,
   AutocompleteRoot,
 } from 'prosekit/vue/autocomplete';
+import { embeddedBlockOf } from '../../../Sdk/blockRegistry.ts';
 import type { EditorCommands } from '../extension.ts';
 
 interface SlashMenuItem {
@@ -176,6 +178,18 @@ const SLASH_ITEMS: SlashMenuItem[] = [
     keywords: 'biaoge',
     run: (commands) => {
       commands.insertVueComponent('TableBlock', {});
+    },
+  },
+  {
+    label: 'Mermaid 图表',
+    description: '流程图 / 时序图等',
+    icon: mdiSitemapOutline,
+    trigger: 'mermaid',
+    keywords: 'mermaid diagram chart liuchengtu tubiao',
+    run: (commands) => {
+      const definition = embeddedBlockOf('MermaidBlock');
+      const props = definition?.embed?.toProps(definition.defaultConfig()) ?? { code: '' };
+      commands.insertVueComponent('MermaidBlock', props);
     },
   },
 ];

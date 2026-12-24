@@ -78,7 +78,7 @@ flowchart LR
 - 粘贴/复制走节点 spec 的 `toDOM` / `parseDOM`：`data-uuid` 需过 `isValidComponentUuid`，`data-props` 解析失败退回空对象，
   宽度高度非法值退回默认值。编辑器内 Ctrl+C/V 由 `embedPasteRule` 在 `transformPasted` 阶段换新 uuid 并复制数据目录（拖拽搬家除外）；
   画布复制块时由 `remapEmbedUuids` 做同样处理。输入 `+` 触发 `PlusMenu`（同 `/`、`@` 的 Autocomplete 输入菜单），候选来自注册表声明了 `embed` 的块，选中后经 `insertVueComponent` 插入。外部富文本 / markdown 粘贴由 `clipboardPastePlugin` 的 `handlePaste` 接管：
-  HTML 经 DOMPurify 清洗，`pre` / `table` / `img` 转成对应内嵌块节点，纯文本仅识别出 markdown 语法时才转富文本；
+  HTML 经 DOMPurify 清洗，`pre` / `table` / `img` 转成对应内嵌块节点（`pre` 的 mermaid 语言生成 `MermaidBlock`），纯文本识别出 markdown 或 mermaid 源码时才转富文本 / 图表块；
   内部复制仍靠 `data-pm-slice` 让行默认解析路径。
 - 拖出成块（`Sketile:extract-component`）携带 `detail.uuid`，画布直接沿用该 uuid 新建块，组件数据目录无需搬迁；
   仅当 uuid 已被占用（节点被复制过）时才新起 uuid 并 `copyComponentFiles` 复制目录。

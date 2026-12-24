@@ -491,6 +491,19 @@ jobs:
             Write-Host "Cleaned Tauri global cache: $tauriCache"
           }
 
+      - name: Pre-create & unlock Tauri cache directory (Windows)
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        run: |
+          $tauriCache = "$env:LOCALAPPDATA\tauri"
+          if (Test-Path $tauriCache) {
+            Remove-Item -Recurse -Force $tauriCache -ErrorAction SilentlyContinue
+          }
+          New-Item -Path $tauriCache -ItemType Directory -Force | Out-Null
+          # 显式授予当前用户完全控制，避免继承的异常 ACL
+          icacls $tauriCache /grant "$($env:USERNAME):(OI)(CI)F" /T /Q
+          Write-Host "Prepared Tauri cache: $tauriCache"
+
       - name: Show actual Tauri CLI version
         shell: bash
         run: |
