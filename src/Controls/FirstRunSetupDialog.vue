@@ -313,8 +313,10 @@ function goToStep(nextStep: number) {
               <v-divider />
               <v-row align="center" no-gutters>
                 <v-col cols="12" sm="8">
-                  <div class="text-subtitle-1 font-weight-medium">自适应光标</div>
-                  <div class="setup-caption">光标会贴合按钮与文本输入框，关闭后恢复系统光标。</div>
+                  <div class="text-subtitle-1 font-weight-medium">自适应光标（实验性）</div>
+                  <div class="setup-caption">
+                    光标会贴合按钮与文本输入框，开启后使用自适应光标。
+                  </div>
                 </v-col>
                 <v-col cols="12" sm="4" class="d-flex justify-sm-end mt-2 mt-sm-0">
                   <v-switch

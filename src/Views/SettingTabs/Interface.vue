@@ -166,10 +166,8 @@ onUnmounted(() => {
     <section class="settings-section">
       <div class="settings-section-head">
         <div>
-          <div class="settings-section-title">自适应光标</div>
-          <div class="settings-section-caption">
-            光标会贴合按钮与文本输入框，关闭后恢复系统光标。
-          </div>
+          <div class="settings-section-title">自适应光标（实验性）</div>
+          <div class="settings-section-caption">光标会贴合按钮与文本输入框，开启后使用。</div>
         </div>
       </div>
       <v-switch

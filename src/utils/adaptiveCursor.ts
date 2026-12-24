@@ -4,7 +4,7 @@ import { getSetting, setSetting } from './settingsStore';
 
 export const ADAPTIVE_CURSOR_SETTING_KEY = 'adaptive-cursor-enabled';
 
-export const isAdaptiveCursorEnabled = ref(true);
+export const isAdaptiveCursorEnabled = ref(false);
 
 export async function loadAdaptiveCursorPreference(): Promise<void> {
   const saved = await getSetting<unknown>(ADAPTIVE_CURSOR_SETTING_KEY);
