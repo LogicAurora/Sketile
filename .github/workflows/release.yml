@@ -449,17 +449,34 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
-      - name: Clean stale bundle scratch
+      - name: Ensure latest Tauri CLI (fix Access is denied)
+        shell: bash
+        run: bun add -D @tauri-apps/cli@latest
+
+      - name: Clean Tauri caches & stale processes (Windows)
         if: matrix.platform == 'windows-latest'
         shell: pwsh
         run: |
-          # FIXME: Tauri 上游 issue #14622
-          # 缓存恢复回来的 NSIS 暂存目录可能是只读或句柄未释放，tauri-bundler 的 remove_dir_all 会以 Access denied 失败
+          # FIXME Tauri构建权限问题
+          # 1. 结束可能占用文件的残留进程（例如上次构建异常退出）
+          foreach ($proc in @('Sketile', 'makensis')) {
+            Get-Process -Name $proc -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+
+          # 2. 清理项目内 bundle/nsis 临时目录（保留你原有的逻辑）
           foreach ($dir in @('target/release/nsis', 'target/release/bundle')) {
             if (Test-Path $dir) {
               Get-ChildItem -Force -Recurse $dir | ForEach-Object { $_.Attributes = 'Normal' }
-              Remove-Item -Force -Recurse $dir
+              Remove-Item -Force -Recurse $dir -ErrorAction SilentlyContinue
             }
+          }
+
+          # 3. 清理 Tauri 全局 NSIS 缓存（避免旧的只读工具干扰）
+          $tauriCache = "$env:LOCALAPPDATA\tauri"
+          if (Test-Path $tauriCache) {
+            Get-ChildItem -Force -Recurse $tauriCache | ForEach-Object { $_.Attributes = 'Normal' }
+            Remove-Item -Force -Recurse $tauriCache -ErrorAction SilentlyContinue
+            Write-Host "Cleaned Tauri global cache: $tauriCache"
           }
 
       - name: Build & upload to draft
