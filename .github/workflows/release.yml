@@ -453,6 +453,18 @@ jobs:
         shell: bash
         run: bun add -D @tauri-apps/cli@latest
 
+      - name: Verify tauri-bundler version
+        shell: bash
+        run: |
+          # 尝试在 Cargo.lock 中查找 tauri-bundler 的版本
+          BUNDLER_VER=$(grep -A1 'name = "tauri-bundler"' Cargo.lock | grep 'version' | head -1 | cut -d'"' -f2 || true)
+          echo "Detected tauri-bundler version in Cargo.lock: ${BUNDLER_VER:-not found}"
+          # 如果版本低于 2.10.5，强制更新
+          if [[ -n "$BUNDLER_VER" ]] && [[ "$(printf '%s\n' "2.10.5" "$BUNDLER_VER" | sort -V | head -n1)" != "2.10.5" ]]; then
+            echo "tauri-bundler 版本过低，尝试更新..."
+            cargo update -p tauri-bundler
+          fi
+
       - name: Clean Tauri caches & stale processes (Windows)
         if: matrix.platform == 'windows-latest'
         shell: pwsh
@@ -479,6 +491,13 @@ jobs:
             Write-Host "Cleaned Tauri global cache: $tauriCache"
           }
 
+      - name: Show actual Tauri CLI version
+        shell: bash
+        run: |
+          bun tauri --version || true
+          # 同时检查 cargo 安装的 cli（如果存在）
+          cargo tauri --version 2>/dev/null || true
+
       - name: Build & upload to draft
         uses: tauri-apps/tauri-action@v1
         env:
@@ -489,6 +508,7 @@ jobs:
           releaseId: ${{ needs.build.outputs.release_id }}
           releaseAssetNamePattern: '[name]-[platform]-[arch][setup][ext]'
           args: ${{ matrix.args }} ${{ env.BUNDLE_ARGS }}
+          tauriScript: 'bun tauri'
 
       - name: Backup artifacts
         if: always()

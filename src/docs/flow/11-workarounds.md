@@ -1,4 +1,4 @@
-<!-- 最后验证: 2026-11-29 -->
+<!-- 最后验证: 2026-12-24 -->
 
 # 11 Workarounds
 
@@ -18,6 +18,7 @@ flowchart TB
   H["floating-ui 在 0 尺寸间跳变"] --> H1["ui-hidden 用 visibility/opacity"]
   I["拖拽期逐帧 patch 卡顿"] --> I1["markRaw + 命令式写 DOM"]
   J["Tauri Linux WebKitGTK 无 DnD"] --> J1["useBlockDrag 自实现指针拖拽"]
+  K["点击处理里换 DOM（代码块切编辑态）"] --> K1["target 脱离文档，用 composedPath 找块壳"]
 ```
 
 ## 图 11.2 -9999 伪事件机制
@@ -48,6 +49,7 @@ sequenceDiagram
 - `document.body.classList`：跨组件全局 lock
 - 实测比值代替公式：兼容浏览器差异
 - `!important` 大量出现：覆盖第三方库内联样式
+- `e.composedPath()` 找块壳：事件监听之间会跑微任务，块在自己的 click 里换掉 DOM 后 target 已脱离文档，`closest` 爬不到 `.drag-wrapper`
 
 ## 维护提示
 

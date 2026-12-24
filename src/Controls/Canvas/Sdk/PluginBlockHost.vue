@@ -74,6 +74,7 @@ const ctx: BlockContext = {
   setCommands: (commands) => {
     commandsRef.value = commands;
   },
+  focus: () => props.base.handlers.focusBlock(),
 };
 
 // 块组件根是 BlockShell，它从这份描述里取壳层属性与虚拟化状态

@@ -4,6 +4,7 @@
       :code="config.code"
       :language="config.language"
       :read-only="ctx.readOnly"
+      @update:focus="focusBlock"
       @update:code="onCodeChange"
       @update:language="onLanguageChange"
     />
@@ -21,6 +22,10 @@ import CodeBlockEditor from './CodeBlock/CodeBlockEditor.vue';
 
 const ctx = useBlockContext<CodeBlockConfig>();
 const config = computed(() => ctx.config);
+
+const focusBlock = () => {
+  ctx.focus();
+};
 
 // 逐字符写入只换 config，不触发结构性几何刷新
 const onCodeChange = (code: string) => {

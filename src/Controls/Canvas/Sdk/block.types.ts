@@ -43,6 +43,8 @@ export interface BlockContext<TConfig extends Record<string, unknown> = Record<s
   setDropHandlers: (handlers: BlockDropHandlers | null) => void;
   /** 块内自持编辑器（如 ProseMirror）时，把命令对象交给画布工具栏 */
   setCommands: (commands: unknown) => void;
+  /** 块内进入编辑等主动交互时，请画布把该块设为选中并置顶 */
+  focus: () => void;
 }
 
 /** html = 克隆块内 DOM；none = 只留占位；函数 = 自绘静态 HTML（canvas/WebGL 类必须用这个，root 为当前块内 DOM） */

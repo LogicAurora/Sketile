@@ -72,6 +72,7 @@ interface CodeBlockEditorProps {
 interface CodeBlockEditorEmits {
   (e: 'update:code', value: string): void;
   (e: 'update:language', value: string): void;
+  (e: 'update:focus'): void;
 }
 
 interface LanguageOption {
@@ -253,6 +254,7 @@ const enterEdit = async (): Promise<void> => {
   if (props.readOnly || isEditing.value) return;
   isEditing.value = true;
   await nextTick();
+  emit('update:focus');
   createEditor();
 };
 

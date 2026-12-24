@@ -1,4 +1,4 @@
-<!-- 最后验证: 2026-11-08 -->
+<!-- 最后验证: 2026-12-24 -->
 
 # 02 BlockContext
 
@@ -23,6 +23,7 @@ const ctx = useBlockContext<TodoConfig>();
 | `panBy(dx, dy)` / `zoomTo(z)` | 平移/缩放画布（`z` 范围 0.5–3）                             |
 | `readOnly`                    | 只读态（响应式 getter）                                     |
 | `isActive`                    | 是否处于选中态                                              |
+| `focus()`                     | 请求画布把本块设为选中并置顶，块内编辑器主动进入编辑时调用  |
 | `setDropHandlers(handlers)`   | 注册后块才能接收画布拖入                                    |
 
 ## 写配置

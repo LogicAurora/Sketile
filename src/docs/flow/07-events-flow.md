@@ -1,4 +1,4 @@
-<!-- 最后验证: 2026-12-19 -->
+<!-- 最后验证: 2026-12-24 -->
 
 # 07 事件连锁反应
 
@@ -44,6 +44,9 @@ flowchart TD
   A --> K["selectedOutlineItems 重算"]
   A --> L["blockZ 重算（选中提层）"]
 ```
+
+> 块内编辑器自行接管输入时（如代码块从静态高亮切到编辑态）调 `ctx.focus()` → `handlers.focusBlock` → 写 `selectedIds` 并 `bringToTop`，
+> 再走 `focusBlockContent` 聚焦块内 `.ProseMirror` / `textarea`；这条路径不走 click，所以选中态不会等点击事件补上。
 
 ## 图 7.3 拖拽开始/结束的全局信号
 

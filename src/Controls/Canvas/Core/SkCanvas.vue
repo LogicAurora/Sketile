@@ -2589,6 +2589,7 @@ const interactionHandlersOf = (item: CanvasItem): BlockInteractionHandlers => {
     getCanvasView: () => canvasViewOf(item),
     writeConfig: (patch) => writeItemConfig(item, patch),
     updateConfig: (patch) => updateItemConfig(item, patch),
+    focusBlock: () => focusBlockItem(item),
   };
   interactionHandlerCache.set(item, handlers);
   return handlers;
@@ -3877,6 +3878,14 @@ const focusBlockContent = (id: string) => {
     if (ta) ta.focus({ preventScroll: true });
   });
 };
+
+// 块内编辑器接管输入时同步画布选中态，否则浮层仍停在上一个块上
+const focusBlockItem = (item: CanvasItem) => {
+  if (!isEditMode.value) return;
+  state.selectedIds = new Set([item.uuid]);
+  bringToTop(item.uuid);
+  focusBlockContent(item.uuid);
+};
 // #endregion 选中与聚焦
 
 // 记录 popup 所在块 uuid，以便只隐藏该块的 tm 手柄
@@ -4238,6 +4247,18 @@ const focusBlockOnClick = (id: string, target: HTMLElement) => {
   focusBlockContent(id);
 };
 
+// 点击处理里切换 DOM 的块（如代码块从静态视图切到编辑态）会在两个监听之间跑微任务，
+// 冒泡到画布时 target 已脱离文档、爬不到 .drag-wrapper，所以按派发时快照的 composedPath 找块壳
+const wrapperFromEventPath = (e: MouseEvent): HTMLElement | null => {
+  const hit = e
+    .composedPath()
+    .find(
+      (node): node is HTMLElement =>
+        node instanceof HTMLElement && node.classList.contains('drag-wrapper'),
+    );
+  return hit ?? null;
+};
+
 const handleCanvasClick = (e: MouseEvent) => {
   const pressedInTextEditor = pressInTextEditor;
   pressInTextEditor = false;
@@ -4248,7 +4269,7 @@ const handleCanvasClick = (e: MouseEvent) => {
     return;
   }
   if (target.closest('.handle, .drag-handle, .side-settings, .snap-paperclip, .toolbar')) return;
-  const id = target.closest<HTMLElement>('.drag-wrapper')?.dataset.uuid;
+  const id = wrapperFromEventPath(e)?.dataset.uuid;
   if (id && state.items.some((item) => item.uuid === id)) {
     if (!isEditMode.value) return;
     selectOnClick(id, e);

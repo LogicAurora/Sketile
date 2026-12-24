@@ -1,4 +1,4 @@
-<!-- 最后验证: 2026-12-20 -->
+<!-- 最后验证: 2026-12-24 -->
 
 # 02 跨组件契约
 
@@ -68,6 +68,7 @@ flowchart LR
 | `applyConfig(config)`                    | 覆盖内存 config                                         | 载入文档                      |
 | `resolveDropAtElement` / `scrollContent` | 由块组件调 `ctx.setDropHandlers` 注册                   | 接收画布拖入                  |
 | `ctx.getView()`                          | 读画布视图                                              | 插件不接触 DOM 坐标与原始事件 |
+| `ctx.focus()`                            | 块内编辑接管输入时调，画布选中并置顶该块、聚焦其内容    | 选中态不被前一个块占住        |
 | `blockUuid` prop                         | 嵌入节点自带 uuid，附件类块用它开组件目录               | 富文本内读写组件数据          |
 | `onUpdateProps(patch)`                   | 一次合并多个 props                                      | 表格 / 任务等结构化块         |
 | `EMBED_SETTINGS_HOST_KEY`                | 插入块设置面板的 Teleport 宿主（`Ref<HTMLElement>`）    | 块作者提供自己的设置 UI       |

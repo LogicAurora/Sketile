@@ -49,6 +49,8 @@ export interface BlockInteractionHandlers {
   getCanvasView: () => CanvasViewData;
   writeConfig: (patch: Partial<WidgetConfig>) => void;
   updateConfig: (patch: Partial<WidgetConfig>) => void;
+  /** 块内编辑器接管输入时把选中态与层级同步回画布 */
+  focusBlock: () => void;
 }
 
 export const COMPONENT_CONTROLLER_KEY: InjectionKey<BlockComponentController> =

@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "Sketile"
-version = "0.0.0-alpha.0"
+version = "0.0.1-alpha.6"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
