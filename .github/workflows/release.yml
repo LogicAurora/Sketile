@@ -449,60 +449,39 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
-      - name: Ensure latest Tauri CLI (fix Access is denied)
-        shell: bash
-        run: bun add -D @tauri-apps/cli@latest
-
-      - name: Verify tauri-bundler version
-        shell: bash
-        run: |
-          # 尝试在 Cargo.lock 中查找 tauri-bundler 的版本
-          BUNDLER_VER=$(grep -A1 'name = "tauri-bundler"' Cargo.lock | grep 'version' | head -1 | cut -d'"' -f2 || true)
-          echo "Detected tauri-bundler version in Cargo.lock: ${BUNDLER_VER:-not found}"
-          # 如果版本低于 2.10.5，强制更新
-          if [[ -n "$BUNDLER_VER" ]] && [[ "$(printf '%s\n' "2.10.5" "$BUNDLER_VER" | sort -V | head -n1)" != "2.10.5" ]]; then
-            echo "tauri-bundler 版本过低，尝试更新..."
-            cargo update -p tauri-bundler
-          fi
-
-      - name: Clean Tauri caches & stale processes (Windows)
+      - name: Pre-provision NSIS tools as Admin (Windows)
         if: matrix.platform == 'windows-latest'
         shell: pwsh
         run: |
-          # FIXME Tauri构建权限问题
-          # 1. 结束可能占用文件的残留进程（例如上次构建异常退出）
-          foreach ($proc in @('Sketile', 'makensis')) {
-            Get-Process -Name $proc -ErrorAction SilentlyContinue | Stop-Process -Force
+          $ErrorActionPreference = 'Stop'
+          $nsisVersion = '3.13'  # 可根据需要调整版本
+          $nsisPath = "$env:LOCALAPPDATA\tauri\nsis-$nsisVersion"
+
+          # 1. 清理旧缓存
+          if (Test-Path $nsisPath) {
+            Remove-Item -Path $nsisPath -Recurse -Force -ErrorAction SilentlyContinue
           }
 
-          # 2. 清理项目内 bundle/nsis 临时目录（保留你原有的逻辑）
-          foreach ($dir in @('target/release/nsis', 'target/release/bundle')) {
-            if (Test-Path $dir) {
-              Get-ChildItem -Force -Recurse $dir | ForEach-Object { $_.Attributes = 'Normal' }
-              Remove-Item -Force -Recurse $dir -ErrorAction SilentlyContinue
-            }
-          }
+          # 2. 创建目录并授予当前用户完全控制权
+          New-Item -Path $nsisPath -ItemType Directory -Force | Out-Null
+          $acl = Get-Acl $nsisPath
+          $rule = New-Object System.Security.AccessControl.FileSystemAccessRule(
+            $env:USERNAME, "FullControl", "ContainerInherit,ObjectInherit", "None", "Allow"
+          )
+          $acl.SetAccessRule($rule)
+          Set-Acl -Path $nsisPath -AclObject $acl
 
-          # 3. 清理 Tauri 全局 NSIS 缓存（避免旧的只读工具干扰）
-          $tauriCache = "$env:LOCALAPPDATA\tauri"
-          if (Test-Path $tauriCache) {
-            Get-ChildItem -Force -Recurse $tauriCache | ForEach-Object { $_.Attributes = 'Normal' }
-            Remove-Item -Force -Recurse $tauriCache -ErrorAction SilentlyContinue
-            Write-Host "Cleaned Tauri global cache: $tauriCache"
-          }
+          # 3. 手动下载并解压 NSIS
+          $nsisZip = "$env:TEMP\nsis-$nsisVersion.zip"
+          $nsisUrl = "https://github.com/tauri-apps/binary-releases/releases/download/nsis-$nsisVersion/nsis-$nsisVersion.zip"
+          Invoke-WebRequest -Uri $nsisUrl -OutFile $nsisZip -UseBasicParsing
+          Expand-Archive -Path $nsisZip -DestinationPath $nsisPath -Force
 
-      - name: Pre-create & unlock Tauri cache directory (Windows)
-        if: matrix.platform == 'windows-latest'
-        shell: pwsh
-        run: |
-          $tauriCache = "$env:LOCALAPPDATA\tauri"
-          if (Test-Path $tauriCache) {
-            Remove-Item -Recurse -Force $tauriCache -ErrorAction SilentlyContinue
+          # 4. 验证关键文件
+          if (-not (Test-Path "$nsisPath\makensis.exe")) {
+            throw "NSIS provisioning failed: makensis.exe not found."
           }
-          New-Item -Path $tauriCache -ItemType Directory -Force | Out-Null
-          # 显式授予当前用户完全控制，避免继承的异常 ACL
-          icacls $tauriCache /grant "$($env:USERNAME):(OI)(CI)F" /T /Q
-          Write-Host "Prepared Tauri cache: $tauriCache"
+          Write-Host "NSIS tools successfully provisioned at $nsisPath"
 
       - name: Show actual Tauri CLI version
         shell: bash
