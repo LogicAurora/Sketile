@@ -1,6 +1,6 @@
 pkgbase = sketile
 	pkgdesc = 把想法放上无限画布
-	pkgver = 0.0.1.alpha.6
+	pkgver = 0.0.1.alpha.1
 	pkgrel = 1
 	url = https://github.com/LogicAurora/Sketile
 	install = sketile.install
@@ -19,7 +19,7 @@ pkgbase = sketile
 	depends = shared-mime-info
 	options = !lto
 	options = !debug
-	source = Sketile-0.0.1.alpha.6.tar.gz
+	source = Sketile-0.0.1.alpha.1.tar.gz
 	sha256sums = SKIP
 
 pkgname = sketile

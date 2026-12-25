@@ -1,7 +1,7 @@
 # Maintainer: LogicAurora <noreply@github.com>
 pkgname=sketile
 _pkgname=Sketile
-pkgver=0.0.1.alpha.6
+pkgver=0.0.1.alpha.1
 pkgrel=1
 pkgdesc='把想法放上无限画布'
 arch=('x86_64' 'aarch64')
