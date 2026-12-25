@@ -449,40 +449,6 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
-      - name: Pre-provision NSIS tools as Admin (Windows)
-        if: matrix.platform == 'windows-latest'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $nsisVersion = '3.13'  # 可根据需要调整版本
-          $nsisPath = "$env:LOCALAPPDATA\tauri\nsis-$nsisVersion"
-
-          # 1. 清理旧缓存
-          if (Test-Path $nsisPath) {
-            Remove-Item -Path $nsisPath -Recurse -Force -ErrorAction SilentlyContinue
-          }
-
-          # 2. 创建目录并授予当前用户完全控制权
-          New-Item -Path $nsisPath -ItemType Directory -Force | Out-Null
-          $acl = Get-Acl $nsisPath
-          $rule = New-Object System.Security.AccessControl.FileSystemAccessRule(
-            $env:USERNAME, "FullControl", "ContainerInherit,ObjectInherit", "None", "Allow"
-          )
-          $acl.SetAccessRule($rule)
-          Set-Acl -Path $nsisPath -AclObject $acl
-
-          # 3. 手动下载并解压 NSIS
-          $nsisZip = "$env:TEMP\nsis-$nsisVersion.zip"
-          $nsisUrl = "https://github.com/tauri-apps/binary-releases/releases/download/nsis-$nsisVersion/nsis-$nsisVersion.zip"
-          Invoke-WebRequest -Uri $nsisUrl -OutFile $nsisZip -UseBasicParsing
-          Expand-Archive -Path $nsisZip -DestinationPath $nsisPath -Force
-
-          # 4. 验证关键文件
-          if (-not (Test-Path "$nsisPath\makensis.exe")) {
-            throw "NSIS provisioning failed: makensis.exe not found."
-          }
-          Write-Host "NSIS tools successfully provisioned at $nsisPath"
-
       - name: Show actual Tauri CLI version
         shell: bash
         run: |

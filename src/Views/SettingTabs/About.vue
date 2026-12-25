@@ -290,7 +290,7 @@ const knockVersion = useSecretKnock(openDeveloperTab);
           </a>
           — Copyright © 2024 Excalidraw · SIL Open Font License 1.1 ·
           <a
-            href="https://github.com/LogicAurora/Sketile/blob/main/license/Excalifont/OFL.txt"
+            href="https://github.com/LogicAurora/Sketile/blob/main/licenses/Excalifont/OFL.txt"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -303,7 +303,7 @@ const knockVersion = useSecretKnock(openDeveloperTab);
           </a>
           — Copyright © 2020–2024 LXGW；Copyright © 2014 Nozomi Seto · SIL Open Font License 1.1 ·
           <a
-            href="https://github.com/LogicAurora/Sketile/blob/main/license/%E5%B0%8F%E8%B5%96%E5%AD%97%E4%BD%93/OFL.txt"
+            href="https://github.com/LogicAurora/Sketile/blob/main/licenses/%E5%B0%8F%E8%B5%96%E5%AD%97%E4%BD%93/OFL.txt"
             target="_blank"
             rel="noopener noreferrer"
           >

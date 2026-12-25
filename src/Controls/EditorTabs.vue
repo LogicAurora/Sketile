@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { mdiChevronDown, mdiCircleSmall, mdiClose, mdiNoteTextOutline } from '@mdi/js';
+import { mdiChevronDown, mdiClose, mdiNoteTextOutline } from '@mdi/js';
 
 import { Z_LAYER } from './Canvas/Core/zIndex';
 import { activeTabKey, editorTabs, isEditorTabUnsaved, type EditorTab } from '../utils/editorTabs';
@@ -11,7 +11,10 @@ const emit = defineEmits<{
 }>();
 
 const isMenuOpen = ref(false);
-const hasUnsavedTabs = computed(() => editorTabs.value.some((tab) => isEditorTabUnsaved(tab.key)));
+const unsavedCount = computed(
+  () => editorTabs.value.filter((tab) => isEditorTabUnsaved(tab.key)).length,
+);
+const hasUnsavedTabs = computed(() => unsavedCount.value > 0);
 
 function selectTab(tab: EditorTab): void {
   isMenuOpen.value = false;
@@ -41,24 +44,36 @@ function closeTab(tab: EditorTab): void {
         location="bottom end"
         transition="slide-y-transition"
         :close-on-content-click="false"
+        offset="8"
       >
         <template #activator="{ props: activatorProps }">
-          <v-badge :model-value="hasUnsavedTabs" dot color="warning" offset-x="6" offset-y="6">
+          <v-badge
+            :model-value="hasUnsavedTabs"
+            :content="unsavedCount > 9 ? '9+' : unsavedCount"
+            color="warning"
+            location="top right"
+          >
             <v-btn
               v-bind="activatorProps"
-              v-tooltip:bottom="'切换标签'"
-              :icon="mdiChevronDown"
+              v-tooltip:right="'切换标签'"
               :aria-expanded="isMenuOpen"
               :aria-label="`切换标签（共 ${editorTabs.length} 个）`"
+              icon
               size="small"
               variant="tonal"
               class="editor-tabs-trigger"
-              :class="{ 'editor-tabs-trigger--open': isMenuOpen }"
-            />
+            >
+              <v-icon
+                :icon="mdiChevronDown"
+                size="20"
+                class="editor-tabs-trigger-icon"
+                :class="{ 'editor-tabs-trigger-icon--open': isMenuOpen }"
+              />
+            </v-btn>
           </v-badge>
         </template>
 
-        <v-list density="compact">
+        <v-list density="compact" class="editor-tabs-menu">
           <v-list-item
             v-for="tab in editorTabs"
             :key="tab.key"
@@ -66,19 +81,22 @@ function closeTab(tab: EditorTab): void {
             :prepend-icon="mdiNoteTextOutline"
             @click="selectTab(tab)"
           >
-            <v-list-item-title>{{ tab.title }}</v-list-item-title>
+            <v-list-item-title class="text-body-2">{{ tab.title }}</v-list-item-title>
             <template #append>
-              <v-icon
+              <v-chip
                 v-if="isEditorTabUnsaved(tab.key)"
-                :icon="mdiCircleSmall"
-                size="small"
+                size="x-small"
                 color="warning"
+                variant="tonal"
+                class="mr-1"
                 title="有未保存的修改"
                 aria-label="有未保存的修改"
-              />
+              >
+                未保存
+              </v-chip>
               <v-btn
                 :icon="mdiClose"
-                size="small"
+                size="x-small"
                 variant="text"
                 aria-label="关闭标签"
                 @click.stop="closeTab(tab)"
@@ -94,16 +112,21 @@ function closeTab(tab: EditorTab): void {
 <style scoped>
 .editor-tabs-anchor {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  top: 12px;
+  left: 12px;
   pointer-events: auto;
 }
 
-.editor-tabs-trigger {
-  transition: transform 200ms ease;
+.editor-tabs-menu {
+  min-width: 240px;
+  max-width: 320px;
 }
 
-.editor-tabs-trigger--open {
+.editor-tabs-trigger-icon {
+  transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.editor-tabs-trigger-icon--open {
   transform: rotate(180deg);
 }
 </style>
