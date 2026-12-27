@@ -802,7 +802,30 @@ fn serialize_skn_body_xml(skn: SketileFileBody) -> Result<String, quick_xml::SeE
 
 #[cfg(test)]
 mod tests {
-    use super::{NoteFileLocation, WorkspaceLocation};
+    use super::{
+        NoteFileLocation, WorkspaceLocation, deserialize_skn_meta_xml, serialize_skn_meta_xml,
+    };
+    use crate::sketile_note_struct::SketileFileMeta;
+
+    #[test]
+    fn reads_meta_without_tags() {
+        let xml = "<meta><title>无标签</title><description></description></meta>";
+        let meta = deserialize_skn_meta_xml(xml).unwrap();
+        assert_eq!(meta.title, "无标签");
+        assert!(meta.tag.is_empty());
+    }
+
+    #[test]
+    fn roundtrips_meta_with_empty_tags() {
+        let meta = SketileFileMeta {
+            title: "无标签".into(),
+            description: String::new(),
+            tag: Vec::new(),
+        };
+        let xml = serialize_skn_meta_xml(meta).unwrap();
+        let parsed = deserialize_skn_meta_xml(&xml).unwrap();
+        assert!(parsed.tag.is_empty());
+    }
 
     #[test]
     fn deserializes_workspace_variants() {

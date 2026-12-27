@@ -458,20 +458,28 @@ const loadTargets = async () => {
         location,
       };
     });
-  targets.value = [...workspaceTargets.flat(), ...externalTargets];
+  const loaded = [...workspaceTargets.flat(), ...externalTargets];
   const lastTarget = await getSetting<string>(TARGET_KEY).catch(() => undefined);
-  targetKey.value = targets.value.some((item) => item.key === lastTarget)
-    ? lastTarget!
-    : (targets.value[0]?.key ?? '');
+  targets.value = loaded;
+  targetKey.value =
+    [targetKey.value, lastTarget].find(
+      (candidate) => candidate && loaded.some((item) => item.key === candidate),
+    ) ??
+    loaded[0]?.key ??
+    '';
 };
 
-const loadTargetsOnce = () => {
-  if (didLoadTargets) return;
+const refreshTargets = () => {
   didLoadTargets = true;
   void loadTargets().catch((error) => {
     didLoadTargets = false;
     errorText.value = String(error);
   });
+};
+
+const loadTargetsOnce = () => {
+  if (didLoadTargets) return;
+  refreshTargets();
 };
 
 const displayFrame = async (frame: Frame) => {
@@ -637,6 +645,8 @@ onMounted(async () => {
   stopCaptureLoading = await listen('capture-loading', () => {
     isPreparingFrame.value = true;
     errorText.value = '';
+    // 截图窗口常驻隐藏，每次启动会话都重取一遍，别拿上次的便签列表
+    refreshTargets();
   });
   stopFrame = await listen<Frame>('capture-frame', (event) => void displayFrame(event.payload));
   stopShortcutError = await listen<string>(

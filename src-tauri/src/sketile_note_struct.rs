@@ -5,9 +5,10 @@ use serde::{Deserialize, Serialize};
 pub struct SketileFileMeta {
     #[serde(rename = "title")]
     pub title: String,
-    #[serde(rename = "description")]
+    #[serde(rename = "description", default)]
     pub description: String,
-    #[serde(rename = "tag")]
+    // 无标签的归档里不含 tag 节点，缺省按空列表读，否则整份元信息解析失败
+    #[serde(rename = "tag", default)]
     pub tag: Vec<String>,
 }
 
