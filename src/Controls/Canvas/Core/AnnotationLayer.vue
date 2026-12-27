@@ -127,7 +127,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue';
 
 import {
   smoothPressureStrokeWasm,
@@ -233,7 +233,11 @@ let selectionSession: SelectionSession | null = null;
 let resizeFrameId = 0;
 let pendingResizePoint: Point | null = null;
 
-const blockMap = computed(() => new Map(props.blocks.map(({ uuid, rect }) => [uuid, rect])));
+// 拖拽期画布逐帧推块位置，只让本组件重渲染连接线，避免整张画布重建 vnode
+const dragBlocks = shallowRef<AnnotationBlock[] | null>(null);
+const currentBlocks = (): AnnotationBlock[] => dragBlocks.value ?? props.blocks;
+
+const blockMap = computed(() => new Map(currentBlocks().map(({ uuid, rect }) => [uuid, rect])));
 
 const selectedBounds = computed(() => {
   if (!props.selectedId) return null;
@@ -475,8 +479,9 @@ const draftShape = computed<RenderedShape | null>(() => {
 
 // 命中测试按 z 从高到低找，blocks 由画布按层级升序传入
 const blockAtPoint = (point: Point): AnnotationBlock | null => {
-  for (let i = props.blocks.length - 1; i >= 0; i--) {
-    const { uuid, rect } = props.blocks[i];
+  const blocks = currentBlocks();
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    const { uuid, rect } = blocks[i];
     const isInside =
       point.x >= rect.x &&
       point.x <= rect.x + rect.w &&
@@ -877,6 +882,12 @@ onUnmounted(() => {
   cancelResize();
   unwatchDrawSession();
   if (editingId.value) finishTextEdit(false);
+});
+
+defineExpose({
+  setDragBlocks: (blocks: AnnotationBlock[] | null) => {
+    dragBlocks.value = blocks;
+  },
 });
 </script>
 

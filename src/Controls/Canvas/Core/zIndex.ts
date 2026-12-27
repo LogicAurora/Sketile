@@ -1,6 +1,6 @@
 // 画布叠加层 z-index 体系（全项目唯一事实来源）。
 // CSS（scoped）无法引用 TS 常量，各处硬编码的 z-index 必须与本表一致，改动需同步：
-// settingsDropdown 2110 > settingsMenu 2100 > editorTabs 1016 > textSelectionHandles 1015 > textSelectionToolbar 1014 > formatDetailPicker 1013 > formatModePicker 1012 > viewportEdgeMarkers 1011 > annotationEditor = annotationSelectionHandles 1010 > annotationCatcher 1009 > blockLineHighlight 1008 > popup 1007 > 曲别针 1006 > 缩放手柄 1005 > 归属描边环 1004 > 拖拽栏 1003 > 其他描边环 1002 > 批注 1001 > 选中块 1000 > itemZLimit 500；
+// settingsDropdown 2110 > settingsMenu 2100 > editorTabs 1016 > textSelectionHandles 1015 > textSelectionToolbar 1014 > formatDetailPicker 1013 > formatModePicker 1012 > viewportEdgeMarkers 1011 > annotationEditor = annotationSelectionHandles 1010 > annotationCatcher 1009 > blockLineHighlight 1008 > popup 1007 > 曲别针 1006 > 缩放手柄 1005 > 归属描边环 1004 > 拖拽栏 1003 > 其他描边环 1002 > 批注 1001 > 选中块 1000 > 对齐辅助线 999 > itemZLimit 500；
 // 富文本沉浸模式一组叠层必须低于 Vuetify 浮层的 2000 起算值，否则编辑器内下拉菜单会被整块盖住：
 // richEditorImmersiveFloatingLayer > richEditorImmersiveFormatDetail > richEditorImmersiveFormatMode > richEditorImmersiveLineHighlight > richEditorImmersiveBlockHandle > richEditorImmersive
 export const Z_LAYER = {
@@ -18,6 +18,8 @@ export const Z_LAYER = {
   outline: 1004,
   dragHandle: 1003,
   selectedBlock: 1000,
+  // 对齐辅助线盖住普通块但不挡被拖块与浮层
+  snapGuide: 999,
   itemZLimit: 500,
   // 块设置菜单挂在 body 上（zoom 容器外），需压过所有画布浮层
   settingsMenu: 2100,

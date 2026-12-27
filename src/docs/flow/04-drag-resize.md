@@ -1,4 +1,4 @@
-<!-- 最后验证: 2026-12-27 -->
+<!-- 最后验证: 2026-12-27（拖拽期改命令式派生浮层同步，消除逐帧整表重渲染：tsc 与 prettier 通过，交互未实测） -->
 
 # 04 拖拽与缩放
 
@@ -16,9 +16,13 @@ flowchart TD
   F --> G["startAutoPan()"]
   G --> H["onCustomDragMove（rAF 节流）"]
   H --> I["applyCustomDrag"]
-  I --> J["按 dx/dy/pan 改 layout"]
+  I --> I2{"isFastDragFrame 甩动速度 > 阈值？"}
+  I2 -->|是| I3["跳过吸附并隐藏辅助线"]
+  I2 -->|否| J["按 dx/dy/pan 改 layout"]
+  I3 --> J
   J --> K["applyGroupSnap 组包围盒吸附"]
-  K --> L["findRichTextDropTarget（仅扫缓存目标）"]
+  K --> K2["setSnapGuides 更新对齐辅助线"]
+  K2 --> L["findRichTextDropTarget（仅扫缓存目标）"]
   L --> M["updateRichTextDrop 落点线"]
   M --> N["flushDragLayout 命令式写 DOM"]
   N --> H
@@ -43,14 +47,17 @@ flowchart LR
   D --> F
   E --> F
   F --> G["applyElStyle 直接写 style"]
-  G --> H{"dragNeedsRender?"}
-  H -->|是| I["markLayoutDirty()"]
-  H -->|否| J["仅命令式同步"]
+  G --> H["syncDragOverlays()"]
+  H --> H1["syncDragConnections 填 .connection-layer 色条"]
+  H --> H2["annotationLayer.setDragBlocks 推批注连接线"]
+  H --> H3["edgeMarkers.setPath 推视口边缘提示"]
 ```
 
-> 拖拽期间 layout 不触发渲染，块本体与跟随浮层靠命令式写 DOM。只有存在链接时 `dragNeedsRender = true` 退回逐帧重渲染。
+> 拖拽期间 layout 不触发渲染，块本体与跟随浮层靠命令式写 DOM。**不要**在拖拽帧里递增 `layoutVersion`：`<v-sheet>` 的 default slot 里读到的响应式数据都被 VSheet 的渲染 effect 跟踪，递增会连 VSheet 一起重渲染、整张画布重建 vnode（实测 4s 拖拽里 Vue 渲染占 1.4s、单帧 4–13ms）。所以联结线、批注连接线（`AnnotationLayer.setDragBlocks`）与视口边缘提示（`ViewportEdgeMarkers.setPath`）全部按帧命令式更新，`startCustomDrag` 时 `beginDragOverlays` 隐藏响应式联结线层，松手 `clearDragOverlays` 再恢复。
 >
 > 吸附候选（`snapTargets`）与富文本落点目标（`richTextDropTargets`）在 `startCustomDrag` 时快照一次：逐帧重扫 `state.items` 会让开销随块数线性增长。吸附按**拖拽组包围盒**求一次偏移整组平移，逐块吸附会让组内块各自贴边、破坏相对位置。
+>
+> 指针速度超过 `SNAP_SKIP_SPEED`（视觉像素/毫秒）时跳过本帧吸附检查，避免快速甩动被吸回产生卡顿；吸附命中时 `setSnapGuides` 命令式写两条对齐辅助线（`--v-theme-error` 色，线宽按 `--canvas-zoom` 折算），甩动、重叠、autoPan 补偿与松手都要清掉。
 >
 > 拖拽栏与缩放手柄的起手事件统一用 `pointerdown`（鼠标同样派发）：触屏不保证为拖动补发兼容 `mousemove`，只认 `mousedown` 会让平板彻底无法移动/缩放块。缩放手柄仅 8px，`@media (pointer: coarse)` 下用 `::before` 外扩 8px 命中区，视觉尺寸不变。
 >

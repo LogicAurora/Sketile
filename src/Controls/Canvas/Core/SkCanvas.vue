@@ -22,13 +22,20 @@
       ref="canvasRef"
     >
       <!-- SVG 在非整数坐标下光栅化易断续，所以用 HTML 色条渲染 -->
-      <div class="connection-layer" aria-hidden="true">
+      <div class="connection-layer" ref="connectionLayerRef" aria-hidden="true">
         <div
           v-for="line in linkedConnections"
           :key="line.key"
           class="connection-segment"
           :style="connectionSegmentStyle(line)"
         />
+      </div>
+      <!-- 拖拽帧命令式填色条，避免递增布局版本重建整张画布的 vnode -->
+      <div class="connection-layer" ref="dragConnectionLayerRef" aria-hidden="true" />
+      <!-- 对齐辅助线由拖拽帧命令式写 style，避免逐帧触发重渲染 -->
+      <div class="snap-guide-layer" :style="{ zIndex: Z_LAYER.snapGuide }" aria-hidden="true">
+        <div ref="snapGuideVerticalRef" class="snap-guide snap-guide-vertical" />
+        <div ref="snapGuideHorizontalRef" class="snap-guide snap-guide-horizontal" />
       </div>
       <!-- 虚拟化切换必须换 key：自带壳的块只有整体重建才会重新 mount 内部编辑器 -->
       <template
@@ -72,6 +79,7 @@
       </template>
 
       <AnnotationLayer
+        ref="annotationLayerRef"
         :items="annotations"
         :blocks="annotationBlocks"
         :tool="annotationTool"
@@ -414,11 +422,14 @@ const selectedAnnotation = computed<AnnotationItem | null>(() => {
   return id ? (annotations.value.find((item) => item.id === id) ?? null) : null;
 });
 
-const annotationBlocks = computed<AnnotationBlock[]>(() => {
-  void layoutVersion.value;
-  return [...state.items]
+const buildAnnotationBlocks = (): AnnotationBlock[] =>
+  [...state.items]
     .sort((first, second) => blockZ(first.uuid) - blockZ(second.uuid))
     .map((item) => ({ uuid: item.uuid, rect: { ...layoutOf(item) } }));
+
+const annotationBlocks = computed<AnnotationBlock[]>(() => {
+  void layoutVersion.value;
+  return buildAnnotationBlocks();
 });
 
 const annotationPointOf = (clientX: number, clientY: number): Point | null => {
@@ -609,14 +620,17 @@ const EDGE_MARKER_REFRESH_PX = 16;
 const edgeFrameTick = ref(0);
 const edgeMarkerAnchor = { x: 0, y: 0 };
 
+const buildEdgeMarkerPaths = (): string =>
+  buildEdgeMarkerPath(
+    state.items.map((item) => item.layout),
+    createEdgeFrame(canvasTransform(), edgeMarkerViewport.value),
+  );
+
 // 提示在渲染期按当前 pan/zoom 重算，与画布 transform 同帧落到 DOM，避免落后内容一帧造成拖动发滞
 const edgeMarkerPath = computed(() => {
   void layoutVersion.value;
   void edgeFrameTick.value;
-  return buildEdgeMarkerPath(
-    state.items.map((item) => item.layout),
-    createEdgeFrame(canvasTransform(), edgeMarkerViewport.value),
-  );
+  return buildEdgeMarkerPaths();
 });
 
 const rebaseOrigin = (offset: { x: number; y: number }) => {
@@ -964,6 +978,8 @@ const autoPanTick = (frame: number) => {
         layout.y += compY;
       });
       richTextDropTargetId.value = findRichTextDropTarget();
+      // 补偿后吸附关系已失效，等下一帧重算吸附时再画辅助线
+      setSnapGuides([]);
       // 鼠标可能停住、applyCustomDrag 不跑，所以补偿后必须在此同步 DOM
       flushDragLayout();
     }
@@ -1693,6 +1709,24 @@ interface SnapTarget {
   centerY: number;
 }
 
+interface SnapGuide {
+  axis: 'x' | 'y';
+  position: number;
+  from: number;
+  to: number;
+}
+
+interface AxisSnap {
+  delta: number;
+  guide: SnapGuide;
+}
+
+interface SnapResult {
+  x: number;
+  y: number;
+  guides: SnapGuide[];
+}
+
 // 吸附候选与落点目标同样每帧要扫，缓存成纯数值/引用避免重复查表
 let snapTargets: SnapTarget[] = [];
 let richTextDropTargets: CanvasItem[] = [];
@@ -1812,9 +1846,7 @@ const toConnection = (seg: ConnSegment): LinkedConnection => {
   };
 };
 
-// layout 已非响应式，所以显式订阅版本号，使块移动后联结线重算
-const linkedConnections = computed<LinkedConnection[]>(() => {
-  void layoutVersion.value;
+const buildLinkedConnections = (): LinkedConnection[] => {
   const itemMap = new Map(state.items.map((item) => [item.uuid, item]));
   const segments: ConnSegment[] = [];
   linkedPairs.value.forEach((key) => {
@@ -1845,6 +1877,12 @@ const linkedConnections = computed<LinkedConnection[]>(() => {
     }
   });
   return mergeConnSegments(segments);
+};
+
+// layout 已非响应式，所以显式订阅版本号，使块移动后联结线重算
+const linkedConnections = computed<LinkedConnection[]>(() => {
+  void layoutVersion.value;
+  return buildLinkedConnections();
 });
 
 // 半像素栅格化会发虚，所以色条起点与长度取整
@@ -1916,8 +1954,6 @@ interface UnionOutlineDom {
   inners: Map<string, SVGRectElement>;
 }
 let unionOutlineDom: UnionOutlineDom | null = null;
-// 联结线等由 layout 推导的浮层只走响应式路径，所以存在链接时退回逐帧重渲染
-let dragNeedsRender = false;
 
 const applyElStyle = (el: HTMLElement, style: CSSProperties) => {
   Object.assign(el.style, style);
@@ -2029,10 +2065,74 @@ const clearDragDom = () => {
   unionOutlineDom = null;
 };
 
+// 拖拽期递增 layoutVersion 会让整张画布重建 vnode（几毫秒/帧），所以联结线、批注连接线与视口边缘提示改走命令式同步
+const connectionLayerRef = ref<HTMLElement | null>(null);
+const dragConnectionLayerRef = ref<HTMLElement | null>(null);
+const annotationLayerRef = ref<InstanceType<typeof AnnotationLayer> | null>(null);
+let dragConnectionSegments: HTMLElement[] = [];
+
+const syncDragConnections = () => {
+  const layer = dragConnectionLayerRef.value;
+  if (!layer) return;
+  const lines = buildLinkedConnections();
+  while (dragConnectionSegments.length < lines.length) {
+    const el = document.createElement('div');
+    el.className = 'connection-segment';
+    layer.appendChild(el);
+    dragConnectionSegments.push(el);
+  }
+  while (dragConnectionSegments.length > lines.length) dragConnectionSegments.pop()?.remove();
+  lines.forEach((line, index) =>
+    applyElStyle(dragConnectionSegments[index], connectionSegmentStyle(line)),
+  );
+};
+
+// 边缘提示 path 是 O(N) 字符串重建，拖拽期同样按位移阈值降频
+const dragEdgeAnchor = { x: 0, y: 0 };
+
+const syncDragEdgeMarkers = () => {
+  const source = customDrag.sourceUuid ? customDragItems.get(customDrag.sourceUuid) : null;
+  if (!source) return;
+  const layout = layoutOf(source);
+  const x = (layout.x + origin.x) * zoom.value + pan.x;
+  const y = (layout.y + origin.y) * zoom.value + pan.y;
+  if (
+    Math.abs(x - dragEdgeAnchor.x) < EDGE_MARKER_REFRESH_PX &&
+    Math.abs(y - dragEdgeAnchor.y) < EDGE_MARKER_REFRESH_PX
+  ) {
+    return;
+  }
+  dragEdgeAnchor.x = x;
+  dragEdgeAnchor.y = y;
+  edgeMarkersRef.value?.setPath(buildEdgeMarkerPaths());
+};
+
+const beginDragOverlays = () => {
+  // 响应式层仍挂着旧位置，拖拽期先隐藏，松手后重渲染再恢复
+  if (connectionLayerRef.value) connectionLayerRef.value.style.display = 'none';
+  if (dragConnectionLayerRef.value) dragConnectionLayerRef.value.style.display = '';
+  dragEdgeAnchor.x = Infinity;
+  dragEdgeAnchor.y = Infinity;
+};
+
+const clearDragOverlays = () => {
+  if (connectionLayerRef.value) connectionLayerRef.value.style.display = '';
+  if (dragConnectionLayerRef.value) dragConnectionLayerRef.value.style.display = 'none';
+  dragConnectionSegments.forEach((el) => el.remove());
+  dragConnectionSegments = [];
+  annotationLayerRef.value?.setDragBlocks(null);
+};
+
+const syncDragOverlays = () => {
+  syncDragConnections();
+  if (hasAnnotationConnectors()) annotationLayerRef.value?.setDragBlocks(buildAnnotationBlocks());
+  syncDragEdgeMarkers();
+};
+
 // 拖拽中不递增版本号（靠命令式写 DOM），所以 layout 变更后必须显式同步一次
 const flushDragLayout = () => {
-  if (dragNeedsRender) markLayoutDirty();
   syncDragDom();
+  syncDragOverlays();
 };
 
 const startCustomDrag = (item: CanvasItem, e: PointerEvent) => {
@@ -2070,6 +2170,9 @@ const startCustomDrag = (item: CanvasItem, e: PointerEvent) => {
       customDragItems.set(id, target);
     }
   });
+  prevDragTime = 0;
+  prevDragPointerX = e.clientX;
+  prevDragPointerY = e.clientY;
   // 拖拽期间块位置只在 content 坐标里变，所以静止块与可落点目标一次快照即可
   snapTargets = [];
   richTextDropTargets = [];
@@ -2092,9 +2195,9 @@ const startCustomDrag = (item: CanvasItem, e: PointerEvent) => {
   // 编辑器 hover 自解析在 zoom≠1 时会 stopPropagation，所以用捕获阶段监听
   window.addEventListener('pointermove', onCustomDragMove, true);
   window.addEventListener('pointerup', onCustomDragUp);
-  // 拖拽期间 layout 不触发重渲染，所以块本体与跟随浮层靠命令式写 DOM，链接线/批注连接线等派生浮层退回逐帧重渲染
-  dragNeedsRender = linkedPairs.value.size > 0 || hasAnnotationConnectors();
+  // 拖拽期间 layout 不触发重渲染，所以块本体与跟随浮层靠命令式写 DOM
   cacheDragDom();
+  beginDragOverlays();
   window.addEventListener('mousemove', onCustomDragMove, true);
   window.addEventListener('mouseup', onCustomDragUp);
   customDrag.draggingUuids = new Set(Object.keys(customDragGroup));
@@ -2112,6 +2215,11 @@ const startCustomDrag = (item: CanvasItem, e: PointerEvent) => {
 let customDragRafId = 0;
 let customDragLastX = 0;
 let customDragLastY = 0;
+let customDragLastTime = 0;
+// 上一帧吸附检查采样的指针状态，用于估算甩动速度
+let prevDragTime = 0;
+let prevDragPointerX = 0;
+let prevDragPointerY = 0;
 
 const onCustomDragMove = (e: MouseEvent) => {
   if (!customDrag.active) return;
@@ -2119,6 +2227,7 @@ const onCustomDragMove = (e: MouseEvent) => {
   if (!e.isTrusted) return;
   customDragLastX = e.clientX;
   customDragLastY = e.clientY;
+  customDragLastTime = e.timeStamp;
   if (customDragRafId) return;
   customDragRafId = requestAnimationFrame(applyCustomDrag);
 };
@@ -2346,6 +2455,7 @@ const updateRichTextDrop = (frame = 0) => {
 const applyCustomDrag = (frame: number) => {
   customDragRafId = 0;
   if (!customDrag.active) return;
+  const isFast = isFastDragMove();
   // 画布按 zoom 渲染，所以鼠标位移需除以 zoom
   const dx = (customDragLastX - customDrag.startClientX) / zoom.value;
   const dy = (customDragLastY - customDrag.startClientY) / zoom.value;
@@ -2358,7 +2468,7 @@ const applyCustomDrag = (frame: number) => {
     layout.x = Math.round(origin.x + dx - panDx);
     layout.y = Math.round(origin.y + dy - panDy);
   });
-  applyGroupSnap();
+  applyGroupSnap(isFast);
   richTextDropTargetId.value = findRichTextDropTarget();
   updateRichTextDrop(frame);
   flushDragLayout();
@@ -2367,10 +2477,62 @@ const applyCustomDrag = (frame: number) => {
 // 自定义拖拽绕过 VDR 的 snap，所以手动做边缘/中线对齐吸附
 const SNAP_TOLERANCE = 10;
 const PAPERCLIP_PROXIMITY = 32;
+// 快速甩动时跳过吸附，避免块被吸回造成卡顿；速度按视觉像素/毫秒计
+const SNAP_SKIP_SPEED = 2;
+
+const isFastDragMove = (): boolean => {
+  const dt = customDragLastTime - prevDragTime;
+  const distance = Math.hypot(
+    customDragLastX - prevDragPointerX,
+    customDragLastY - prevDragPointerY,
+  );
+  const isFast = prevDragTime > 0 && dt > 0 && distance / dt > SNAP_SKIP_SPEED;
+  prevDragTime = customDragLastTime;
+  prevDragPointerX = customDragLastX;
+  prevDragPointerY = customDragLastY;
+  return isFast;
+};
+
+const snapGuideVerticalRef = ref<HTMLElement | null>(null);
+const snapGuideHorizontalRef = ref<HTMLElement | null>(null);
+
+const applySnapGuideStyle = (el: HTMLElement | null, guide: SnapGuide | null) => {
+  if (!el) return;
+  if (!guide) {
+    el.style.display = 'none';
+    return;
+  }
+  el.style.display = 'block';
+  const start = roundToPx(guide.from);
+  const length = roundToPx(guide.to) - start;
+  if (guide.axis === 'x') {
+    el.style.left = `${roundToPx(guide.position)}px`;
+    el.style.top = `${start}px`;
+    el.style.height = `${length}px`;
+    return;
+  }
+  el.style.left = `${start}px`;
+  el.style.top = `${roundToPx(guide.position)}px`;
+  el.style.width = `${length}px`;
+};
+
+const setSnapGuides = (guides: SnapGuide[]) => {
+  applySnapGuideStyle(
+    snapGuideVerticalRef.value,
+    guides.find((entry) => entry.axis === 'x') ?? null,
+  );
+  applySnapGuideStyle(
+    snapGuideHorizontalRef.value,
+    guides.find((entry) => entry.axis === 'y') ?? null,
+  );
+};
 
 // 逐块吸附会让组内块各自贴边而破坏相对位置，所以按组包围盒求一次偏移整组平移
-const applyGroupSnap = () => {
-  if (!customDragItems.size) return;
+const applyGroupSnap = (isFast: boolean) => {
+  if (isFast || !customDragItems.size) {
+    setSnapGuides([]);
+    return;
+  }
   let left = Infinity;
   let top = Infinity;
   let right = -Infinity;
@@ -2382,7 +2544,7 @@ const applyGroupSnap = () => {
     right = Math.max(right, box.x + box.w);
     bottom = Math.max(bottom, box.y + box.h);
   });
-  const offset = snapOffsetForBox({
+  const snap = snapOffsetForBox({
     left,
     top,
     right,
@@ -2390,68 +2552,77 @@ const applyGroupSnap = () => {
     centerX: (left + right) / 2,
     centerY: (top + bottom) / 2,
   });
-  if (!offset.x && !offset.y) return;
+  setSnapGuides(snap.guides);
+  if (!snap.x && !snap.y) return;
   customDragItems.forEach((item) => {
     const box = layoutOf(item);
-    box.x += offset.x;
-    box.y += offset.y;
+    box.x += snap.x;
+    box.y += snap.y;
   });
 };
 
-// 单轴候选：左贴左、左贴右、右贴左、右贴右、中心贴中心，取容差内最近的一条
-const snapAxisOffset = (box: SnapTarget, target: SnapTarget, axis: 'x' | 'y'): number => {
-  const isXAxis = axis === 'x';
+// 单轴候选：左贴左、左贴右、右贴左、右贴右、中心贴中心，记下目标侧的线位置
+const axisCandidates = (box: SnapTarget, target: SnapTarget, isXAxis: boolean) => {
   const boxStart = isXAxis ? box.left : box.top;
   const boxEnd = isXAxis ? box.right : box.bottom;
   const boxCenter = isXAxis ? box.centerX : box.centerY;
   const targetStart = isXAxis ? target.left : target.top;
   const targetEnd = isXAxis ? target.right : target.bottom;
   const targetCenter = isXAxis ? target.centerX : target.centerY;
-  const deltas = [
-    targetStart - boxStart,
-    targetStart - boxEnd,
-    targetEnd - boxStart,
-    targetEnd - boxEnd,
-    targetCenter - boxCenter,
+  return [
+    { delta: targetStart - boxStart, position: targetStart },
+    { delta: targetStart - boxEnd, position: targetStart },
+    { delta: targetEnd - boxStart, position: targetEnd },
+    { delta: targetEnd - boxEnd, position: targetEnd },
+    { delta: targetCenter - boxCenter, position: targetCenter },
   ];
-  let nearest = 0;
-  let nearestAbs = Infinity;
-  for (const delta of deltas) {
-    const abs = Math.abs(delta);
-    if (abs <= SNAP_TOLERANCE && abs < nearestAbs) {
-      nearestAbs = abs;
-      nearest = delta;
-    }
-  }
-  return nearest;
 };
 
-const snapOffsetForBox = (box: SnapTarget): { x: number; y: number } => {
+const pickCandidate = (
+  candidates: { delta: number; position: number }[],
+): { delta: number; position: number } | null =>
+  candidates.reduce<{ delta: number; position: number } | null>((nearest, candidate) => {
+    if (Math.abs(candidate.delta) > SNAP_TOLERANCE) return nearest;
+    if (nearest && Math.abs(candidate.delta) >= Math.abs(nearest.delta)) return nearest;
+    return candidate;
+  }, null);
+
+const findAxisSnap = (box: SnapTarget, target: SnapTarget, axis: 'x' | 'y'): AxisSnap | null => {
+  const isXAxis = axis === 'x';
+  const best = pickCandidate(axisCandidates(box, target, isXAxis));
+  if (!best) return null;
+  const [from, to] = isXAxis
+    ? [Math.min(box.top, target.top), Math.max(box.bottom, target.bottom)]
+    : [Math.min(box.left, target.left), Math.max(box.right, target.right)];
+  return { delta: best.delta, guide: { axis, position: best.position, from, to } };
+};
+
+const findNearestAxisSnap = (box: SnapTarget, axis: 'x' | 'y'): AxisSnap | null => {
+  let best: AxisSnap | null = null;
   for (const target of snapTargets) {
-    const isOverlapping =
+    const snap = findAxisSnap(box, target, axis);
+    if (!snap) continue;
+    if (best && Math.abs(snap.delta) >= Math.abs(best.delta)) continue;
+    best = snap;
+  }
+  return best;
+};
+
+const snapOffsetForBox = (box: SnapTarget): SnapResult => {
+  const isOverlapping = snapTargets.some(
+    (target) =>
       box.left < target.right &&
       box.right > target.left &&
       box.top < target.bottom &&
-      box.bottom > target.top;
-    if (isOverlapping) return { x: 0, y: 0 };
-  }
-  let offsetX = 0;
-  let offsetY = 0;
-  let nearestXAbs = Infinity;
-  let nearestYAbs = Infinity;
-  for (const target of snapTargets) {
-    const deltaX = snapAxisOffset(box, target, 'x');
-    const deltaY = snapAxisOffset(box, target, 'y');
-    if (deltaX && Math.abs(deltaX) < nearestXAbs) {
-      nearestXAbs = Math.abs(deltaX);
-      offsetX = deltaX;
-    }
-    if (deltaY && Math.abs(deltaY) < nearestYAbs) {
-      nearestYAbs = Math.abs(deltaY);
-      offsetY = deltaY;
-    }
-  }
-  return { x: Math.round(offsetX), y: Math.round(offsetY) };
+      box.bottom > target.top,
+  );
+  if (isOverlapping) return { x: 0, y: 0, guides: [] };
+  const snapX = findNearestAxisSnap(box, 'x');
+  const snapY = findNearestAxisSnap(box, 'y');
+  const guides: SnapGuide[] = [];
+  if (snapX) guides.push(snapX.guide);
+  if (snapY) guides.push(snapY.guide);
+  return { x: Math.round(snapX?.delta ?? 0), y: Math.round(snapY?.delta ?? 0), guides };
 };
 
 const isAdjacent = (a: Rect, b: Rect): boolean => {
@@ -2814,7 +2985,9 @@ const onCustomDragUp = (e?: MouseEvent) => {
   if (!inserted) resolveDragConflict();
   // props 未变时 Vue 会跳过 patch，所以回退/取整后的最终位置必须显式落回 DOM
   flushDragLayout();
+  setSnapGuides([]);
   clearDragDom();
+  clearDragOverlays();
   customDrag.active = false;
   customDrag.sourceUuid = null;
   // 残留块会被框选自动滚动误补偿，所以结束即清空拖拽组
@@ -5767,6 +5940,28 @@ defineExpose({
   position: absolute;
   background: rgb(var(--v-theme-primary));
   opacity: 0.7;
+}
+
+.snap-guide-layer {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.snap-guide {
+  position: absolute;
+  display: none;
+  background: rgb(var(--v-theme-error));
+}
+
+/* 线在 .canvas 内随 CSS zoom 放大，所以线宽按视觉像素折算 */
+.snap-guide-vertical {
+  width: calc(1px / var(--canvas-zoom, 1));
+}
+
+.snap-guide-horizontal {
+  height: calc(1px / var(--canvas-zoom, 1));
 }
 
 .canvas.panning {

@@ -82,7 +82,9 @@ flowchart LR
   subgraph 命令式路径
     F["layout 变化"] --> G["syncDragDom()"]
     G --> H["applyElStyle 直接写 DOM"]
+    G --> H2["syncDragOverlays()<br/>联结线 / 批注连接线 / 视口边缘提示"]
     H --> I["不触发 patch"]
+    H2 --> I
   end
   J["拖拽期间"] --> F
   K["非拖拽期间"] --> A
@@ -118,6 +120,7 @@ flowchart LR
 - 曲别针指针命中按 content 坐标查邻近网格；仅在候选重算时重建索引
 - 视口外块提示（ViewportEdgeMarkers）只读 `viewRect` 缓存尺寸与 `layout`，方向段合并后写单条 `path`，不要改成逐块 DOM 节点；path 是 O(N) 字符串重建，所以在 pan 的 `flush: 'post'` watch 里按 `EDGE_MARKER_REFRESH_PX` 位移阈值降频、平移落定（`panRafId === 0`）补齐，不要挪进独立 rAF（会落后画布一帧）
 - 拖拽热路径禁止每帧重扫 `state.items`：吸附候选与落点目标在会话开始时快照，松手即清空（见 `04-drag-resize.md`）
+- 拖拽帧禁止递增 `layoutVersion`（也不写 `pan` 等模板里读到的响应式状态）：`<v-sheet>` 的 default slot 在 VSheet 的渲染 effect 内执行，slot 里读到的响应式依赖会被 VSheet 一并跟踪，版本号一跳就连 VSheet 一起重渲染、重建整张画布 vnode（实测每帧 4–13ms）；派生浮层改走 `syncDragOverlays` 命令式同步
 - 新增缓存 → 更新图 9.2，并说明失效条件（如 `cachedScrollRect` 仅在手势内有效，起止必清）
 - `SkCanvas` 每帧重渲染都会重建块列表，块壳 `base` 须走 `blockBasePropsOf` 的浅比较缓存（`masks` / `cornerStyle` / `handles` / `handlers` 也必须保持稳定引用），否则所有块外壳逐帧更新；新增 `SkCanvasComponentShellProps` 字段必须同步 `BASE_PROP_KEYS`
 - `ViewportEdgeMarkers.setPreviewPath` 内部去重空串与相同值，隐藏时重复调用不会写 `d` 属性
