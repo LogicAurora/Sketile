@@ -24,7 +24,8 @@
 src/utils/tour-kit/
 ├── index.ts              # 统一出口
 ├── useTourKit.ts         # 核心逻辑（类型 + resolveTarget + useTourKit）
-└── TourKitLayer.vue      # 渲染层 + 默认样式
+├── TourKitLayer.vue      # 渲染层 + 默认样式 + 卡片位移动画
+└── TourKitCard.vue       # 单步卡片内容（挂载/卸载时上报元素）
 ```
 
 三个文件直接放入项目即可，无需在 `package.json` 中声明依赖（`vue` 和 `@vuetify/v0` 项目本身已有）。样式随 `TourKitLayer.vue` 的 `<style>` 一起被 Vite/Webpack 注入，**不需要单独引入 CSS 文件**。
@@ -360,6 +361,8 @@ Vuetify0 的 `Tour.Highlight` 在 `blocking=false`（默认）时：
 ### 6.3 自定义卡片 UI
 
 `TourKitLayer` 内置了带 Vuetify 主题变量的卡片样式。如需完全自定义，可以直接复制组件并替换 `<style>` 和模板中的 `.tour-kit-card` 部分，`useTourKit` 不受影响。
+
+卡片内容在 `TourKitCard.vue`，样式仍在 `TourKitLayer.vue` 的 `<style>` 中（非 scoped）。步骤切换时 `TourKitLayer` 会记录旧卡片位置，新卡片挂载后做一次 FLIP 位移动画；系统开启「减少动态效果」时跳过。
 
 ---
 

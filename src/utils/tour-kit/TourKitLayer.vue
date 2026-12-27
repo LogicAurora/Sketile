@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { onScopeDispose, watch } from 'vue';
 import { Tour } from '@vuetify/v0';
 import type { TourKitReturn } from './useTourKit';
+import TourKitCard from './TourKitCard.vue';
 
 const props = defineProps<{
   tour: TourKitReturn;
@@ -10,6 +12,61 @@ const props = defineProps<{
 const tour = props.tour;
 const state = props.tour.state;
 const steps = props.tour._steps;
+
+const CARD_MOVE_DURATION = 240;
+const CARD_MOVE_EASING = 'cubic-bezier(0.2, 0, 0, 1)';
+
+let activeCardEl: HTMLElement | null = null;
+let pendingFromRect: DOMRect | null = null;
+let moveAnimation: Animation | null = null;
+
+// 必须赶在 leave 里旧目标 anchor-name 被摘掉前量位置；之后卡片会脱离锚点掉到兜底位置，再量就是错的
+function onStepLeave() {
+  moveAnimation?.cancel();
+  moveAnimation = null;
+  pendingFromRect = activeCardEl?.getBoundingClientRect() ?? null;
+}
+
+tour._tour.steps.on('leave', onStepLeave);
+
+watch(state.isActive, (active) => {
+  if (active) return;
+  pendingFromRect = null;
+  moveAnimation?.cancel();
+  moveAnimation = null;
+});
+
+onScopeDispose(() => {
+  tour._tour.steps.off('leave', onStepLeave);
+  moveAnimation?.cancel();
+  moveAnimation = null;
+});
+
+function onCardMount(el: HTMLElement) {
+  activeCardEl = el;
+  const fromRect = pendingFromRect;
+  pendingFromRect = null;
+  if (!fromRect || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const toRect = el.getBoundingClientRect();
+  const dx = fromRect.left - toRect.left;
+  const dy = fromRect.top - toRect.top;
+  if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+
+  moveAnimation?.cancel();
+  moveAnimation = el.animate(
+    [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
+    { duration: CARD_MOVE_DURATION, easing: CARD_MOVE_EASING },
+  );
+}
+
+function onCardUnmount(el: HTMLElement) {
+  if (activeCardEl === el) {
+    activeCardEl = null;
+    moveAnimation?.cancel();
+    moveAnimation = null;
+  }
+}
 </script>
 
 <template>
@@ -19,34 +76,7 @@ const steps = props.tour._steps;
 
     <Tour.Root v-for="step in steps" :key="step.id" :step="step.id">
       <Tour.Content :placement="step.placement ?? 'bottom'">
-        <div class="tour-kit-card">
-          <h3 v-if="step.title" class="tour-kit-title">{{ step.title }}</h3>
-          <p v-if="step.content" class="tour-kit-content">{{ step.content }}</p>
-
-          <div v-if="step.isReady && !state.isReady.value" class="tour-kit-waiting">
-            <span class="tour-kit-waiting-dot" />
-            <span>{{ step.waitingText ?? '请按提示完成页面上的操作，完成后会自动继续' }}</span>
-          </div>
-
-          <div class="tour-kit-actions">
-            <button
-              v-if="!state.isFirst.value"
-              class="tour-kit-btn tour-kit-btn-secondary"
-              @click="tour.prev()"
-            >
-              上一步
-            </button>
-            <button
-              class="tour-kit-btn tour-kit-btn-primary"
-              :disabled="!state.isReady.value"
-              @click="state.isLast.value ? tour.complete() : tour.next()"
-            >
-              {{ state.isLast.value ? '完成' : '下一步' }}
-            </button>
-          </div>
-
-          <button class="tour-kit-skip" @click="tour.stop()">跳过引导</button>
-        </div>
+        <TourKitCard :tour="tour" :step="step" @mount="onCardMount" @unmount="onCardUnmount" />
       </Tour.Content>
     </Tour.Root>
   </template>
