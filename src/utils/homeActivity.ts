@@ -69,6 +69,10 @@ export function loadFileActivity(): FileActivityEvent[] {
   return readStorage(ACTIVITY_KEY, isActivityEvents, []);
 }
 
+export function replaceFileActivity(events: FileActivityEvent[]): void {
+  writeStorage(ACTIVITY_KEY, events.slice(-MAX_ACTIVITY_EVENTS));
+}
+
 function recentNoteKey(note: NoteFileContext): string {
   return `${note.draft ? 'draft' : ''}\u0000${note.filePath ?? ''}\u0000${note.dir ?? ''}\u0000${note.fileName}`;
 }
@@ -84,6 +88,10 @@ export function recordRecentNote(note: NoteFileContext): void {
 
 export function loadRecentNotes(): RecentNote[] {
   return readStorage(RECENT_NOTES_KEY, isRecentNotes, []);
+}
+
+export function replaceRecentNotes(notes: RecentNote[]): void {
+  writeStorage(RECENT_NOTES_KEY, notes.slice(0, MAX_RECENT_NOTES));
 }
 
 export function removeRecentNote(note: NoteFileContext): void {

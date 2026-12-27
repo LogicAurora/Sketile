@@ -25,7 +25,15 @@ import {
   savePerfLongTaskLogEnabled,
 } from '../utils/perfDebug';
 import { removeSetting } from '../utils/settingsStore';
-import { mdiCrop, mdiCameraOutline } from '@mdi/js';
+import { activateDemoMode, deactivateDemoMode, readDemoModeState } from '../utils/demoMode';
+import {
+  mdiCrop,
+  mdiCameraOutline,
+  mdiPlayCircleOutline,
+  mdiStopCircleOutline,
+  mdiChartTimelineVariant,
+  mdiFormatListBulleted,
+} from '@mdi/js';
 
 const MAX_TEST_NOTE_COUNT = 500;
 const DEFAULT_TEST_NOTE_COUNT = 200;
@@ -72,6 +80,9 @@ const updateChannel = ref(readUpdateChannel());
 const isManifestBusy = ref(false);
 const updateHint = ref('');
 const isWipeDialogOpen = ref(false);
+const isDemoBusy = ref(false);
+const demoHint = ref('');
+const demoState = ref(readDemoModeState());
 
 onMounted(() => {
   void measureStorage();
@@ -242,10 +253,99 @@ function updatePerfLongTaskLog(value: unknown) {
     perfHint.value = `保存长任务日志设置失败：${getErrorMessage(error)}`;
   });
 }
+
+async function enterDemoMode() {
+  isDemoBusy.value = true;
+  demoHint.value = '';
+  try {
+    const { fileName, createdNote, eventCount } = await activateDemoMode();
+    demoHint.value = `已开启演示模式：${createdNote ? '导入' : '复用'}《${fileName}》，生成 ${eventCount} 条活动记录`;
+  } catch (error) {
+    demoHint.value = `开启演示模式失败：${getErrorMessage(error)}`;
+  } finally {
+    isDemoBusy.value = false;
+    demoState.value = readDemoModeState();
+  }
+}
+
+async function exitDemoMode() {
+  isDemoBusy.value = true;
+  demoHint.value = '';
+  try {
+    await deactivateDemoMode();
+    demoHint.value = '已退出演示模式，原有记录已恢复';
+  } catch (error) {
+    demoHint.value = `退出演示模式失败：${getErrorMessage(error)}`;
+  } finally {
+    isDemoBusy.value = false;
+    demoState.value = readDemoModeState();
+  }
+}
 </script>
 <template>
   <v-container>
     <v-expansion-panels>
+      <v-expansion-panel>
+        <v-expansion-panel-title>演示模式</v-expansion-panel-title>
+        <v-expansion-panel-text>
+          <v-row class="align-center">
+            <v-col cols="12" class="text-body-2">
+              载入内置示例笔记《Tauri + Vuetify 3：重塑 MD3 桌面开发》，并生成近 180
+              天的重度使用活动统计；便签集只使用这一篇示例，方便演示便签集与回顾统计页。
+            </v-col>
+          </v-row>
+          <v-row class="align-center">
+            <v-col cols="auto">
+              <v-btn
+                :loading="isDemoBusy"
+                :disabled="!!demoState"
+                :prepend-icon="mdiPlayCircleOutline"
+                @click="enterDemoMode"
+                >开启演示模式</v-btn
+              >
+            </v-col>
+            <v-col cols="auto">
+              <v-btn
+                variant="tonal"
+                :loading="isDemoBusy"
+                :disabled="!demoState"
+                :prepend-icon="mdiStopCircleOutline"
+                @click="exitDemoMode"
+                >退出演示模式</v-btn
+              >
+            </v-col>
+            <v-col v-if="demoState" cols="12" sm="auto" class="text-caption text-medium-emphasis">
+              当前示例：{{ demoState.fileName }}
+            </v-col>
+          </v-row>
+          <v-row v-if="demoState" class="align-center">
+            <v-col cols="auto">
+              <v-btn
+                variant="text"
+                :prepend-icon="mdiChartTimelineVariant"
+                @click="router.push('/stats')"
+                >查看回顾与统计</v-btn
+              >
+            </v-col>
+            <v-col cols="auto">
+              <v-btn
+                variant="text"
+                :prepend-icon="mdiFormatListBulleted"
+                @click="router.push('/set')"
+                >查看便签集</v-btn
+              >
+            </v-col>
+          </v-row>
+          <v-row>
+            <v-col cols="12" class="text-caption text-medium-emphasis">
+              网页版与桌面版都内置同一份示例归档；开启会暂存当前活动、最近打开与标签库，退出时原样恢复。
+            </v-col>
+          </v-row>
+          <v-row v-if="demoHint">
+            <v-col class="text-body-2">{{ demoHint }}</v-col>
+          </v-row>
+        </v-expansion-panel-text>
+      </v-expansion-panel>
       <v-expansion-panel>
         <v-expansion-panel-title>路由</v-expansion-panel-title>
         <v-expansion-panel-text>

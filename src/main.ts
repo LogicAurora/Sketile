@@ -8,6 +8,7 @@ import { loadEditorComponent } from './utils/editorRoute';
 import { isDeveloperMode, loadDeveloperMode } from './utils/developerMode';
 import { loadPerfDebugSettings } from './utils/perfDebug';
 import { restoreAppearance } from './utils/restoreAppearance';
+import { ensureBundledNote } from './utils/bundledNote';
 import 'unfonts.css';
 import './styles/overrides.css';
 
@@ -105,6 +106,12 @@ async function mountApplication() {
     await restoreAppearance();
   } catch (error) {
     console.error('恢复外观设置失败：', error);
+  }
+
+  try {
+    await ensureBundledNote();
+  } catch (error) {
+    console.error('导入内置示例笔记失败：', error);
   }
 
   createApp(App).use(vuetify).use(router).mount('#app');

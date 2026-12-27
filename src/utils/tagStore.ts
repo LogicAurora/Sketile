@@ -88,6 +88,18 @@ export const loadTagLibrary = async (force = false): Promise<void> => {
   }
 };
 
+export const snapshotTagLibrary = async (): Promise<TagEntry[]> => {
+  await loadTagLibrary();
+  return tagLibrary.value.map((entry) => ({ ...entry }));
+};
+
+// 演示模式退出时整体覆盖回旧库，内存与设置必须一起更新，否则重进页面会读到演示标签
+export const replaceTagLibrary = async (entries: TagEntry[]): Promise<void> => {
+  tagLibrary.value = entries.map((entry) => ({ ...entry }));
+  isLibraryLoaded = true;
+  await persistLibrary();
+};
+
 // 标签库独立于单篇笔记，删掉笔记也不该丢历史标签
 export const rememberTags = async (rawTags: string[]): Promise<void> => {
   const known = new Set(tagLibrary.value.map((entry) => entry.name));
