@@ -210,7 +210,6 @@ const isRecentSection = computed(() => activeSection.value.kind === 'recent');
 
 const INITIAL_VISIBLE_COUNT = 12;
 const VISIBLE_BATCH_SIZE = 12;
-const SKELETON_COUNT = 6;
 const SENTINEL_MARGIN_PX = 240;
 const SORT_OPTIONS = [
   { value: 'pinned-first', label: '置顶优先' },
@@ -1227,146 +1226,152 @@ function formatUpdatedAt(timestamp: number): string {
 
 <template>
   <v-sheet class="note-sets-page" elevation="0">
-    <Teleport to="#title-right-actions" defer v-if="!isSelectMode">
-      <template v-if="!isCompactToolbar">
-        <v-btn
-          color="white"
-          :icon="mdiMagnify"
-          title="搜索（打开命令面板）"
-          variant="text"
-          @click="openCommandPalette"
-        />
-        <v-menu location="bottom end">
-          <template #activator="{ props: menuProps }">
+    <Teleport to="#title-right-actions" defer>
+      <Transition name="toolbar-action" appear>
+        <div v-if="!isSelectMode" class="toolbar-action-group">
+          <template v-if="!isCompactToolbar">
             <v-btn
               color="white"
-              v-bind="menuProps"
-              :icon="mdiSort"
-              :title="`排序：${sortLabel}`"
+              :icon="mdiMagnify"
+              title="搜索（打开命令面板）"
               variant="text"
-              data-tour="notes-sort"
+              @click="openCommandPalette"
+            />
+            <v-menu location="bottom end">
+              <template #activator="{ props: menuProps }">
+                <v-btn
+                  color="white"
+                  v-bind="menuProps"
+                  :icon="mdiSort"
+                  :title="`排序：${sortLabel}`"
+                  variant="text"
+                  data-tour="notes-sort"
+                />
+              </template>
+              <v-list density="compact" min-width="160">
+                <v-list-item
+                  v-for="option in SORT_OPTIONS"
+                  :key="option.value"
+                  :active="sortBy === option.value"
+                  @click="sortBy = option.value"
+                >
+                  <v-list-item-title>{{ option.label }}</v-list-item-title>
+                </v-list-item>
+              </v-list>
+            </v-menu>
+            <v-btn
+              color="white"
+              :icon="mdiFilterVariant"
+              :title="activeFilterCount ? `筛选（${activeFilterCount}）` : '筛选'"
+              variant="text"
+              @click="openFilterDialog"
+              data-tour="notes-filter"
+            />
+            <v-btn
+              color="white"
+              :icon="mdiCompassOutline"
+              title="查看引导"
+              variant="text"
+              @click="tour.start()"
             />
           </template>
-          <v-list density="compact" min-width="160">
-            <v-list-item
-              v-for="option in SORT_OPTIONS"
-              :key="option.value"
-              :active="sortBy === option.value"
-              @click="sortBy = option.value"
-            >
-              <v-list-item-title>{{ option.label }}</v-list-item-title>
-            </v-list-item>
-          </v-list>
-        </v-menu>
-        <v-btn
-          color="white"
-          :icon="mdiFilterVariant"
-          :title="activeFilterCount ? `筛选（${activeFilterCount}）` : '筛选'"
-          variant="text"
-          @click="openFilterDialog"
-          data-tour="notes-filter"
-        />
-        <v-btn
-          color="white"
-          :icon="mdiCompassOutline"
-          title="查看引导"
-          variant="text"
-          @click="tour.start()"
-        />
-      </template>
-      <v-menu v-else location="bottom end" offset="4">
-        <template #activator="{ props: menuProps }">
-          <v-btn
-            color="white"
-            v-bind="menuProps"
-            :icon="mdiDotsVertical"
-            title="更多操作"
-            variant="text"
-          />
-        </template>
-        <v-list density="compact" min-width="200">
-          <v-list-item @click="openCommandPalette">
-            <template #prepend>
-              <v-icon :icon="mdiMagnify" size="small" />
+          <v-menu v-else location="bottom end" offset="4">
+            <template #activator="{ props: menuProps }">
+              <v-btn
+                color="white"
+                v-bind="menuProps"
+                :icon="mdiDotsVertical"
+                title="更多操作"
+                variant="text"
+              />
             </template>
-            <v-list-item-title>搜索</v-list-item-title>
-          </v-list-item>
-          <v-list-item @click="openFilterDialog">
-            <template #prepend>
-              <v-icon :icon="mdiFilterVariant" size="small" />
-            </template>
-            <v-list-item-title>
-              筛选{{ activeFilterCount ? `（${activeFilterCount}）` : '' }}
-            </v-list-item-title>
-          </v-list-item>
-          <v-divider class="my-1" />
-          <v-list-subheader>排序</v-list-subheader>
-          <v-list-item
-            v-for="option in SORT_OPTIONS"
-            :key="option.value"
-            :active="sortBy === option.value"
-            @click="sortBy = option.value"
-          >
-            <v-list-item-title>{{ option.label }}</v-list-item-title>
-            <template v-if="sortBy === option.value" #append>
-              <v-icon :icon="mdiCheck" size="small" />
-            </template>
-          </v-list-item>
-          <v-list-item @click="tour.start()">
-            <template #prepend>
-              <v-icon :icon="mdiCompassOutline" size="small" />
-            </template>
-            <v-list-item-title>查看引导</v-list-item-title>
-          </v-list-item>
-        </v-list>
-      </v-menu>
+            <v-list density="compact" min-width="200">
+              <v-list-item @click="openCommandPalette">
+                <template #prepend>
+                  <v-icon :icon="mdiMagnify" size="small" />
+                </template>
+                <v-list-item-title>搜索</v-list-item-title>
+              </v-list-item>
+              <v-list-item @click="openFilterDialog">
+                <template #prepend>
+                  <v-icon :icon="mdiFilterVariant" size="small" />
+                </template>
+                <v-list-item-title>
+                  筛选{{ activeFilterCount ? `（${activeFilterCount}）` : '' }}
+                </v-list-item-title>
+              </v-list-item>
+              <v-divider class="my-1" />
+              <v-list-subheader>排序</v-list-subheader>
+              <v-list-item
+                v-for="option in SORT_OPTIONS"
+                :key="option.value"
+                :active="sortBy === option.value"
+                @click="sortBy = option.value"
+              >
+                <v-list-item-title>{{ option.label }}</v-list-item-title>
+                <template v-if="sortBy === option.value" #append>
+                  <v-icon :icon="mdiCheck" size="small" />
+                </template>
+              </v-list-item>
+              <v-list-item @click="tour.start()">
+                <template #prepend>
+                  <v-icon :icon="mdiCompassOutline" size="small" />
+                </template>
+                <v-list-item-title>查看引导</v-list-item-title>
+              </v-list-item>
+            </v-list>
+          </v-menu>
+        </div>
+      </Transition>
     </Teleport>
     <Teleport to="#toolbar-actions" defer>
-      <template v-if="isSelectMode">
-        <v-btn
-          :icon="mdiSelectAll"
-          title="全选 / 取消全选"
-          variant="text"
-          @click="toggleSelectAll"
-        />
-        <v-btn
-          :disabled="selectedCount === 0"
-          :icon="mdiContentCopy"
-          title="复制选中"
-          variant="text"
-          @click="copySelected"
-        />
-        <v-btn
-          :disabled="selectedCount === 0"
-          :icon="mdiDeleteOutline"
-          title="删除选中"
-          variant="text"
-          @click="askDeleteSelected"
-        />
-      </template>
-      <template v-else>
-        <span data-tour="notes-workspace" class="d-inline-flex">
-          <WorkspaceSwitcher
-            :model-value="activeSectionId"
-            :options="workspaceSwitcherOptions"
-            :can-add-workspace="!isWebEnv"
-            @update:model-value="selectSection"
-            @add-workspace="pickWorkspaceDirectory"
-            @rename-workspace="openRenameWorkspace"
-            @move-workspace="moveWorkspace"
-            @remove-workspace="removeWorkspace"
+      <Transition name="toolbar-action" mode="out-in" appear>
+        <div v-if="isSelectMode" key="select" class="toolbar-action-group">
+          <v-btn
+            :icon="mdiSelectAll"
+            title="全选 / 取消全选"
+            variant="text"
+            @click="toggleSelectAll"
           />
-        </span>
-        <TagLibraryMenu @changed="onTagLibraryChanged" />
-        <v-btn
-          :icon="mdiCheckboxMultipleOutline"
-          color="white"
-          title="多选"
-          variant="text"
-          @click="enterSelectMode"
-          data-tour="notes-select"
-        />
-      </template>
+          <v-btn
+            :disabled="selectedCount === 0"
+            :icon="mdiContentCopy"
+            title="复制选中"
+            variant="text"
+            @click="copySelected"
+          />
+          <v-btn
+            :disabled="selectedCount === 0"
+            :icon="mdiDeleteOutline"
+            title="删除选中"
+            variant="text"
+            @click="askDeleteSelected"
+          />
+        </div>
+        <div v-else key="normal" class="toolbar-action-group">
+          <span data-tour="notes-workspace" class="d-inline-flex">
+            <WorkspaceSwitcher
+              :model-value="activeSectionId"
+              :options="workspaceSwitcherOptions"
+              :can-add-workspace="!isWebEnv"
+              @update:model-value="selectSection"
+              @add-workspace="pickWorkspaceDirectory"
+              @rename-workspace="openRenameWorkspace"
+              @move-workspace="moveWorkspace"
+              @remove-workspace="removeWorkspace"
+            />
+          </span>
+          <TagLibraryMenu @changed="onTagLibraryChanged" />
+          <v-btn
+            :icon="mdiCheckboxMultipleOutline"
+            color="white"
+            title="多选"
+            variant="text"
+            @click="enterSelectMode"
+            data-tour="notes-select"
+          />
+        </div>
+      </Transition>
     </Teleport>
     <v-snackbar v-model="isError" timeout="2000"> Oh no!便签怎么皱成一团了！ </v-snackbar>
     <v-snackbar v-model="isHintOpen" timeout="2500">
@@ -1543,8 +1548,8 @@ function formatUpdatedAt(timestamp: number): string {
             />
           </div>
           <div class="note-sets-scroll pa-4">
-            <div v-if="isLoading" class="note-sets-grid">
-              <v-skeleton-loader v-for="index in SKELETON_COUNT" :key="index" type="card" />
+            <div v-if="isLoading" class="note-sets-loading d-flex align-center justify-center">
+              <v-loading-indicator color="primary" size="large" />
             </div>
             <v-empty-state
               v-else-if="noteSets.length === 0"
@@ -2087,6 +2092,10 @@ function formatUpdatedAt(timestamp: number): string {
 
 .note-sets-grid--loading {
   opacity: 0.72;
+}
+
+.note-sets-loading {
+  min-height: 50vh;
 }
 
 /* MD3 双层卡片：上区承载标题与内容，下区紧凑放操作 */

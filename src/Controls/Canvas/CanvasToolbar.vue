@@ -1,97 +1,100 @@
 <template>
   <Teleport to=".canvas-container" defer>
-    <v-sheet
-      elevation="1"
-      class="canvas-toolbar"
-      :style="{ zIndex: Z_LAYER.formatModePicker }"
-      border
-      rounded="lg"
-      @click.stop
-      @mousedown.stop
-      @pointerdown.stop
-    >
-      <v-btn
-        v-tooltip:right="isEditMode ? '切换到只读' : '切换到编辑'"
-        :icon="isEditMode ? mdiPencilOff : mdiPencil"
-        variant="text"
-        size="small"
-        @click="emit('toggle-edit')"
-      />
-      <v-btn
-        v-tooltip:right="isAnnotationMode ? '退出批注' : '批注模式'"
-        :color="isAnnotationMode ? 'primary' : undefined"
-        :icon="mdiDraw"
-        variant="text"
-        size="small"
-        @click="emit('toggle-annotation')"
-      />
-      <v-btn
-        v-tooltip:right="'删除选中'"
-        :disabled="!canDelete"
-        :icon="mdiDeleteOutline"
-        color="error"
-        variant="text"
-        size="small"
-        @click="emit('delete')"
-      />
-      <v-btn
-        v-tooltip:right="'复制选中'"
-        :disabled="!canCopy"
-        :icon="mdiContentCopy"
-        variant="text"
-        size="small"
-        @click="emit('copy')"
-      />
-      <v-btn
-        v-tooltip:right="'粘贴'"
-        :disabled="!canPaste"
-        :icon="mdiContentPaste"
-        variant="text"
-        size="small"
-        @click="pasteLatest"
-      />
-      <v-menu location="right" offset="8" :disabled="!canPaste">
-        <template #activator="{ props: historyProps }">
-          <v-btn
-            v-bind="historyProps"
-            v-tooltip:right="'剪贴板历史'"
-            :disabled="!canPaste"
-            :icon="mdiHistory"
-            variant="text"
-            size="small"
-          />
-        </template>
-        <v-list density="compact" max-height="320" min-width="240">
-          <v-list-item v-for="entry in clipboard" :key="entry.id" @click="emit('paste', entry)">
-            <v-list-item-title>{{ entryTitle(entry) }}</v-list-item-title>
-            <v-list-item-subtitle>{{ formatTime(entry.createdAt) }}</v-list-item-subtitle>
-          </v-list-item>
-        </v-list>
-      </v-menu>
-      <v-menu location="right" offset="8">
-        <template #activator="{ props: zoomProps }">
-          <v-btn
-            v-bind="zoomProps"
-            v-tooltip:right="'缩放'"
-            class="canvas-toolbar__zoom"
-            variant="text"
-            size="small"
-          >
-            {{ Math.round(zoom * 100) }}%
-          </v-btn>
-        </template>
-        <v-list density="compact" min-width="120">
-          <v-list-item
-            v-for="option in ZOOM_OPTIONS"
-            :key="option.value"
-            :active="option.value === zoom"
-            @click="emit('set-zoom', option.value)"
-          >
-            <v-list-item-title>{{ option.title }}</v-list-item-title>
-          </v-list-item>
-        </v-list>
-      </v-menu>
-    </v-sheet>
+    <Transition name="canvas-toolbar">
+      <v-sheet
+        v-if="visible"
+        elevation="1"
+        class="canvas-toolbar"
+        :style="{ zIndex: Z_LAYER.formatModePicker }"
+        border
+        rounded="lg"
+        @click.stop
+        @mousedown.stop
+        @pointerdown.stop
+      >
+        <v-btn
+          v-tooltip:right="isEditMode ? '切换到只读' : '切换到编辑'"
+          :icon="isEditMode ? mdiPencilOff : mdiPencil"
+          variant="text"
+          size="small"
+          @click="emit('toggle-edit')"
+        />
+        <v-btn
+          v-tooltip:right="isAnnotationMode ? '退出批注' : '批注模式'"
+          :color="isAnnotationMode ? 'primary' : undefined"
+          :icon="mdiDraw"
+          variant="text"
+          size="small"
+          @click="emit('toggle-annotation')"
+        />
+        <v-btn
+          v-tooltip:right="'删除选中'"
+          :disabled="!canDelete"
+          :icon="mdiDeleteOutline"
+          color="error"
+          variant="text"
+          size="small"
+          @click="emit('delete')"
+        />
+        <v-btn
+          v-tooltip:right="'复制选中'"
+          :disabled="!canCopy"
+          :icon="mdiContentCopy"
+          variant="text"
+          size="small"
+          @click="emit('copy')"
+        />
+        <v-btn
+          v-tooltip:right="'粘贴'"
+          :disabled="!canPaste"
+          :icon="mdiContentPaste"
+          variant="text"
+          size="small"
+          @click="pasteLatest"
+        />
+        <v-menu location="right" offset="8" :disabled="!canPaste">
+          <template #activator="{ props: historyProps }">
+            <v-btn
+              v-bind="historyProps"
+              v-tooltip:right="'剪贴板历史'"
+              :disabled="!canPaste"
+              :icon="mdiHistory"
+              variant="text"
+              size="small"
+            />
+          </template>
+          <v-list density="compact" max-height="320" min-width="240">
+            <v-list-item v-for="entry in clipboard" :key="entry.id" @click="emit('paste', entry)">
+              <v-list-item-title>{{ entryTitle(entry) }}</v-list-item-title>
+              <v-list-item-subtitle>{{ formatTime(entry.createdAt) }}</v-list-item-subtitle>
+            </v-list-item>
+          </v-list>
+        </v-menu>
+        <v-menu location="right" offset="8">
+          <template #activator="{ props: zoomProps }">
+            <v-btn
+              v-bind="zoomProps"
+              v-tooltip:right="'缩放'"
+              class="canvas-toolbar__zoom"
+              variant="text"
+              size="small"
+            >
+              {{ Math.round(zoom * 100) }}%
+            </v-btn>
+          </template>
+          <v-list density="compact" min-width="120">
+            <v-list-item
+              v-for="option in ZOOM_OPTIONS"
+              :key="option.value"
+              :active="option.value === zoom"
+              @click="emit('set-zoom', option.value)"
+            >
+              <v-list-item-title>{{ option.title }}</v-list-item-title>
+            </v-list-item>
+          </v-list>
+        </v-menu>
+      </v-sheet>
+    </Transition>
   </Teleport>
 </template>
 
@@ -111,6 +114,7 @@ import { componentMetaOf } from './Registry/canvasComponents.ts';
 import type { ClipboardEntry } from '../../utils/blockClipboard.ts';
 
 const props = defineProps<{
+  visible: boolean;
   isEditMode: boolean;
   canDelete: boolean;
   canCopy: boolean;
@@ -195,6 +199,27 @@ const pasteLatest = () => {
     left: 50%;
     flex-direction: row;
     transform: translateX(-50%);
+  }
+}
+
+.canvas-toolbar-enter-active,
+.canvas-toolbar-leave-active {
+  transition:
+    opacity 160ms ease,
+    scale 160ms ease;
+  transform-origin: left center;
+}
+
+.canvas-toolbar-enter-from,
+.canvas-toolbar-leave-to {
+  opacity: 0;
+  scale: 0.92;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas-toolbar-enter-active,
+  .canvas-toolbar-leave-active {
+    transition-duration: 1ms;
   }
 }
 </style>

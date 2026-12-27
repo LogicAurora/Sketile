@@ -145,84 +145,87 @@ onMounted(() => {
       {{ errorMessage }}
     </v-snackbar>
     <teleport to="#toolbar-actions">
-      <v-btn
-        v-if="isTauri()"
-        :prepend-icon="mdiFolderPlus"
-        color="primary"
-        variant="tonal"
-        @click="addWorkspace"
-      >
-        添加工作区
-      </v-btn>
+      <Transition name="toolbar-action" appear>
+        <div v-if="isTauri()" class="toolbar-action-group">
+          <v-btn
+            :prepend-icon="mdiFolderPlus"
+            color="primary"
+            variant="tonal"
+            @click="addWorkspace"
+          >
+            添加工作区
+          </v-btn>
+        </div>
+      </Transition>
     </teleport>
     <v-container fluid class="workspaces-container pa-4 pa-md-6">
-      <div v-if="isLoading" class="workspaces-grid">
-        <v-skeleton-loader v-for="index in 3" :key="index" type="card" />
+      <div v-if="isLoading" class="workspaces-loading d-flex align-center justify-center">
+        <v-loading-indicator color="primary" size="large" />
       </div>
-      <div v-else class="workspaces-grid">
-        <v-card
-          v-for="card in cards"
-          :key="card.id"
-          variant="flat"
-          border
-          rounded="lg"
-          class="workspaces-card"
-        >
-          <v-card-item>
-            <template #prepend>
-              <v-avatar color="primary" variant="tonal" rounded="lg">
-                <v-icon :icon="mdiFolderOutline" />
-              </v-avatar>
-            </template>
-            <v-card-title>{{ card.name }}</v-card-title>
-            <v-card-subtitle :title="card.dir ?? '应用文档目录'">
-              {{ card.dir ?? 'Documents/Sketile' }}
-            </v-card-subtitle>
-            <template #append>
-              <v-menu v-if="card.dir">
-                <template #activator="{ props: menuProps }">
-                  <v-btn v-bind="menuProps" icon="mdi-dots-vertical" variant="text" size="small" />
-                </template>
-                <v-list density="compact">
-                  <v-list-item :prepend-icon="mdiPencil" @click="openRename(card)">
-                    <v-list-item-title>重命名</v-list-item-title>
-                  </v-list-item>
-                  <v-list-item :prepend-icon="mdiTrashCanOutline" @click="removeWorkspace(card)">
-                    <v-list-item-title>移出列表</v-list-item-title>
-                  </v-list-item>
-                </v-list>
-              </v-menu>
-            </template>
-          </v-card-item>
-          <v-card-text class="pt-0">
-            <div class="text-caption text-medium-emphasis mb-2">
-              {{ card.entries.length }} 篇笔记 · 最近活动 {{ formatRelative(card.lastUpdatedAt) }}
-            </div>
-            <v-list v-if="card.recentEntries.length" density="compact" class="pa-0">
-              <v-list-item
-                v-for="entry in card.recentEntries"
-                :key="entry.fileName"
-                rounded="lg"
+      <v-row v-else density="comfortable">
+        <v-col v-for="card in cards" :key="card.id" cols="12" md="6" lg="4">
+          <v-card variant="flat" border rounded="lg">
+            <v-card-item>
+              <template #prepend>
+                <v-avatar color="primary" variant="tonal" rounded="lg">
+                  <v-icon :icon="mdiFolderOutline" />
+                </v-avatar>
+              </template>
+              <v-card-title>{{ card.name }}</v-card-title>
+              <v-card-subtitle :title="card.dir ?? '应用文档目录'">
+                {{ card.dir ?? 'Documents/Sketile' }}
+              </v-card-subtitle>
+              <template #append>
+                <v-menu v-if="card.dir">
+                  <template #activator="{ props: menuProps }">
+                    <v-btn
+                      v-bind="menuProps"
+                      icon="mdi-dots-vertical"
+                      variant="text"
+                      size="small"
+                    />
+                  </template>
+                  <v-list density="compact">
+                    <v-list-item :prepend-icon="mdiPencil" @click="openRename(card)">
+                      <v-list-item-title>重命名</v-list-item-title>
+                    </v-list-item>
+                    <v-list-item :prepend-icon="mdiTrashCanOutline" @click="removeWorkspace(card)">
+                      <v-list-item-title>移出列表</v-list-item-title>
+                    </v-list-item>
+                  </v-list>
+                </v-menu>
+              </template>
+            </v-card-item>
+            <v-card-text class="pt-0">
+              <div class="text-caption text-medium-emphasis mb-2">
+                {{ card.entries.length }} 篇笔记 · 最近活动 {{ formatRelative(card.lastUpdatedAt) }}
+              </div>
+              <v-list v-if="card.recentEntries.length" density="compact" class="pa-0">
+                <v-list-item
+                  v-for="entry in card.recentEntries"
+                  :key="entry.fileName"
+                  rounded="lg"
+                  @click="openEntries(card)"
+                >
+                  <v-list-item-title>{{ entry.name }}</v-list-item-title>
+                  <v-list-item-subtitle>{{ entry.fileName }}.skn</v-list-item-subtitle>
+                </v-list-item>
+              </v-list>
+              <div v-else class="text-caption text-medium-emphasis py-2">还没有笔记</div>
+              <v-btn
+                variant="tonal"
+                color="primary"
+                size="small"
+                block
+                class="mt-3"
                 @click="openEntries(card)"
               >
-                <v-list-item-title>{{ entry.name }}</v-list-item-title>
-                <v-list-item-subtitle>{{ entry.fileName }}.skn</v-list-item-subtitle>
-              </v-list-item>
-            </v-list>
-            <div v-else class="text-caption text-medium-emphasis py-2">还没有笔记</div>
-            <v-btn
-              variant="tonal"
-              color="primary"
-              size="small"
-              block
-              class="mt-3"
-              @click="openEntries(card)"
-            >
-              打开便签集
-            </v-btn>
-          </v-card-text>
-        </v-card>
-      </div>
+                打开便签集
+              </v-btn>
+            </v-card-text>
+          </v-card>
+        </v-col>
+      </v-row>
     </v-container>
 
     <v-dialog v-model="isRenameOpen" max-width="420">
@@ -248,14 +251,18 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/* RouterView 给所有页面根节点内联 height: 100%，内容超出时背景会停在视口高度，这里改成随内容增高 */
+.workspaces-page {
+  height: auto !important;
+  min-height: 100%;
+}
+
 .workspaces-container {
   max-width: 1200px;
   margin: 0 auto;
 }
 
-.workspaces-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 16px;
+.workspaces-loading {
+  min-height: 50vh;
 }
 </style>

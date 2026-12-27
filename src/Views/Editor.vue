@@ -2,85 +2,100 @@
   <v-sheet class="editor-wrapper">
     <!-- md3 给 VBtn 默认 color=primary，VToolbar 只清自己子树内的按钮；teleport 出去的得自己写 color -->
     <Teleport v-if="!noteRef.draft" to="#title-left-actions" defer>
-      <v-btn
-        :icon="mdiExitToApp"
-        color="white"
-        variant="text"
-        title="返回便签集"
-        @click="router.push('/set')"
-      />
-    </Teleport>
-    <Teleport to="#toolbar-actions" defer>
-      <span class="editor-save-status" :class="`editor-save-status--${saveStatus}`">
-        {{ saveStatusLabel }}
-      </span>
-      <v-btn
-        :loading="isSaving"
-        :icon="mdiContentSave"
-        color="white"
-        variant="text"
-        title="立即保存"
-        @click="save"
-      />
-    </Teleport>
-    <Teleport to="#toolbar-actions" defer>
-      <v-menu location="bottom end">
-        <template #activator="{ props: menuProps }">
+      <Transition name="toolbar-action" appear>
+        <div class="toolbar-action-group">
           <v-btn
-            v-bind="menuProps"
-            :icon="mdiDotsVertical"
+            :icon="mdiExitToApp"
             color="white"
             variant="text"
-            title="更多操作"
+            title="返回便签集"
+            @click="router.push('/set')"
           />
-        </template>
-        <v-list density="compact" min-width="200">
-          <v-list-item :prepend-icon="mdiInformationOutline" @click="openDetail">
-            <v-list-item-title>编辑信息</v-list-item-title>
-          </v-list-item>
-          <v-list-item :prepend-icon="mdiContentSave" @click="openSaveAs">
-            <v-list-item-title>另存为…</v-list-item-title>
-          </v-list-item>
-          <v-divider class="my-1" />
-          <v-list-item :prepend-icon="mdiLanguageHtml5" @click="openExport('html')">
-            <v-list-item-title>导出为 HTML</v-list-item-title>
-            <v-list-item-subtitle>只读画布，可平移缩放</v-list-item-subtitle>
-          </v-list-item>
-          <v-list-item :prepend-icon="mdiFilePdfBox" @click="openExport('pdf')">
-            <v-list-item-title>导出为 PDF</v-list-item-title>
-            <v-list-item-subtitle>带分页导出预览</v-list-item-subtitle>
-          </v-list-item>
-          <template v-if="isDeveloperMode">
-            <v-divider class="my-1" />
-            <v-list-item :prepend-icon="mdiBug" @click="openTestBlocksDialog">
-              <v-list-item-title>生成大量测试块…</v-list-item-title>
-              <v-list-item-subtitle>性能调试用，会写入当前笔记</v-list-item-subtitle>
-            </v-list-item>
-          </template>
-          <template v-if="noteRef.draft">
-            <v-divider class="my-1" />
-            <v-list-item :prepend-icon="mdiDeleteOutline" @click="isClearDraftOpen = true">
-              <v-list-item-title>清空默认画布</v-list-item-title>
-            </v-list-item>
-          </template>
-        </v-list>
-      </v-menu>
+        </div>
+      </Transition>
+    </Teleport>
+    <Teleport to="#toolbar-actions" defer>
+      <Transition name="toolbar-action" appear>
+        <div class="toolbar-action-group">
+          <span class="editor-save-status" :class="`editor-save-status--${saveStatus}`">
+            {{ saveStatusLabel }}
+          </span>
+          <v-btn
+            :loading="isSaving"
+            :icon="mdiContentSave"
+            color="white"
+            variant="text"
+            title="立即保存"
+            @click="save"
+          />
+        </div>
+      </Transition>
+    </Teleport>
+    <Teleport to="#toolbar-actions" defer>
+      <Transition name="toolbar-action" appear>
+        <div class="toolbar-action-group">
+          <v-menu location="bottom end">
+            <template #activator="{ props: menuProps }">
+              <v-btn
+                v-bind="menuProps"
+                :icon="mdiDotsVertical"
+                color="white"
+                variant="text"
+                title="更多操作"
+              />
+            </template>
+            <v-list density="compact" min-width="200">
+              <v-list-item :prepend-icon="mdiInformationOutline" @click="openDetail">
+                <v-list-item-title>编辑信息</v-list-item-title>
+              </v-list-item>
+              <v-list-item :prepend-icon="mdiContentSave" @click="openSaveAs">
+                <v-list-item-title>另存为…</v-list-item-title>
+              </v-list-item>
+              <v-divider class="my-1" />
+              <v-list-item :prepend-icon="mdiLanguageHtml5" @click="openExport('html')">
+                <v-list-item-title>导出为 HTML</v-list-item-title>
+                <v-list-item-subtitle>只读画布，可平移缩放</v-list-item-subtitle>
+              </v-list-item>
+              <v-list-item :prepend-icon="mdiFilePdfBox" @click="openExport('pdf')">
+                <v-list-item-title>导出为 PDF</v-list-item-title>
+                <v-list-item-subtitle>带分页导出预览</v-list-item-subtitle>
+              </v-list-item>
+              <template v-if="isDeveloperMode">
+                <v-divider class="my-1" />
+                <v-list-item :prepend-icon="mdiBug" @click="openTestBlocksDialog">
+                  <v-list-item-title>生成大量测试块…</v-list-item-title>
+                  <v-list-item-subtitle>性能调试用，会写入当前笔记</v-list-item-subtitle>
+                </v-list-item>
+              </template>
+              <template v-if="noteRef.draft">
+                <v-divider class="my-1" />
+                <v-list-item :prepend-icon="mdiDeleteOutline" @click="isClearDraftOpen = true">
+                  <v-list-item-title>清空默认画布</v-list-item-title>
+                </v-list-item>
+              </template>
+            </v-list>
+          </v-menu>
+        </div>
+      </Transition>
     </Teleport>
 
     <EditorTabs v-if="!isRichEditorImmersive" @select="onSelectTab" @close="onCloseTab" />
     <SkCanvas ref="SkCRef" />
-    <CanvasStatusBar
-      v-if="!isRichEditorImmersive"
-      :interaction-state="interactionState"
-      :is-edit-mode="isEditMode"
-      :selected-count="selectionCount"
-      :annotation-tool="annotationTool"
-      :is-dropping-into-rich-text="isDroppingIntoRichText"
-      :block-hint="selectedBlockHint?.text ?? null"
-      :block-hint-icon="selectedBlockHint?.icon ?? null"
-    />
+    <Transition name="status-bar">
+      <div v-if="!isRichEditorImmersive" class="status-bar-host">
+        <CanvasStatusBar
+          :interaction-state="interactionState"
+          :is-edit-mode="isEditMode"
+          :selected-count="selectionCount"
+          :annotation-tool="annotationTool"
+          :is-dropping-into-rich-text="isDroppingIntoRichText"
+          :block-hint="selectedBlockHint?.text ?? null"
+          :block-hint-icon="selectedBlockHint?.icon ?? null"
+        />
+      </div>
+    </Transition>
     <CanvasSideToolbar
-      v-if="!isRichEditorImmersive"
+      :visible="!isRichEditorImmersive"
       :is-edit-mode="isEditMode"
       :can-delete="canOperateSelection"
       :can-copy="canOperateSelection"
@@ -97,10 +112,9 @@
     />
 
     <AddBlockPicker
-      v-if="!isRichEditorImmersive && !hasSelection && SkCRef?.isEditMode && !annotationMode"
       :options="addOptions"
       :model-value="addIdx"
-      :visible="true"
+      :visible="isAddPickerVisible"
       @update:model-value="onSelectAdd"
     />
 
@@ -266,6 +280,7 @@ import { isDebugLoadingEnabled, noteLoadControllerKey } from '../utils/routeTran
 import type { ExportCanvasSnapshot, ExportFormat } from '../utils/noteExport/types';
 import { useHotkey } from 'vuetify';
 import {
+  OPEN_EDITOR_NOTE_EVENT,
   activateEditorTab,
   activeTabKey,
   editorTabKeyOf,
@@ -279,6 +294,7 @@ import {
   setEditorTabUnsaved,
   setTabSnapshot,
   type EditorTab,
+  type OpenEditorNoteDetail,
 } from '../utils/editorTabs';
 import { registerEditorFlush } from '../utils/editorFlush';
 import { recordRecentNote, removeRecentNote } from '../utils/homeActivity';
@@ -308,6 +324,13 @@ const selectedBlockHint = computed(() => SkCRef.value?.selectedBlockHint ?? null
 const canOperateSelection = computed(() => isEditMode.value && hasSelection.value);
 
 const annotationMode = computed(() => SkCRef.value?.isAnnotationMode ?? false);
+const isAddPickerVisible = computed(
+  () =>
+    !isRichEditorImmersive.value &&
+    !hasSelection.value &&
+    isEditMode.value &&
+    !annotationMode.value,
+);
 
 const toggleAnnotationMode = () => {
   SkCRef.value?.setAnnotationMode(!annotationMode.value);
@@ -1009,6 +1032,7 @@ const performSwitch = async (nextRef: EditorNoteRef, options: SwitchOptions): Pr
     await loadNoteContent();
     void loadMeta();
     void reportOpenNote(noteLocation);
+    recordRecentNote(nextRef);
   } catch (error) {
     if (isTauri()) void logError(`切换笔记失败：${getErrorMessage(error)}`);
     showHint(`打开失败：${getErrorMessage(error)}`);
@@ -1041,6 +1065,12 @@ const requestSwitch = (nextRef: EditorNoteRef, options: SwitchOptions): Promise<
 const onSelectTab = (tab: EditorTab): void => {
   if (tab.key === activeTabKey.value) return;
   void requestSwitch(tab, { syncRoute: true });
+};
+
+const onOpenEditorNote = (event: Event) => {
+  const note = (event as CustomEvent<OpenEditorNoteDetail>).detail?.note;
+  if (!note || editorTabKeyOf(note) === tabKey) return;
+  void requestSwitch(note, { syncRoute: true });
 };
 
 const isTabUnsaved = (tab: EditorTab): boolean => {
@@ -1220,6 +1250,7 @@ onMounted(() => {
   window.addEventListener('beforeunload', handleBeforeUnload);
   document.addEventListener('visibilitychange', handleVisibilityChange);
   window.addEventListener('Sketile:rich-editor-immersive', onRichEditorImmersive);
+  window.addEventListener(OPEN_EDITOR_NOTE_EVENT, onOpenEditorNote);
 });
 
 onUnmounted(() => {
@@ -1242,6 +1273,7 @@ onUnmounted(() => {
   window.removeEventListener('mouseup', onMouseUp);
   window.removeEventListener('mousedown', trackMouseDown);
   window.removeEventListener('Sketile:rich-editor-immersive', onRichEditorImmersive);
+  window.removeEventListener(OPEN_EDITOR_NOTE_EVENT, onOpenEditorNote);
   isRichEditorImmersive.value = false;
 });
 </script>
@@ -1265,5 +1297,26 @@ onUnmounted(() => {
 .editor-save-status--error {
   color: rgb(var(--v-theme-error));
   font-weight: 600;
+}
+
+.status-bar-host {
+  flex: none;
+  height: 26px;
+  overflow: hidden;
+  transition:
+    height 180ms ease,
+    opacity 180ms ease;
+}
+
+.status-bar-enter-from,
+.status-bar-leave-to {
+  height: 0;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-bar-host {
+    transition-duration: 1ms;
+  }
 }
 </style>

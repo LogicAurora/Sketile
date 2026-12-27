@@ -101,29 +101,36 @@ watch(
 </script>
 
 <template>
-  <v-sheet elevation="4" class="settings-host">
+  <v-sheet elevation="0" class="settings-host">
     <!-- tab 行进工具栏（App.vue 的 #toolbar-tabs）；defer 等 App 的 DOM 就绪，align-tabs="title" 让它与上方标题同左缘 -->
     <Teleport to="#toolbar-tabs" defer>
-      <v-tabs
-        v-model="tab"
-        class="settings-tabs"
-        align-tabs="title"
-        color="white"
-        slider-color="white"
-        density="compact"
-      >
-        <v-tab
-          v-for="item in visibleSettingsTabs"
-          :prepend-icon="item.icon"
-          :key="item.value"
-          :value="item.value"
-          >{{ item.label }}</v-tab
+      <Transition name="toolbar-action" appear>
+        <v-tabs
+          v-model="tab"
+          class="settings-tabs"
+          align-tabs="title"
+          color="white"
+          slider-color="white"
+          density="compact"
         >
-      </v-tabs>
+          <v-tab
+            v-for="item in visibleSettingsTabs"
+            :prepend-icon="item.icon"
+            :key="item.value"
+            :value="item.value"
+            >{{ item.label }}</v-tab
+          >
+        </v-tabs>
+      </Transition>
     </Teleport>
 
     <v-tabs-window v-model="tab" class="settings-window">
-      <v-tabs-window-item v-for="item in visibleSettingsTabs" :key="item.value" :value="item.value">
+      <v-tabs-window-item
+        v-for="item in visibleSettingsTabs"
+        :key="item.value"
+        :value="item.value"
+        lazy
+      >
         <SettingsTabHost :active="tab === item.value">
           <component :is="item.component" />
         </SettingsTabHost>

@@ -1,4 +1,4 @@
-<!-- 最后验证: 2026-12-11 -->
+<!-- 最后验证: 2026-12-27 -->
 
 # 04 拖拽与缩放
 
@@ -59,7 +59,7 @@ flowchart LR
 > `lastMouse` 只接受 `isTrusted` 事件：缩放下 `useHoverState` 会转发带**布局坐标**的合成 `pointermove`（keepAlive 每 150ms 重发），`hideAllBlockHandles` 还会派发 `-9999`；这些坐标与容器的视觉矩形不同尺度，混进去会让贴边判定方向反转、速度直接拉满。鼠标/触屏起手使用 `pointerdown` 且会阻止默认行为，因此 mouse `pointermove` 也必须更新位置，不能只依赖兼容 `mousemove`。拖拽起手时还要用按下点对齐 `lastMouse`，否则首帧按上一会话的旧位置滚动。
 > 画布 `ResizeBox` 与富文本内嵌组件的 resize/抽出监听都运行在 window 捕获阶段；更新尺寸或 ghost 前必须拒绝非可信 `pointermove`，并校验会话 `pointerId`，否则 block-handle 的伪 hover 事件（`pointerId: 1`）会被误认成真实拖动。联结传播会把 ResizeBox 的异常尺寸扩散到相邻块。
 >
-> 边缘触发宽度与每帧速度取设置 `canvas-auto-pan`（设置 → 界面 → 画布自动平移），段落拖拽的 `Sketile:canvas-pan` 共用同一组值。
+> 边缘触发宽度与每帧速度取设置 `canvas-auto-pan`（设置 → 界面 → 画布自动平移），段落拖拽的 `Sketile:canvas-pan` 共用同一组值；该事件经 `panCanvasBy` 交给 `animatePanTo` 补帧，不再直接改 `pan`。
 
 ## 图 4.3 Resize 与联结传播
 

@@ -33,6 +33,7 @@ import { isNavigationFailure, useRoute, useRouter, type RouteLocationRaw } from 
 import { error as logError } from '@tauri-apps/plugin-log';
 
 import QuickOpenPalette from './Controls/QuickOpenPalette.vue';
+import SidebarFilesPanel from './Controls/SidebarFilesPanel.vue';
 import PerfHud from './Controls/PerfHud.vue';
 import OsFileOpenBridge from './Controls/OsFileOpenBridge.vue';
 import UpdateDialog from './Controls/UpdateDialog.vue';
@@ -303,16 +304,78 @@ const DRAWER_SETTLE_DURATION = 260;
 // 工具栏主行 compact 密度下的实际高度（height 64 - 16）
 const TOOLBAR_ROW_HEIGHT = 48;
 const TOOLBAR_TABS_HEIGHT = 36;
+const SIDEBAR_WIDTH = 256;
+const SIDEBAR_RAIL_WIDTH = 56;
 // extensionHeight 会被 compact 密度减 8，补回来才能得到 36px 的 tab 行
 const TOOLBAR_EXTENSION_HEIGHT = TOOLBAR_TABS_HEIGHT + 8;
 
 const currentRoute = useRoute();
 const { mobile: isMobileLayout } = useDisplay();
+const isWideSidebar = computed(() => !isMobileLayout.value);
 const isBootTitleVisible = ref(true);
+const appRootRef = ref<unknown>(null);
+const toolbarElRef = ref<unknown>(null);
 let bootTitleTimer: number | undefined;
 let detachSecretKeyboard: (() => void) | undefined;
+let toolbarObserver: ResizeObserver | null = null;
+let titleObserver: ResizeObserver | null = null;
+let measuredToolbarHeight = '';
+let titleWrapEl: HTMLElement | null = null;
+let titleLayoutLeft = 0;
+let titleMoveAnimation: Animation | null = null;
+const TITLE_MOVE_DURATION = 180;
+
+function elementOf(target: unknown): HTMLElement | null {
+  if (target instanceof HTMLElement) return target;
+  const el = (target as { $el?: unknown } | null)?.$el;
+  return el instanceof HTMLElement ? el : null;
+}
+
+// 工具栏扩展区有 0.2s 高度动画，把实测高度写到抽屉与主区自身而不是根节点，避免自定义属性继承导致整棵应用逐帧重算样式
+function syncToolbarHeight(): void {
+  const toolbar = elementOf(toolbarElRef.value);
+  const root = elementOf(appRootRef.value);
+  if (!toolbar || !root) return;
+  const height = `${Math.round(toolbar.getBoundingClientRect().height)}px`;
+  if (height === measuredToolbarHeight) return;
+  measuredToolbarHeight = height;
+  root
+    .querySelector<HTMLElement>('.v-navigation-drawer')
+    ?.style.setProperty('--app-toolbar-measured', height);
+}
+
+// 工具栏两侧按钮增删会瞬间改变标题起点，用 FLIP 补一段位移动画
+function syncTitleLeft(): void {
+  if (!titleWrapEl) return;
+  const left = titleWrapEl.offsetLeft;
+  if (left === titleLayoutLeft) return;
+  const delta = titleLayoutLeft - left;
+  titleLayoutLeft = left;
+  titleMoveAnimation?.cancel();
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  titleMoveAnimation = titleWrapEl.animate(
+    [{ transform: `translateX(${delta}px)` }, { transform: 'translateX(0)' }],
+    { duration: TITLE_MOVE_DURATION, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+  );
+}
 
 onMounted(() => {
+  const toolbar = elementOf(toolbarElRef.value);
+  if (toolbar) {
+    toolbarObserver = new ResizeObserver(syncToolbarHeight);
+    toolbarObserver.observe(toolbar);
+    syncToolbarHeight();
+  }
+  const root = elementOf(appRootRef.value);
+  titleWrapEl = root?.querySelector<HTMLElement>('.app-title-wrap') ?? null;
+  if (titleWrapEl) {
+    titleLayoutLeft = titleWrapEl.offsetLeft;
+    titleObserver = new ResizeObserver(syncTitleLeft);
+    titleObserver.observe(titleWrapEl);
+    root
+      ?.querySelectorAll<HTMLElement>('.toolbar-actions')
+      .forEach((el) => titleObserver?.observe(el));
+  }
   bootTitleTimer = window.setTimeout(() => {
     isBootTitleVisible.value = false;
   }, BOOT_TITLE_DURATION);
@@ -337,6 +400,12 @@ onMounted(() => {
 onBeforeUnmount(() => {
   stopCloseRequest?.();
   stopCaptureSettingsRequest?.();
+  toolbarObserver?.disconnect();
+  toolbarObserver = null;
+  titleObserver?.disconnect();
+  titleObserver = null;
+  titleMoveAnimation?.cancel();
+  titleMoveAnimation = null;
   if (bootTitleTimer !== undefined) clearTimeout(bootTitleTimer);
   clearTimeout(titleSwitchTimer);
   detachSecretKeyboard?.();
@@ -400,21 +469,43 @@ watch(appTitle, (nextTitle) => {
   }, settleDelay);
 });
 
-function setDrawerOpen(open: boolean) {
-  if (menuRef.value === open) return;
-  menuRef.value = open;
-  if (open) return;
+// 宽屏侧边栏常驻且默认折叠成 rail，点击顶栏按钮展开
+const isSidebarRail = ref(true);
+const drawerOpen = computed({
+  get: () => isWideSidebar.value || menuRef.value,
+  set: (open: boolean) => {
+    if (isWideSidebar.value) return;
+    menuRef.value = open;
+  },
+});
+
+function toggleDrawer() {
+  if (isWideSidebar.value) {
+    isSidebarRail.value = !isSidebarRail.value;
+    return;
+  }
+  menuRef.value = !menuRef.value;
+}
+
+function closeDrawer() {
+  if (isWideSidebar.value || !menuRef.value) return;
+  menuRef.value = false;
   drawerClosedAt = isMobileLayout.value ? 0 : performance.now();
 }
 
 function navigateFromMenu(path: string) {
-  setDrawerOpen(false);
+  closeDrawer();
   router.push(path).catch(() => undefined);
 }
 </script>
 
 <template>
-  <v-app class="container" :style="{ '--app-toolbar-height': toolbarHeight }">
+  <v-app
+    ref="appRootRef"
+    class="container"
+    :class="{ 'wide-sidebar': isWideSidebar }"
+    :style="{ '--app-toolbar-height': toolbarHeight }"
+  >
     <AdaptiveCursor :enabled="isAdaptiveCursorEnabled" />
     <OsFileOpenBridge />
     <div class="window-outline" />
@@ -428,6 +519,7 @@ function navigateFromMenu(path: string) {
       @mousedown.prevent="startResize(edge.direction)"
     />
     <v-toolbar
+      ref="toolbarElRef"
       :color="isSelectionMode ? 'surface-variant' : 'primary'"
       density="compact"
       :extended="hasToolbarTabs"
@@ -447,7 +539,7 @@ function navigateFromMenu(path: string) {
       >
         <div id="title-left-actions" class="toolbar-actions" />
         <v-fade-transition hide-on-leave>
-          <v-app-bar-nav-icon v-if="!isSelectionMode" key="menu" @click.stop="menuRef = !menuRef" />
+          <v-app-bar-nav-icon v-if="!isSelectionMode" key="menu" @click.stop="toggleDrawer" />
           <v-btn
             v-else
             key="close"
@@ -494,63 +586,85 @@ function navigateFromMenu(path: string) {
     </v-toolbar>
 
     <v-navigation-drawer
-      style="z-index: 3001"
-      v-model="menuRef"
+      v-model="drawerOpen"
       :location="isMobileLayout ? 'bottom' : undefined"
+      :color="isWideSidebar ? 'primary' : undefined"
+      :width="isWideSidebar ? SIDEBAR_WIDTH : undefined"
+      :rail="isWideSidebar && isSidebarRail"
+      :rail-width="SIDEBAR_RAIL_WIDTH"
+      :permanent="isWideSidebar"
       temporary
     >
-      <v-list :lines="false" density="compact" nav>
-        <v-list-item
-          :prepend-icon="mdiHomeOutline"
-          title="首页"
-          @click="navigateFromMenu('/home')"
-        />
-        <v-list-item
-          :prepend-icon="mdiFormatListBulleted"
-          title="便签集"
-          @click="navigateFromMenu('/set')"
-        />
-        <v-list-item
-          title="工作区"
-          :prepend-icon="mdiFolderMultipleOutline"
-          @click="navigateFromMenu('/workspaces')"
-        />
-        <v-list-item
-          title="回顾与统计"
-          :prepend-icon="mdiChartTimelineVariant"
-          @click="navigateFromMenu('/stats')"
-        />
-        <!-- 
+      <div class="drawer-body">
+        <v-list :lines="false" density="compact" nav>
           <v-list-item
-            :prepend-icon="mdiCalendarBlankOutline"
-            title="记事板"
-            @click="navigateFromMenu('/board')"
+            :prepend-icon="mdiHomeOutline"
+            title="首页"
+            @click="navigateFromMenu('/home')"
           />
-        -->
-        <v-list-item
-          :prepend-icon="mdiCogOutline"
-          title="设置"
-          @click="navigateFromMenu('/settings/about')"
-        />
-      </v-list>
-      <v-divider v-if="isDeveloperMode" />
-      <v-list v-if="isDeveloperMode" :lines="false" density="compact" nav>
-        <v-list-item :prepend-icon="mdiBug" title="调试页面" @click="navigateFromMenu('/debug')" />
-      </v-list>
-      <v-divider v-if="isTauri()" />
-      <v-list v-if="isTauri()" :lines="false" density="compact" nav>
-        <v-list-item
-          :prepend-icon="mdiWindowMinimize"
-          title="最小化"
-          @click="appWindow?.minimize()"
-        />
-        <v-list-item
-          :prepend-icon="mdiWindowMaximize"
-          title="最大化"
-          @click="appWindow?.toggleMaximize()"
-        />
-        <v-list-item :prepend-icon="mdiWindowClose" title="关闭" @click="appWindow?.close()" />
-      </v-list>
+          <v-list-item
+            :prepend-icon="mdiFormatListBulleted"
+            title="便签集"
+            @click="navigateFromMenu('/set')"
+          />
+          <v-list-item
+            title="工作区"
+            :prepend-icon="mdiFolderMultipleOutline"
+            @click="navigateFromMenu('/workspaces')"
+          />
+          <v-list-item
+            title="回顾与统计"
+            :prepend-icon="mdiChartTimelineVariant"
+            @click="navigateFromMenu('/stats')"
+          />
+          <!-- 
+            <v-list-item
+              :prepend-icon="mdiCalendarBlankOutline"
+              title="记事板"
+              @click="navigateFromMenu('/board')"
+            />
+          -->
+        </v-list>
+        <v-divider v-if="isDeveloperMode" />
+        <v-list v-if="isDeveloperMode" :lines="false" density="compact" nav>
+          <v-list-item
+            :prepend-icon="mdiBug"
+            title="调试页面"
+            @click="navigateFromMenu('/debug')"
+          />
+        </v-list>
+        <SidebarFilesPanel v-if="isWideSidebar && !isSidebarRail" :is-wide="isWideSidebar" />
+        <div class="drawer-bottom">
+          <template v-if="isTauri()">
+            <v-divider />
+            <v-list :lines="false" density="compact" nav>
+              <v-list-item
+                :prepend-icon="mdiWindowMinimize"
+                title="最小化"
+                @click="appWindow?.minimize()"
+              />
+              <v-list-item
+                :prepend-icon="mdiWindowMaximize"
+                title="最大化"
+                @click="appWindow?.toggleMaximize()"
+              />
+              <v-list-item
+                :prepend-icon="mdiWindowClose"
+                title="关闭"
+                @click="appWindow?.close()"
+              />
+            </v-list>
+          </template>
+          <v-divider />
+          <v-list :lines="false" density="compact" nav>
+            <v-list-item
+              :prepend-icon="mdiCogOutline"
+              title="设置"
+              @click="navigateFromMenu('/settings/about')"
+            />
+          </v-list>
+        </div>
+      </div>
     </v-navigation-drawer>
 
     <v-main class="no-scrollbar">
@@ -759,9 +873,21 @@ textarea {
   user-select: text !important;
 }
 
+/* 外壳钉死视口高度，主区用 flex 吃剩余空间，工具栏扩展动画时无需逐帧计算高度 */
+.v-application {
+  height: 100%;
+}
+
+.v-application__wrap {
+  height: 100%;
+  min-height: 0;
+}
+
 .no-scrollbar {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  height: calc(100vh - var(--app-toolbar-height, 48px));
+  transition-property: padding-left, padding-right;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -779,6 +905,32 @@ textarea {
   display: flex;
   align-items: center;
   flex-shrink: 0;
+}
+
+.toolbar-action-group {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.toolbar-action-enter-active,
+.toolbar-action-leave-active {
+  transition:
+    opacity 160ms ease,
+    scale 160ms ease;
+}
+
+.toolbar-action-enter-from,
+.toolbar-action-leave-to {
+  opacity: 0;
+  scale: 0.9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar-action-enter-active,
+  .toolbar-action-leave-active {
+    transition-duration: 1ms;
+  }
 }
 
 .toolbar-extension {
@@ -977,7 +1129,53 @@ textarea {
   color: rgb(var(--v-theme-on-background));
 }
 
-.v-navigation-drawer__scrim {
-  z-index: 3000 !important;
+/* 抽屉内容要撑满高度，文件面板才能吃下导航菜单之后的剩余空间 */
+.drawer-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/* 折叠时文件面板不占位，底部菜单靠 auto 外边距贴住屏幕左下角 */
+.drawer-bottom {
+  flex: none;
+  margin-top: auto;
+}
+
+/* 宽屏抽屉贴顶栏下沿，与顶栏同色；遮罩只盖右侧路由区，层级压过路由内容避免重绘 */
+.wide-sidebar .v-navigation-drawer {
+  top: var(--app-toolbar-measured, var(--app-toolbar-height, 48px)) !important;
+  height: calc(100% - var(--app-toolbar-measured, var(--app-toolbar-height, 48px))) !important;
+  /* 顶边跟随实测高度逐帧对齐，只保留宽度展开动画 */
+  transition-property: box-shadow, transform, width, left, right, visibility;
+  box-shadow: none;
+  border-right: 1px solid rgba(var(--v-theme-on-primary), 0.12);
+  color: rgb(var(--v-theme-on-primary));
+}
+
+/* 在 route 区左上角叠一段内凹的 primary 圆弧，让侧边栏与顶栏的底色包住路由内容 */
+.wide-sidebar .v-navigation-drawer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -10px;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 100% 100%,
+    transparent 9px,
+    rgb(var(--v-theme-primary)) 10px
+  );
+}
+
+.wide-sidebar .v-navigation-drawer .v-list,
+.wide-sidebar .v-navigation-drawer .v-list-item {
+  color: rgb(var(--v-theme-on-primary));
+}
+
+.wide-sidebar .v-navigation-drawer .v-divider {
+  border-color: rgba(var(--v-theme-on-primary), 0.24);
 }
 </style>

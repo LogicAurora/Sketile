@@ -163,7 +163,6 @@ function handleChannelChange(value: unknown) {
 .about-update {
   margin-top: 20px;
   border-color: rgba(var(--v-theme-on-surface), 0.12);
-  border-radius: 18px;
 }
 
 .update-head {

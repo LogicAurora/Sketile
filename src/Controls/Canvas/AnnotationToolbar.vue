@@ -116,24 +116,26 @@
   </SideToolbar>
   <Teleport to=".canvas-container" defer>
     <!-- 参数卡片固定到画布顶部，不挤在右侧工具条旁边 -->
-    <AnnotationPanel
-      v-if="visible && !isCompact && canShowPanel"
-      class="annotation-top-panel"
-      :style="{ zIndex: Z_LAYER.formatModePicker }"
-      :selected="selected"
-      :tool="tool"
-      :color="color"
-      :stroke-width="strokeWidth"
-      :speed-enabled="speedEnabled"
-      @mousedown.stop
-      @pointerdown.stop
-      @click.stop
-      @set-color="emit('set-color', $event)"
-      @set-stroke-width="emit('set-stroke-width', $event)"
-      @set-speed-enabled="emit('set-speed-enabled', $event)"
-      @update-selected="emit('update-selected', $event)"
-      @clear-selection="emit('clear-selection')"
-    />
+    <Transition name="annotation-panel">
+      <AnnotationPanel
+        v-if="visible && !isCompact && canShowPanel"
+        class="annotation-top-panel"
+        :style="{ zIndex: Z_LAYER.formatModePicker }"
+        :selected="selected"
+        :tool="tool"
+        :color="color"
+        :stroke-width="strokeWidth"
+        :speed-enabled="speedEnabled"
+        @mousedown.stop
+        @pointerdown.stop
+        @click.stop
+        @set-color="emit('set-color', $event)"
+        @set-stroke-width="emit('set-stroke-width', $event)"
+        @set-speed-enabled="emit('set-speed-enabled', $event)"
+        @update-selected="emit('update-selected', $event)"
+        @clear-selection="emit('clear-selection')"
+      />
+    </Transition>
   </Teleport>
 </template>
 
@@ -270,5 +272,25 @@ const CONNECTOR_TOOLS: { value: ConnectorShape; title: string; icon: string }[] 
   max-height: 60vh;
   overflow-y: auto;
   transform: translateX(-50%);
+}
+
+.annotation-panel-enter-active,
+.annotation-panel-leave-active {
+  transition:
+    opacity 160ms ease,
+    translate 160ms ease;
+}
+
+.annotation-panel-enter-from,
+.annotation-panel-leave-to {
+  opacity: 0;
+  translate: 0 -8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .annotation-panel-enter-active,
+  .annotation-panel-leave-active {
+    transition-duration: 1ms;
+  }
 }
 </style>

@@ -467,6 +467,8 @@ const monthlyOption = computed(() => {
   };
 });
 
+const isLoading = ref(true);
+
 async function loadStatsData() {
   errorMessage.value = '';
   try {
@@ -479,6 +481,8 @@ async function loadStatsData() {
     activity.value = loadFileActivity();
   } catch (error) {
     errorMessage.value = `统计数据加载失败：${getErrorMessage(error)}`;
+  } finally {
+    isLoading.value = false;
   }
 }
 
@@ -501,7 +505,10 @@ onBeforeUnmount(() => {
     <v-snackbar v-if="errorMessage" color="error" timeout="4000" location="bottom">
       {{ errorMessage }}
     </v-snackbar>
-    <v-container fluid class="stats-container pa-4 pa-md-6">
+    <div v-if="isLoading" class="stats-loading d-flex align-center justify-center">
+      <v-loading-indicator color="primary" size="large" />
+    </div>
+    <v-container v-else fluid class="stats-container pa-4 pa-md-6">
       <v-row density="compact" class="mb-2">
         <v-col v-for="stat in stats" :key="stat.label" cols="6" sm="3">
           <v-card variant="flat" border rounded="lg">
@@ -697,6 +704,16 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* RouterView 给所有页面根节点内联 height: 100%，内容超出时背景会停在视口高度，这里改成随内容增高 */
+.stats-page {
+  height: auto !important;
+  min-height: 100%;
+}
+
+.stats-loading {
+  min-height: 60vh;
+}
+
 .stats-container {
   max-width: 1400px;
   margin: 0 auto;

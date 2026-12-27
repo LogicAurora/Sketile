@@ -1,195 +1,197 @@
 <template>
   <Teleport to=".canvas-container" defer>
-    <v-sheet
-      v-if="visible"
-      class="wheel-picker"
-      :class="[
-        `wheel-picker--${placement}`,
-        {
-          'is-popup-open': isAnchorMasked,
-          'is-wheel-open': expanded,
-          'wheel-picker--wide': isWideLayout,
-        },
-      ]"
-      color="transparent"
-      :style="pickerStyle"
-      @pointerenter="onPointerEnter"
-      @pointerleave="onPointerLeave"
-      @pointerdown.stop="onRootPointerDown"
-      @mousedown.stop
-      @click.stop
-    >
-      <Transition name="mode-wheel" :css="!isGridVisible">
-        <v-sheet
-          v-if="expanded"
-          elevation="1"
-          class="mode-wheel"
-          color="surface"
-          rounded="lg"
-          border
-          :style="{ '--mode-wheel-width': `${wheelWidth}px` }"
-          @pointerdown="onWheelTouchDown"
-          @pointermove="onWheelTouchMove"
-          @pointerup="onWheelTouchEnd"
-          @pointercancel="onWheelTouchEnd"
-          @lostpointercapture="onWheelTouchEnd"
-        >
-          <TransitionGroup
-            name="mode-roll"
-            tag="div"
-            class="mode-wheel-track"
-            :class="rollDirection === 1 ? 'roll-down' : 'roll-up'"
+    <Transition name="wheel-picker">
+      <v-sheet
+        v-if="visible"
+        class="wheel-picker"
+        :class="[
+          `wheel-picker--${placement}`,
+          {
+            'is-popup-open': isAnchorMasked,
+            'is-wheel-open': expanded,
+            'wheel-picker--wide': isWideLayout,
+          },
+        ]"
+        color="transparent"
+        :style="pickerStyle"
+        @pointerenter="onPointerEnter"
+        @pointerleave="onPointerLeave"
+        @pointerdown.stop="onRootPointerDown"
+        @mousedown.stop
+        @click.stop
+      >
+        <Transition name="mode-wheel" :css="!isGridVisible">
+          <v-sheet
+            v-if="expanded"
+            elevation="1"
+            class="mode-wheel"
+            color="surface"
+            rounded="lg"
+            border
+            :style="{ '--mode-wheel-width': `${wheelWidth}px` }"
+            @pointerdown="onWheelTouchDown"
+            @pointermove="onWheelTouchMove"
+            @pointerup="onWheelTouchEnd"
+            @pointercancel="onWheelTouchEnd"
+            @lostpointercapture="onWheelTouchEnd"
           >
-            <div
-              v-for="(option, row) in wheelRows"
-              :key="option.label"
-              class="mode-wheel-row text-body-2"
-              :class="
-                row === CURRENT_ROW ? 'text-primary font-weight-medium' : 'text-medium-emphasis'
-              "
+            <TransitionGroup
+              name="mode-roll"
+              tag="div"
+              class="mode-wheel-track"
+              :class="rollDirection === 1 ? 'roll-down' : 'roll-up'"
             >
-              <span class="mode-wheel-label" :title="option.label">{{ option.label }}</span>
-              <OptionGlyph
-                :icon="option.icon"
-                :color="option.swatch"
-                :custom="option.custom"
-                :size="metrics.icon"
-              />
-            </div>
-          </TransitionGroup>
-        </v-sheet>
-      </Transition>
-      <Transition name="mode-grid" :css="!expanded">
-        <v-sheet
-          v-if="isGridVisible && !isWideLayout"
-          elevation="1"
-          class="mode-grid"
-          color="surface"
-          rounded="lg"
-          border
-          :style="{
-            '--mode-grid-height': `${gridHeight}px`,
-            '--mode-grid-width': `${gridWidth}px`,
-            '--mode-grid-columns': gridColumns,
-          }"
-        >
-          <div class="mode-grid-inner">
-            <v-tooltip
-              v-for="(option, index) in options"
-              :key="option.label"
-              location="start"
-              :open-delay="0"
-              :close-delay="0"
-            >
-              <template #activator="{ props: activatorProps }">
-                <v-btn
-                  v-bind="activatorProps"
-                  class="mode-grid-item"
-                  icon
-                  variant="text"
-                  :color="index === modelValue ? 'primary' : undefined"
-                  @click="selectOption(option, index)"
-                >
-                  <OptionGlyph
-                    :icon="option.icon"
-                    :color="option.swatch"
-                    :custom="option.custom"
-                    :size="metrics.icon"
-                  />
-                </v-btn>
-              </template>
-              <div class="text-body-2 font-weight-medium">{{ option.label }}</div>
-              <div v-if="option.description" class="text-caption mode-tip-desc">
-                {{ option.description }}
+              <div
+                v-for="(option, row) in wheelRows"
+                :key="option.label"
+                class="mode-wheel-row text-body-2"
+                :class="
+                  row === CURRENT_ROW ? 'text-primary font-weight-medium' : 'text-medium-emphasis'
+                "
+              >
+                <span class="mode-wheel-label" :title="option.label">{{ option.label }}</span>
+                <OptionGlyph
+                  :icon="option.icon"
+                  :color="option.swatch"
+                  :custom="option.custom"
+                  :size="metrics.icon"
+                />
               </div>
-            </v-tooltip>
-          </div>
-        </v-sheet>
-      </Transition>
-      <Transition name="mode-grid" :css="!expanded">
-        <v-sheet
-          v-if="isGridVisible && isWideLayout"
-          elevation="1"
-          class="mode-list"
-          color="surface"
-          rounded="lg"
-          border
-          :style="{
-            '--mode-list-width': `${LIST_WIDTH}px`,
-            '--mode-list-height': `${modeListHeight}px`,
-            '--mode-list-hints-height': `${hintsHeight}px`,
-          }"
-        >
-          <div class="mode-list-body">
-            <v-list class="mode-list-items" density="compact">
-              <v-list-item
+            </TransitionGroup>
+          </v-sheet>
+        </Transition>
+        <Transition name="mode-grid" :css="!expanded">
+          <v-sheet
+            v-if="isGridVisible && !isWideLayout"
+            elevation="1"
+            class="mode-grid"
+            color="surface"
+            rounded="lg"
+            border
+            :style="{
+              '--mode-grid-height': `${gridHeight}px`,
+              '--mode-grid-width': `${gridWidth}px`,
+              '--mode-grid-columns': gridColumns,
+            }"
+          >
+            <div class="mode-grid-inner">
+              <v-tooltip
                 v-for="(option, index) in options"
                 :key="option.label"
-                class="mode-list-item"
-                :active="index === modelValue"
-                color="primary"
-                @click="selectOption(option, index)"
+                location="start"
+                :open-delay="0"
+                :close-delay="0"
               >
-                <template #prepend>
-                  <OptionGlyph
-                    :icon="option.icon"
-                    :color="option.swatch"
-                    :custom="option.custom"
-                    :size="metrics.icon"
-                  />
+                <template #activator="{ props: activatorProps }">
+                  <v-btn
+                    v-bind="activatorProps"
+                    class="mode-grid-item"
+                    icon
+                    variant="text"
+                    :color="index === modelValue ? 'primary' : undefined"
+                    @click="selectOption(option, index)"
+                  >
+                    <OptionGlyph
+                      :icon="option.icon"
+                      :color="option.swatch"
+                      :custom="option.custom"
+                      :size="metrics.icon"
+                    />
+                  </v-btn>
                 </template>
-                <v-list-item-title>{{ option.label }}</v-list-item-title>
-                <v-list-item-subtitle v-if="option.description">
+                <div class="text-body-2 font-weight-medium">{{ option.label }}</div>
+                <div v-if="option.description" class="text-caption mode-tip-desc">
                   {{ option.description }}
-                </v-list-item-subtitle>
-                <template v-if="index === modelValue" #append>
-                  <v-icon :icon="mdiCheck" size="18" />
-                </template>
-              </v-list-item>
-            </v-list>
-            <div v-if="hints.length" class="mode-list-hints">
-              <div v-for="hint in hints" :key="hint" class="mode-list-hint text-caption">
-                {{ hint }}
+                </div>
+              </v-tooltip>
+            </div>
+          </v-sheet>
+        </Transition>
+        <Transition name="mode-grid" :css="!expanded">
+          <v-sheet
+            v-if="isGridVisible && isWideLayout"
+            elevation="1"
+            class="mode-list"
+            color="surface"
+            rounded="lg"
+            border
+            :style="{
+              '--mode-list-width': `${LIST_WIDTH}px`,
+              '--mode-list-height': `${modeListHeight}px`,
+              '--mode-list-hints-height': `${hintsHeight}px`,
+            }"
+          >
+            <div class="mode-list-body">
+              <v-list class="mode-list-items" density="compact">
+                <v-list-item
+                  v-for="(option, index) in options"
+                  :key="option.label"
+                  class="mode-list-item"
+                  :active="index === modelValue"
+                  color="primary"
+                  @click="selectOption(option, index)"
+                >
+                  <template #prepend>
+                    <OptionGlyph
+                      :icon="option.icon"
+                      :color="option.swatch"
+                      :custom="option.custom"
+                      :size="metrics.icon"
+                    />
+                  </template>
+                  <v-list-item-title>{{ option.label }}</v-list-item-title>
+                  <v-list-item-subtitle v-if="option.description">
+                    {{ option.description }}
+                  </v-list-item-subtitle>
+                  <template v-if="index === modelValue" #append>
+                    <v-icon :icon="mdiCheck" size="18" />
+                  </template>
+                </v-list-item>
+              </v-list>
+              <div v-if="hints.length" class="mode-list-hints">
+                <div v-for="hint in hints" :key="hint" class="mode-list-hint text-caption">
+                  {{ hint }}
+                </div>
               </div>
             </div>
-          </div>
-        </v-sheet>
-      </Transition>
-      <v-sheet
-        class="wheel-picker-anchor"
-        :class="{ 'wheel-picker-anchor--wide': isWideLayout }"
-        elevation="1"
-        rounded="lg"
-        border
-        @click="onAnchorClick"
-      >
-        <OptionGlyph
-          class="wheel-picker-glyph"
-          :icon="currentOption?.icon"
-          :color="currentOption?.swatch"
-          :custom="currentOption?.custom"
-          :size="metrics.icon"
-          icon-color="primary"
-        />
-        <template v-if="isWideLayout">
-          <span class="wheel-picker-anchor-label text-caption font-weight-medium">
-            {{ currentOption?.label }}
-          </span>
-          <v-icon class="wheel-picker-anchor-chevron" :icon="mdiChevronLeft" size="16" />
-        </template>
-      </v-sheet>
-      <slot name="panel" />
-      <div ref="wheelMeasurer" class="mode-wheel-measurer" aria-hidden="true">
-        <span
-          v-for="option in options"
-          :key="option.label"
-          ref="measureLabels"
-          class="mode-wheel-measure text-body-2"
+          </v-sheet>
+        </Transition>
+        <v-sheet
+          class="wheel-picker-anchor"
+          :class="{ 'wheel-picker-anchor--wide': isWideLayout }"
+          elevation="1"
+          rounded="lg"
+          border
+          @click="onAnchorClick"
         >
-          {{ option.label }}
-        </span>
-      </div>
-    </v-sheet>
+          <OptionGlyph
+            class="wheel-picker-glyph"
+            :icon="currentOption?.icon"
+            :color="currentOption?.swatch"
+            :custom="currentOption?.custom"
+            :size="metrics.icon"
+            icon-color="primary"
+          />
+          <template v-if="isWideLayout">
+            <span class="wheel-picker-anchor-label text-caption font-weight-medium">
+              {{ currentOption?.label }}
+            </span>
+            <v-icon class="wheel-picker-anchor-chevron" :icon="mdiChevronLeft" size="16" />
+          </template>
+        </v-sheet>
+        <slot name="panel" />
+        <div ref="wheelMeasurer" class="mode-wheel-measurer" aria-hidden="true">
+          <span
+            v-for="option in options"
+            :key="option.label"
+            ref="measureLabels"
+            class="mode-wheel-measure text-body-2"
+          >
+            {{ option.label }}
+          </span>
+        </div>
+      </v-sheet>
+    </Transition>
   </Teleport>
 </template>
 
@@ -1007,5 +1009,26 @@ onUnmounted(() => {
 .mode-grid-enter-from .mode-grid-item,
 .mode-grid-leave-to .mode-grid-item {
   opacity: 0;
+}
+
+.wheel-picker-enter-active,
+.wheel-picker-leave-active {
+  transition:
+    opacity 160ms ease,
+    scale 160ms ease;
+  transform-origin: right center;
+}
+
+.wheel-picker-enter-from,
+.wheel-picker-leave-to {
+  opacity: 0;
+  scale: 0.92;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-picker-enter-active,
+  .wheel-picker-leave-active {
+    transition-duration: 1ms;
+  }
 }
 </style>

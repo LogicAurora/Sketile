@@ -1244,9 +1244,7 @@ const onCanvasPanEvent = (e: Event) => {
   if (!detail) return;
   const dx = Number(detail.dx) || 0;
   const dy = Number(detail.dy) || 0;
-  if (dx === 0 && dy === 0) return;
-  pan.x += Math.round(dx);
-  pan.y += Math.round(dy);
+  if (dx !== 0 || dy !== 0) panCanvasBy(dx, dy);
 };
 // #endregion 手动平移（右键拖拽）
 

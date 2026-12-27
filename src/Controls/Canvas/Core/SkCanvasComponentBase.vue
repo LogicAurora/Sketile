@@ -99,7 +99,7 @@
           @mousedown.stop
           @click.stop
         >
-          <v-card class="auto-height-menu" elevation="4">
+          <v-card class="auto-height-menu" elevation="2">
             <slot name="settings" />
           </v-card>
         </div>

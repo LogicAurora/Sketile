@@ -42,7 +42,7 @@ onUnmounted(() => stopFocusListener?.());
 
 <template>
   <v-app class="float-menu-app">
-    <v-card color="surface" elevation="3" rounded="sm" class="float-menu-card">
+    <v-card color="surface" elevation="2" rounded class="float-menu-card">
       <v-list color="surface" density="comfortable">
         <v-list-subheader>Sketile</v-list-subheader>
         <v-list-item

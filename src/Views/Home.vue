@@ -1,19 +1,24 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { isTauri } from '@tauri-apps/api/core';
+import { open as openNativeDialog } from '@tauri-apps/plugin-dialog';
 import { error as logError } from '@tauri-apps/plugin-log';
 import {
   mdiArrowRight,
   mdiChartTimelineVariant,
   mdiCompassOutline,
   mdiDotsVertical,
+  mdiFileDocumentEditOutline,
+  mdiFileDocumentOutline,
   mdiFilePlusOutline,
   mdiFolderMultipleOutline,
   mdiFormatListBulleted,
   mdiHistory,
   mdiNoteTextOutline,
+  mdiUpload,
 } from '@mdi/js';
 
+import NewFileDialog from '../Controls/NewFileDialog.vue';
 import { getErrorMessage } from '../utils/getErrorMessage';
 import { createBlankNoteLocation } from '../utils/blankNote';
 import { useOpenNote } from '../utils/useOpenNote';
@@ -21,7 +26,8 @@ import { useTourKit, TourKitLayer } from '../utils/tour-kit';
 import { homeTourSteps } from '../utils/tour-kit/tours/homeTour';
 import { loadRecentNotes } from '../utils/homeActivity';
 import { fetchNoteSetEntry, type NoteSetEntry } from '../utils/noteSetStore';
-import { noteFileLocationOf } from '../fileOperations';
+import { loadWorkspaceState, rememberExternalNote } from '../utils/workspaceStore';
+import { importLocalNoteSkn, noteFileLocationOf } from '../fileOperations';
 import appIconUrl from '../../src-tauri/icons/source/app-icon.png';
 
 const openNote = useOpenNote();
@@ -33,6 +39,11 @@ const recentEntries = ref<NoteSetEntry[]>([]);
 const containerRef = ref<unknown>(null);
 const drawerToggleRef = ref<unknown>(null);
 const isGutterNeeded = ref(false);
+const isCreateDialogOpen = ref(false);
+const uploadInput = ref<HTMLInputElement | null>(null);
+const isWebEnv = !isTauri();
+const SKN_EXTENSION_PATTERN = /\.skn$/i;
+const PATH_SEPARATORS = /[\\/]/;
 let layoutObserver: ResizeObserver | null = null;
 
 const recentKeyOf = (entry: NoteSetEntry): string =>
@@ -81,6 +92,58 @@ async function createBlankNote(): Promise<void> {
     const location = await createBlankNoteLocation();
     await openNote(location);
   });
+}
+
+function triggerUpload(): void {
+  uploadInput.value?.click();
+}
+
+async function onUploadSelected(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  await runAction(async () => {
+    const imported = await importLocalNoteSkn(file);
+    const entry = await fetchNoteSetEntry(imported);
+    await loadWorkspaceState();
+    await rememberExternalNote({
+      localName: imported,
+      fileName: imported,
+      name: entry.name,
+      updatedAt: entry.updatedAt,
+    });
+    await openNote(noteFileLocationOf({ fileName: imported }));
+  });
+}
+
+const fileNameOfPath = (path: string): string =>
+  path.split(PATH_SEPARATORS).pop()?.replace(SKN_EXTENSION_PATTERN, '') ?? '未命名笔记';
+
+async function openExternalFile(): Promise<void> {
+  const selected = await openNativeDialog({
+    multiple: false,
+    directory: false,
+    filters: [{ name: 'Sketile 笔记', extensions: ['skn'] }],
+  });
+  if (typeof selected !== 'string') return;
+  const fileName = fileNameOfPath(selected);
+  await runAction(async () => {
+    const entry = await fetchNoteSetEntry(fileName, undefined, selected);
+    await loadWorkspaceState();
+    await rememberExternalNote({
+      path: selected,
+      fileName,
+      name: entry.name,
+      updatedAt: entry.updatedAt,
+    });
+    await openNote(noteFileLocationOf({ fileName, filePath: selected }));
+  });
+}
+
+function onCreateDialogClosed(value: { status: boolean }): void {
+  isCreateDialogOpen.value = value.status;
+  if (!value.status) void loadRecentEntries();
 }
 
 async function loadRecentEntries(): Promise<void> {
@@ -161,9 +224,9 @@ const organizeEntries = [
       class="home-container"
       :class="{ 'home-container--gutter': isGutterNeeded }"
     >
-      <div class="home-body">
-        <div class="home-main">
-          <header class="d-flex align-center justify-space-between mb-8">
+      <v-row justify="center">
+        <v-col cols="12">
+          <header class="d-flex align-center justify-space-between mb-6">
             <div class="d-flex align-center ga-3">
               <v-avatar size="40" rounded="lg">
                 <v-img :src="appIconUrl" alt="" />
@@ -201,75 +264,109 @@ const organizeEntries = [
             </v-menu>
           </header>
 
-          <section class="home-actions" data-tour="home-actions">
-            <v-card
-              data-tour="home-continue"
-              variant="tonal"
-              color="primary"
-              rounded="lg"
-              class="home-action-card"
-              :loading="isBusy"
-              @click="continueDraft"
-            >
-              <div class="d-flex align-center ga-4 pa-4">
-                <v-avatar color="primary" variant="flat" rounded="lg" size="44">
-                  <v-icon :icon="mdiNoteTextOutline" size="22" />
-                </v-avatar>
-                <div class="flex-grow-1">
-                  <div class="text-subtitle-1 font-weight-medium">继续默认画布</div>
-                  <div class="text-body-2 text-medium-emphasis">打开即用的本地草稿，自动保存</div>
+          <v-row density="compact" data-tour="home-actions">
+            <v-col cols="12">
+              <v-card
+                data-tour="home-continue"
+                variant="flat"
+                border
+                rounded="lg"
+                class="home-action-card"
+                :loading="isBusy"
+                @click="continueDraft"
+              >
+                <div class="d-flex align-center ga-4 pa-4">
+                  <v-avatar color="primary" variant="tonal" rounded="lg" size="44">
+                    <v-icon :icon="mdiNoteTextOutline" size="22" />
+                  </v-avatar>
+                  <div class="flex-grow-1">
+                    <div class="text-subtitle-1 font-weight-medium">继续默认画布</div>
+                    <div class="text-body-2 text-medium-emphasis">打开即用的本地草稿，自动保存</div>
+                  </div>
+                  <v-icon :icon="mdiArrowRight" />
                 </div>
-                <v-icon :icon="mdiArrowRight" />
-              </div>
-            </v-card>
-
-            <v-card
-              data-tour="home-new"
-              variant="tonal"
-              rounded="lg"
-              class="home-action-card"
-              :loading="isBusy"
-              @click="createBlankNote"
-            >
-              <div class="d-flex align-center ga-4 pa-4">
-                <v-avatar color="secondary" variant="tonal" rounded="lg" size="44">
-                  <v-icon :icon="mdiFilePlusOutline" size="22" />
-                </v-avatar>
-                <div class="flex-grow-1">
-                  <div class="text-subtitle-1 font-weight-medium">新建空白笔记</div>
-                  <div class="text-body-2 text-medium-emphasis">
-                    直接进入画布，标题与标签可在编辑时填写
+              </v-card>
+            </v-col>
+            <v-col cols="12">
+              <v-split-btn
+                data-tour="home-new"
+                class="home-new-split"
+                color="surface"
+                variant="flat"
+                border
+                rounded="lg"
+                :loading="isBusy"
+                :disabled="isBusy"
+                @click="createBlankNote"
+              >
+                <div class="d-flex align-center ga-4 home-new-split__body">
+                  <v-avatar color="secondary" variant="tonal" rounded="lg" size="44">
+                    <v-icon :icon="mdiFilePlusOutline" size="22" />
+                  </v-avatar>
+                  <div class="d-flex flex-column align-start">
+                    <span class="text-subtitle-1 font-weight-medium">新建空白笔记</span>
+                    <span class="text-body-2 text-medium-emphasis">
+                      直接进入画布，标题与标签可在编辑时填写
+                    </span>
                   </div>
                 </div>
-                <v-icon :icon="mdiArrowRight" />
-              </div>
-            </v-card>
-          </section>
-        </div>
-
-        <aside class="recent-drawer" aria-label="最近打开">
-          <div class="recent-drawer-panel">
-            <v-list v-if="recentEntries.length" density="compact" class="pa-2">
-              <v-list-item
-                v-for="entry in recentEntries"
-                :key="recentKeyOf(entry)"
-                :title="entry.draft ? '默认画布' : entry.name || entry.fileName"
-                :subtitle="entry.draft ? '自动保存的本地草稿' : `${entry.fileName}.skn`"
-                rounded="lg"
-                @click="openRecentEntry(entry)"
-              />
-            </v-list>
-            <div v-else class="recent-drawer-empty text-body-2 text-medium-emphasis">
-              还没有最近打开
-            </div>
-          </div>
-          <div ref="drawerToggleRef" class="recent-drawer-toggle">
-            <v-icon :icon="mdiHistory" size="20" />
-            <span class="recent-drawer-label">最近打开</span>
-          </div>
-        </aside>
-      </div>
+                <template #menu>
+                  <v-list density="compact" min-width="200" rounded="lg">
+                    <v-list-item
+                      :prepend-icon="mdiFileDocumentEditOutline"
+                      title="详细新建"
+                      rounded="lg"
+                      @click="isCreateDialogOpen = true"
+                    />
+                    <v-list-item
+                      v-if="isWebEnv"
+                      :prepend-icon="mdiUpload"
+                      title="上传 .skn"
+                      rounded="lg"
+                      @click="triggerUpload"
+                    />
+                    <v-list-item
+                      v-else
+                      :prepend-icon="mdiFileDocumentOutline"
+                      title="打开外部文件"
+                      rounded="lg"
+                      @click="openExternalFile"
+                    />
+                  </v-list>
+                </template>
+              </v-split-btn>
+            </v-col>
+          </v-row>
+        </v-col>
+      </v-row>
     </v-container>
+
+    <v-sheet class="recent-drawer" color="surface" border rounded="lg" aria-label="最近打开">
+      <div class="recent-drawer-panel">
+        <v-list v-if="recentEntries.length" density="compact" class="pa-2">
+          <v-list-item
+            v-for="entry in recentEntries"
+            :key="recentKeyOf(entry)"
+            :title="entry.draft ? '默认画布' : entry.name || entry.fileName"
+            :subtitle="entry.draft ? '自动保存的本地草稿' : `${entry.fileName}.skn`"
+            rounded="lg"
+            @click="openRecentEntry(entry)"
+          />
+        </v-list>
+        <div v-else class="recent-drawer-empty text-body-2 text-medium-emphasis">
+          还没有最近打开
+        </div>
+      </div>
+      <div
+        ref="drawerToggleRef"
+        class="recent-drawer-toggle d-flex flex-column align-center ga-2 pa-3"
+      >
+        <v-icon :icon="mdiHistory" size="20" />
+        <span class="recent-drawer-label">最近打开</span>
+      </div>
+    </v-sheet>
+    <input ref="uploadInput" type="file" accept=".skn" class="d-none" @change="onUploadSelected" />
+    <NewFileDialog :is-open="isCreateDialogOpen" @update:close="onCreateDialogClosed" />
     <TourKitLayer :tour="tour" />
   </v-sheet>
 </template>
@@ -290,43 +387,56 @@ const organizeEntries = [
   padding-right: 56px;
 }
 
-.home-body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.home-main {
-  flex: 0 1 560px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.home-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .home-action-card {
   cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.home-action-card:hover {
+  background-color: rgba(var(--v-theme-primary), 0.06);
+}
+
+.home-new-split {
+  display: flex;
+  width: 100%;
+}
+
+/* 与上方操作卡片同高：v-btn-group 默认按 size 压扁，这里让两段按钮一起撑满 */
+.home-new-split :deep(.v-btn) {
+  min-height: 76px;
+}
+
+.home-new-split :deep(.v-split-btn__action) {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  padding-inline: 16px;
+}
+
+.home-new-split :deep(.v-split-btn__action .v-btn__content) {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+}
+
+.home-new-split__body {
+  text-align: start;
+}
+
+.home-new-split :deep(.v-split-btn__toggle) {
+  padding-inline: 12px;
 }
 
 .recent-drawer {
   position: absolute;
   top: 50%;
   right: 0;
-  transform: translateY(-50%);
+  z-index: 1;
   display: flex;
   align-items: stretch;
   max-height: 60vh;
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  transform: translateY(-50%);
   border-right: none;
-  border-radius: 14px 0 0 14px;
-  background: rgb(var(--v-theme-surface));
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  border-radius: 8px 0 0 8px;
   overflow: hidden;
-  z-index: 1;
 }
 
 .recent-drawer-panel {
@@ -355,11 +465,6 @@ const organizeEntries = [
 }
 
 .recent-drawer-toggle {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 16px 8px;
   cursor: pointer;
 }
 

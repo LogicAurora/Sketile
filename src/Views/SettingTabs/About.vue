@@ -410,7 +410,7 @@ const knockVersion = useSecretKnock(openDeveloperTab);
   overflow: hidden;
   padding: 24px;
   border: 1px solid rgba(var(--v-theme-primary), 0.16);
-  border-radius: 24px;
+  border-radius: 8px;
   background:
     radial-gradient(520px 240px at 88% -20%, rgba(var(--v-theme-primary), 0.2), transparent 70%),
     linear-gradient(135deg, rgba(var(--v-theme-primary), 0.12), rgba(var(--v-theme-primary), 0.03));
@@ -701,7 +701,6 @@ const knockVersion = useSecretKnock(openDeveloperTab);
 @media (max-width: 600px) {
   .about-hero {
     padding: 18px;
-    border-radius: 20px;
   }
 
   .about-hero-main {

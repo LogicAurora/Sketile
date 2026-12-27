@@ -39,6 +39,13 @@ export const clearTabSnapshot = (key: string): void => {
 export const editorTabKeyOf = (note: EditorNoteRef): string =>
   `${note.draft ? 'draft' : ''}\u0000${note.filePath ?? ''}\u0000${note.dir ?? ''}\u0000${note.fileName}`;
 
+// 侧边栏点击文件交给已挂载的编辑器切标签，避免重走整页加载
+export const OPEN_EDITOR_NOTE_EVENT = 'Sketile:open-editor-note';
+
+export interface OpenEditorNoteDetail {
+  note: EditorNoteRef;
+}
+
 const tabTitleOf = (note: EditorNoteRef): string => (note.draft ? '默认画布' : note.fileName);
 
 export function ensureEditorTab(note: EditorNoteRef): string {

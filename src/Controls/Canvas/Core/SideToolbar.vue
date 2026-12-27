@@ -1,18 +1,20 @@
 <template>
   <Teleport to=".canvas-container" defer>
-    <v-sheet
-      elevation="1"
-      v-if="visible"
-      class="side-toolbar"
-      border
-      rounded="lg"
-      :style="{ zIndex: Z_LAYER.formatModePicker }"
-      @mousedown.stop
-      @pointerdown.stop
-      @click.stop
-    >
-      <slot />
-    </v-sheet>
+    <Transition name="side-toolbar">
+      <v-sheet
+        elevation="1"
+        v-if="visible"
+        class="side-toolbar"
+        border
+        rounded="lg"
+        :style="{ zIndex: Z_LAYER.formatModePicker }"
+        @mousedown.stop
+        @pointerdown.stop
+        @click.stop
+      >
+        <slot />
+      </v-sheet>
+    </Transition>
   </Teleport>
 </template>
 
@@ -60,6 +62,27 @@ defineProps<{ visible: boolean }>();
     height: 20px;
     max-height: 20px;
     border-width: 0 0 0 thin;
+  }
+}
+
+.side-toolbar-enter-active,
+.side-toolbar-leave-active {
+  transition:
+    opacity 160ms ease,
+    scale 160ms ease;
+  transform-origin: right center;
+}
+
+.side-toolbar-enter-from,
+.side-toolbar-leave-to {
+  opacity: 0;
+  scale: 0.92;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-toolbar-enter-active,
+  .side-toolbar-leave-active {
+    transition-duration: 1ms;
   }
 }
 </style>

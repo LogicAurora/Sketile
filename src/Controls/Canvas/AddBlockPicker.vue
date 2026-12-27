@@ -61,6 +61,20 @@ const scheduleHide = () => {
   }, HIDE_DELAY_MS);
 };
 
+// 隐藏时保留组件实例以播收场动画，这里补回卸载时本该重置的状态
+watch(
+  () => props.visible,
+  (visible) => {
+    if (visible) return;
+    isWheelActive.value = false;
+    isTouchGridOpen.value = false;
+    if (hideTimer) {
+      clearTimeout(hideTimer);
+      hideTimer = 0;
+    }
+  },
+);
+
 const onTouchPointerDown = (event: PointerEvent) => {
   if (event.pointerType !== 'touch') return;
   const target = event.target instanceof Element ? event.target : null;

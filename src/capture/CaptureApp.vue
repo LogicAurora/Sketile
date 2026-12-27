@@ -701,7 +701,7 @@ onUnmounted(() => {
         <span>正在准备截图…</span>
       </div>
 
-      <v-card class="capture-dock" color="surface" elevation="8" rounded="xl">
+      <v-card class="capture-dock" color="surface" elevation="2" rounded="lg">
         <div class="capture-dock__content">
           <v-btn-toggle v-model="tool" mandatory class="tool-toggle">
             <v-btn value="select" :icon="mdiCrop" title="框选区域" />
