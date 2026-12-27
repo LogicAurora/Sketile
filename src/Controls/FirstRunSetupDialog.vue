@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import {
   mdiAccountMultipleOutline,
   mdiArrowLeft,
@@ -25,6 +25,7 @@ import {
   mdiTagOutline,
   mdiText,
 } from '@mdi/js';
+import { isTauri } from '@tauri-apps/api/core';
 import { useDisplay } from 'vuetify';
 
 import packageInfo from '../../package.json';
@@ -42,12 +43,35 @@ import {
   titleRollDirection,
 } from '../utils/uiPreference';
 
-const SETUP_STEPS = [
-  { value: 1, title: '欢迎' },
-  { value: 2, title: '光标与动效' },
-  { value: 3, title: '功能一览' },
-] as const;
+const isWebApp = !isTauri();
 const FIRST_STEP = 1;
+const RIGHT_DRAG_TEST_MIN_DISTANCE = 24;
+
+type SetupStepKind = 'welcome' | 'right-drag' | 'preferences' | 'features';
+
+const SETUP_STEP_TITLES: Record<SetupStepKind, string> = {
+  welcome: '欢迎',
+  'right-drag': '右键拖拽',
+  preferences: '光标与动效',
+  features: '功能一览',
+};
+
+const setupStepKinds: SetupStepKind[] = ['welcome'];
+// 网页版右键拖拽会被浏览器手势抢占，紧随欢迎页强制验证
+if (isWebApp) setupStepKinds.push('right-drag');
+setupStepKinds.push('preferences', 'features');
+
+const SETUP_STEPS = setupStepKinds.map((kind, index) => ({
+  value: index + 1,
+  title: SETUP_STEP_TITLES[kind],
+  kind,
+}));
+const RIGHT_DRAG_STEP = SETUP_STEPS.find((item) => item.kind === 'right-drag')?.value ?? 0;
+
+function stepKindOf(stepItem: unknown): SetupStepKind | undefined {
+  const value = (stepItem as { value?: number }).value;
+  return SETUP_STEPS.find((item) => item.value === value)?.kind;
+}
 const PROJECT_URL = 'https://github.com/LogicAurora/Sketile';
 // 与关于页一致：版权年份固定为发布年
 const COPYRIGHT_YEAR = 2026;
@@ -160,11 +184,83 @@ const FEATURE_GROUPS = [
   },
 ];
 
+const GESTURE_GUIDE = [
+  {
+    title: '先判断来源',
+    steps: [
+      '浏览器扩展：Chrome / Edge / Firefox 默认不开启右键鼠标手势，先查手势插件。',
+      '全局鼠标软件：如 WGestures，会在所有程序生效。',
+      '浏览器内置：Edge、国产浏览器常内置鼠标手势。',
+      '系统触控板：macOS 的「在页面之间轻扫」是系统级设置。',
+    ],
+  },
+  {
+    title: 'Google Chrome',
+    steps: [
+      '无内置鼠标手势开关，通常是扩展导致。',
+      '打开 chrome://extensions/，关闭或移除「手势 / Gesture / crxMouse / smartUp」等扩展。',
+    ],
+  },
+  {
+    title: 'Microsoft Edge',
+    steps: ['打开 edge://settings/appearance，关闭「启用鼠标手势」。'],
+  },
+  {
+    title: 'Firefox',
+    steps: [
+      '默认无右键鼠标手势；若为触控板滑动触发前进/后退，地址栏输入 about:config。',
+      '搜索 browser.gesture.swipe，清空 browser.gesture.swipe.left 与 browser.gesture.swipe.right。',
+      '仍生效时继续检查 browser.gesture 下相关项并清空。',
+      '若为右键拖动触发，检查 about:addons 中的扩展。',
+    ],
+  },
+  {
+    title: 'macOS 系统触控板',
+    steps: ['系统设置 → 触控板 → 更多手势，将「在页面之间轻扫」设为「关」。'],
+  },
+  {
+    title: '国产浏览器',
+    steps: [
+      '360安全浏览器：设置 → 高级设置 → 鼠标手势 → 取消「启用鼠标手势」。',
+      '360极速浏览器：选项 → 高级设置/鼠标手势 → 取消「启用鼠标手势」。',
+      'QQ浏览器：设置 → 高级设置 → 鼠标手势 → 关闭。',
+      '搜狗浏览器：工具 → 选项 → 鼠标手势 → 取消启用或将手势设为「没有动作」。',
+      '猎豹浏览器：设置 → 鼠标手势 → 取消「启用鼠标手势」。',
+      '傲游：设置 → 鼠标手势和快捷键 → 取消「启用鼠标手势」。',
+      '百度浏览器：设置 → 高级设置 → 鼠标手势 → 取消「启用鼠标手势」。',
+      'UC浏览器：设置 → 鼠标手势 → 基本 → 取消「启用鼠标手势」。',
+    ],
+  },
+  {
+    title: '找不到开关时',
+    steps: [
+      '在浏览器设置页搜索关键词：鼠标手势 / 手势 / swipe / 轻扫。',
+      '常用入口：chrome://extensions/、edge://settings/appearance、about:addons、about:config。',
+      'macOS：系统设置 → 触控板 → 更多手势。',
+    ],
+  },
+  {
+    title: '关闭后仍生效的排查顺序',
+    steps: [
+      '是否安装了鼠标手势扩展？',
+      '是否运行了 WGestures 等全局手势软件？',
+      'macOS 是否开启「在页面之间轻扫」？',
+      'Edge / 国产浏览器是否关闭「启用鼠标手势」？',
+      'Firefox 是否清空 browser.gesture.swipe.*？',
+    ],
+  },
+];
+
 const { mobile } = useDisplay();
 const step = ref<number>(FIRST_STEP);
 const settingsError = ref('');
 // 必须保持数组，Vuetify 4 只在值为数组时按多选处理，null 会退化成单选
 const acknowledged = ref<string[] | null>([]);
+const isRightDragPassed = ref(false);
+const rightDragHint = ref<HTMLElement | null>(null);
+// 拖动期间逐事件改响应式数据会重渲染整个弹窗，所以走普通对象并在 rAF 里直写 transform
+const rightDragState = { active: false, startX: 0, startY: 0, offsetX: 0, offsetY: 0 };
+let rightDragRafId = 0;
 
 const isOpen = computed({
   get: () => isFirstRunSetupOpen.value,
@@ -173,20 +269,84 @@ const isOpen = computed({
   },
 });
 
-const isLastStep = computed(() => step.value >= SETUP_STEPS.length);
+const stepIndex = computed(() => SETUP_STEPS.findIndex((item) => item.value === step.value));
+const isLastStep = computed(() => stepIndex.value === SETUP_STEPS.length - 1);
 const isWelcomeAcknowledged = computed(() =>
   WELCOME_ACKS.every((ack) => acknowledged.value?.includes(ack.id)),
 );
-const canGoNext = computed(() => step.value > FIRST_STEP || isWelcomeAcknowledged.value);
+const isRightDragStep = computed(() => step.value === RIGHT_DRAG_STEP);
+const canGoNext = computed(() => {
+  if (step.value === FIRST_STEP) return isWelcomeAcknowledged.value;
+  if (isRightDragStep.value) return isRightDragPassed.value;
+  return true;
+});
+const isSkipDisabled = computed(() => {
+  if (step.value === FIRST_STEP && !isWelcomeAcknowledged.value) return true;
+  // 网页版不测通右键拖拽就不放行，否则用户会把画布交互异常当成 bug
+  return isWebApp && !isRightDragPassed.value;
+});
 
 // 调试页会重复打开同一个弹窗，重新打开时回到第一步并清空勾选
 watch(isOpen, (open) => {
-  if (!open) return;
+  if (!open) {
+    stopRightDragTest();
+    return;
+  }
   step.value = FIRST_STEP;
   settingsError.value = '';
   acknowledged.value = [];
+  isRightDragPassed.value = false;
   void loadStartupPage().catch(reportSettingsError);
 });
+
+onUnmounted(stopRightDragTest);
+
+function startRightDragTest(event: MouseEvent) {
+  // 合成事件不能证明真实浏览器允许右键拖拽
+  if (event.button !== 2 || !event.isTrusted) return;
+  event.preventDefault();
+  rightDragState.active = true;
+  rightDragState.startX = event.clientX;
+  rightDragState.startY = event.clientY;
+  rightDragState.offsetX = 0;
+  rightDragState.offsetY = 0;
+  if (rightDragHint.value) rightDragHint.value.style.transform = '';
+  window.addEventListener('mousemove', moveRightDragTest, true);
+  window.addEventListener('mouseup', stopRightDragTest, true);
+}
+
+function moveRightDragTest(event: MouseEvent) {
+  if (!rightDragState.active) return;
+  rightDragState.offsetX = event.clientX - rightDragState.startX;
+  rightDragState.offsetY = event.clientY - rightDragState.startY;
+  if (rightDragRafId) return;
+  rightDragRafId = requestAnimationFrame(applyRightDragTest);
+}
+
+function applyRightDragTest() {
+  rightDragRafId = 0;
+  const { offsetX, offsetY } = rightDragState;
+  if (rightDragHint.value) {
+    rightDragHint.value.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
+  }
+  if (Math.hypot(offsetX, offsetY) >= RIGHT_DRAG_TEST_MIN_DISTANCE) {
+    isRightDragPassed.value = true;
+  }
+}
+
+function stopRightDragTest() {
+  if (!rightDragState.active) return;
+  rightDragState.active = false;
+  if (rightDragRafId) {
+    cancelAnimationFrame(rightDragRafId);
+    rightDragRafId = 0;
+  }
+  rightDragState.offsetX = 0;
+  rightDragState.offsetY = 0;
+  if (rightDragHint.value) rightDragHint.value.style.transform = '';
+  window.removeEventListener('mousemove', moveRightDragTest, true);
+  window.removeEventListener('mouseup', stopRightDragTest, true);
+}
 
 function reportSettingsError(error: unknown) {
   settingsError.value = error instanceof Error ? error.message : String(error);
@@ -208,10 +368,12 @@ function selectTitleRollDirection(direction: unknown) {
   void saveTitleRollDirection(direction).catch(reportSettingsError);
 }
 
-function goToStep(nextStep: number) {
-  const clamped = Math.min(Math.max(nextStep, FIRST_STEP), SETUP_STEPS.length);
-  if (clamped > step.value && step.value === FIRST_STEP && !isWelcomeAcknowledged.value) return;
-  step.value = clamped;
+// steps 顺序随网页版调整，导航按显示顺序取相邻项而不是 value 加减
+function goToRelativeStep(delta: number) {
+  if (delta > 0 && !canGoNext.value) return;
+  const nextStep = SETUP_STEPS[stepIndex.value + delta];
+  if (!nextStep) return;
+  step.value = nextStep.value;
 }
 </script>
 
@@ -228,8 +390,8 @@ function goToStep(nextStep: number) {
 
       <div class="setup-body">
         <v-stepper v-model="step" :items="SETUP_STEPS" :mobile="mobile" flat hide-actions>
-          <template #item.1>
-            <div class="setup-step welcome">
+          <template #item="stepItem">
+            <div v-if="stepKindOf(stepItem) === 'welcome'" class="setup-step welcome">
               <div class="welcome-brand">
                 <v-avatar size="88" style="overflow: visible">
                   <v-img :src="appIconUrl" alt="Sketile 应用图标" />
@@ -288,17 +450,16 @@ function goToStep(nextStep: number) {
                 </div>
               </div>
             </div>
-          </template>
 
-          <template #item.2>
-            <div class="setup-step">
+            <div v-else-if="stepKindOf(stepItem) === 'preferences'" class="setup-step">
               <v-row align="center" no-gutters>
-                <v-col cols="12" sm="8">
+                <v-col cols="12" sm="7">
                   <div class="text-subtitle-1 font-weight-medium">启动页面</div>
                   <div class="setup-caption">启动应用后自动打开的页面，默认首页。</div>
                 </v-col>
-                <v-col cols="12" sm="4" class="d-flex justify-sm-end mt-2 mt-sm-0">
+                <v-col cols="12" sm="5" class="d-flex justify-sm-end mt-2 mt-sm-0">
                   <v-btn-toggle
+                    class="setup-toggle"
                     :model-value="startupPage"
                     mandatory
                     divided
@@ -336,6 +497,7 @@ function goToStep(nextStep: number) {
                 </v-col>
                 <v-col cols="12" sm="4" class="d-flex justify-sm-end mt-2 mt-sm-0">
                   <v-btn-toggle
+                    class="setup-toggle"
                     :model-value="titleRollDirection"
                     mandatory
                     divided
@@ -354,10 +516,8 @@ function goToStep(nextStep: number) {
                 :text="settingsError"
               />
             </div>
-          </template>
 
-          <template #item.3>
-            <div class="setup-step">
+            <div v-else-if="stepKindOf(stepItem) === 'features'" class="setup-step">
               <v-list :items="CANVAS_TIPS" lines="two" density="compact" class="setup-list">
                 <template #prepend="{ item }">
                   <v-avatar color="primary" variant="tonal" size="36" class="mr-3">
@@ -381,25 +541,74 @@ function goToStep(nextStep: number) {
                 </v-expansion-panel>
               </v-expansion-panels>
             </div>
+
+            <div v-else-if="stepKindOf(stepItem) === 'right-drag'" class="setup-step">
+              <div>
+                <div class="text-subtitle-1 font-weight-medium">测试右键拖拽</div>
+                <div class="setup-caption">
+                  网页版用右键拖拽平移画布。请按住鼠标右键在下方拖动，成功后即可继续。
+                </div>
+              </div>
+
+              <div
+                class="right-drag-pad"
+                :class="{ 'right-drag-pad--passed': isRightDragPassed }"
+                @mousedown="startRightDragTest"
+                @contextmenu.prevent
+              >
+                <div ref="rightDragHint" class="right-drag-hint">
+                  <v-icon :icon="isRightDragPassed ? mdiCheck : mdiCursorMove" size="20" />
+                  <span>{{ isRightDragPassed ? '右键拖拽正常' : '按住右键拖动' }}</span>
+                </div>
+              </div>
+
+              <v-alert
+                v-if="isRightDragPassed"
+                type="success"
+                variant="tonal"
+                density="compact"
+                text="右键拖拽可用，可以继续。"
+              />
+              <v-alert
+                v-else
+                type="warning"
+                variant="tonal"
+                density="compact"
+                text="拖动没有反应时，通常是浏览器或系统把手势接管了（例如触发了前进 / 后退）。请按下方指引关闭后重试。"
+              />
+
+              <div class="setup-guide">
+                <div class="text-subtitle-2 font-weight-medium mb-1">关闭鼠标右键手势速查</div>
+                <v-expansion-panels multiple flat variant="accordion">
+                  <v-expansion-panel v-for="group in GESTURE_GUIDE" :key="group.title">
+                    <v-expansion-panel-title>
+                      <span class="font-weight-medium">{{ group.title }}</span>
+                    </v-expansion-panel-title>
+                    <v-expansion-panel-text>
+                      <ul class="setup-guide-list">
+                        <li v-for="line in group.steps" :key="line">{{ line }}</li>
+                      </ul>
+                    </v-expansion-panel-text>
+                  </v-expansion-panel>
+                </v-expansion-panels>
+              </div>
+            </div>
           </template>
         </v-stepper>
       </div>
 
       <v-divider />
       <v-card-actions class="setup-actions">
-        <!-- 声明必须被确认，未勾选时连跳过也封住，否则没人会读 -->
-        <v-btn
-          variant="text"
-          :disabled="step === FIRST_STEP && !isWelcomeAcknowledged"
-          @click="finishFirstRunSetup"
+        <!-- 声明与右键测试必须通过，未满足时连跳过也封住，否则没人会读 -->
+        <v-btn variant="text" :disabled="isSkipDisabled" @click="finishFirstRunSetup"
           >跳过引导</v-btn
         >
         <v-spacer />
         <v-btn
-          v-if="step > FIRST_STEP"
+          v-if="stepIndex > 0"
           variant="text"
           :prepend-icon="mdiArrowLeft"
-          @click="goToStep(step - 1)"
+          @click="goToRelativeStep(-1)"
           >上一步</v-btn
         >
         <v-btn
@@ -407,10 +616,15 @@ function goToStep(nextStep: number) {
           color="primary"
           :append-icon="mdiArrowRight"
           :disabled="!canGoNext"
-          @click="goToStep(step + 1)"
+          @click="goToRelativeStep(1)"
           >下一步</v-btn
         >
-        <v-btn v-else color="primary" :prepend-icon="mdiCheck" @click="finishFirstRunSetup"
+        <v-btn
+          v-else
+          color="primary"
+          :prepend-icon="mdiCheck"
+          :disabled="!canGoNext"
+          @click="finishFirstRunSetup"
           >开始使用</v-btn
         >
       </v-card-actions>
@@ -443,6 +657,51 @@ function goToStep(nextStep: number) {
   background: transparent;
 }
 
+.right-drag-pad {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 110px;
+  border: 1px dashed rgba(var(--v-theme-on-surface), 0.35);
+  border-radius: 8px;
+  background: rgba(var(--v-theme-on-surface), 0.03);
+  cursor: move;
+  user-select: none;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.right-drag-pad--passed {
+  border-color: rgb(var(--v-theme-success));
+  background: rgba(var(--v-theme-success), 0.08);
+}
+
+.right-drag-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  color: rgba(var(--v-theme-on-surface), 0.68);
+  transition: color 160ms ease;
+}
+
+.right-drag-pad--passed .right-drag-hint {
+  color: rgb(var(--v-theme-success));
+}
+
+.setup-guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-inline-start: 20px;
+  list-style: disc;
+}
+
+.setup-guide-list li {
+  line-height: 1.5;
+}
+
 .setup-caption {
   color: rgba(var(--v-theme-on-surface), 0.68);
 }
@@ -450,6 +709,16 @@ function goToStep(nextStep: number) {
 .setup-actions {
   gap: 8px;
   flex-wrap: wrap;
+}
+
+/* 按钮组默认 overflow-x: auto，空间不足时会露出滚动条，改为换行；
+   height:auto 会丢失 Vuetify 默认组高 48px，用 min-height 保住原高度 */
+.setup-toggle.v-btn-group--horizontal:not(.v-btn-group--has-size) {
+  height: auto;
+  min-height: 40px;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  overflow: visible;
 }
 
 .welcome {
