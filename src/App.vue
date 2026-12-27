@@ -489,7 +489,9 @@ watch(isSidebarRail, (isRail) => {
   }, SIDEBAR_EXPAND_DURATION);
 });
 
-const sidebarListColor = computed(() => (isWideSidebar.value ? 'white' : 'primary'));
+const sidebarListColor = computed(() =>
+  isWideSidebar.value && !isSelectionMode.value ? 'white' : 'primary',
+);
 const isSidebarPanelVisible = computed(() => isWideSidebar.value && isSidebarContentShown.value);
 
 function isMenuActive(path: string): boolean {
@@ -528,7 +530,7 @@ function navigateFromMenu(path: string) {
   <v-app
     ref="appRootRef"
     class="container"
-    :class="{ 'wide-sidebar': isWideSidebar }"
+    :class="{ 'wide-sidebar': isWideSidebar, 'is-selection-mode': isSelectionMode }"
     :style="{ '--app-toolbar-height': toolbarHeight }"
   >
     <AdaptiveCursor :enabled="isAdaptiveCursorEnabled" />
@@ -569,6 +571,7 @@ function navigateFromMenu(path: string) {
             v-else
             key="close"
             :icon="mdiClose"
+            color="on-surface-variant"
             title="退出多选"
             variant="text"
             @click.stop="exitSelectionMode"
@@ -578,7 +581,7 @@ function navigateFromMenu(path: string) {
         <span
           data-tauri-drag-region
           class="app-title-wrap"
-          :class="isSelectionMode ? 'text-high-emphasis' : 'text-white'"
+          :class="isSelectionMode ? 'text-on-surface-variant' : 'text-white'"
         >
           <Transition :name="titleRollName">
             <span
@@ -613,7 +616,7 @@ function navigateFromMenu(path: string) {
     <v-navigation-drawer
       v-model="drawerOpen"
       :location="isMobileLayout ? 'bottom' : undefined"
-      :color="isWideSidebar ? 'primary' : undefined"
+      :color="isWideSidebar ? (isSelectionMode ? 'surface-variant' : 'primary') : undefined"
       :width="isWideSidebar ? SIDEBAR_WIDTH : undefined"
       :rail="isWideSidebar && isSidebarRail"
       :rail-width="SIDEBAR_RAIL_WIDTH"
@@ -673,7 +676,11 @@ function navigateFromMenu(path: string) {
           />
         </v-list>
         <Transition name="sidebar-panel">
-          <SidebarFilesPanel v-if="isSidebarPanelVisible" :is-wide="isWideSidebar" />
+          <SidebarFilesPanel
+            v-if="isSidebarPanelVisible"
+            :is-wide="isWideSidebar"
+            :is-selection-mode="isSelectionMode"
+          />
         </Transition>
         <div class="drawer-bottom">
           <template v-if="isTauri()">
@@ -1207,17 +1214,28 @@ textarea {
 }
 
 /* 宽屏抽屉贴顶栏下沿，与顶栏同色；遮罩只盖右侧路由区，层级压过路由内容避免重绘 */
+.wide-sidebar {
+  --sidebar-bg: var(--v-theme-primary);
+  --sidebar-on: var(--v-theme-on-primary);
+}
+
+/* 多选态顶栏切到 surface-variant，侧边栏跟着换色才不会撞色 */
+.wide-sidebar.is-selection-mode {
+  --sidebar-bg: var(--v-theme-surface-variant);
+  --sidebar-on: var(--v-theme-on-surface-variant);
+}
+
 .wide-sidebar .v-navigation-drawer {
   top: var(--app-toolbar-measured, var(--app-toolbar-height, 48px)) !important;
   height: calc(100% - var(--app-toolbar-measured, var(--app-toolbar-height, 48px))) !important;
   /* 顶边跟随实测高度逐帧对齐，只保留宽度展开动画 */
   transition-property: box-shadow, transform, width, left, right, visibility;
   box-shadow: none;
-  border-right: 1px solid rgba(var(--v-theme-on-primary), 0.12);
-  color: rgb(var(--v-theme-on-primary));
+  border-right: 1px solid rgba(var(--sidebar-on), 0.12);
+  color: rgb(var(--sidebar-on));
 }
 
-/* 在 route 区左上角叠一段内凹的 primary 圆弧，让侧边栏与顶栏的底色包住路由内容 */
+/* 在 route 区左上角叠一段内凹的圆弧，让侧边栏与顶栏的底色包住路由内容 */
 .wide-sidebar .v-navigation-drawer::after {
   content: '';
   position: absolute;
@@ -1226,19 +1244,15 @@ textarea {
   width: 10px;
   height: 10px;
   pointer-events: none;
-  background: radial-gradient(
-    circle at 100% 100%,
-    transparent 9px,
-    rgb(var(--v-theme-primary)) 10px
-  );
+  background: radial-gradient(circle at 100% 100%, transparent 9px, rgb(var(--sidebar-bg)) 10px);
 }
 
 .wide-sidebar .v-navigation-drawer .v-list,
 .wide-sidebar .v-navigation-drawer .v-list-item {
-  color: rgb(var(--v-theme-on-primary));
+  color: rgb(var(--sidebar-on));
 }
 
 .wide-sidebar .v-navigation-drawer .v-divider {
-  border-color: rgba(var(--v-theme-on-primary), 0.24);
+  border-color: rgba(var(--sidebar-on), 0.24);
 }
 </style>

@@ -1,6 +1,6 @@
 import type { Ref } from 'vue';
 import type { TourStep } from '../useTourKit';
-import { waitForClick, waitForCondition } from '../tourHelpers';
+import { waitForCondition } from '../tourHelpers';
 
 export interface NoteSetsTourState {
   activeSectionId: Ref<string>;
@@ -46,19 +46,18 @@ export function createNoteSetsTourSteps(state: NoteSetsTourState): TourStep[] {
     },
     {
       id: 'select',
-      // 多选按钮点击后会从 DOM 移除，不能作为交互步骤的目标；
-      // 用稳定的工具栏容器锚定卡片，再用 waitForClick 监听按钮
-      target: '#toolbar-actions',
+      // 多选按钮进入多选后会从 DOM 移除，不能作为交互步骤的目标；锚定第一张卡片
+      target: '[data-tour="notes-card"]',
       title: '多选',
-      content: '点击工具栏中的多选按钮进入多选模式，可批量复制或删除便签。',
+      content: '长按任意便签卡片即可进入多选，也可以点击工具栏中的多选按钮，批量复制或删除便签。',
       placement: 'bottom',
-      waitingText: '请点击多选按钮（进入多选后会自动退出）',
+      waitingText: '请长按一张便签卡片或点击多选按钮（进入多选后会自动退出）',
       isReady: async ({ tour }) => {
-        const ok = await waitForClick('[data-tour="notes-select"]', tour);
-        if (ok) {
-          // 退出多选，让下一步展示正常卡片；不自动前进，用户点“下一步”
-          state.exitSelectMode();
-        }
+        const ok = await waitForCondition(() => state.isSelectMode.value, tour, {
+          timeout: 15000,
+        });
+        // 退出多选，让下一步展示正常卡片；不自动前进，用户点“下一步”
+        if (state.isSelectMode.value) state.exitSelectMode();
         return ok;
       },
     },

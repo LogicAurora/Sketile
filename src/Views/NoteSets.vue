@@ -877,6 +877,15 @@ function onCardClick(item: NoteSetItem) {
   void openEditor(item);
 }
 
+// 长按进入多选并选中该卡；指令会吞掉松开时的 click，不会顺带打开编辑器
+function onCardHold(item: NoteSetItem, originalEvent: Event) {
+  if (isSelectMode.value) return;
+  // 卡片里的置顶、标签等按钮有各自的点击语义，长按它们不应切换成多选
+  if (originalEvent.target instanceof Element && originalEvent.target.closest('button')) return;
+  enterSelectMode();
+  toggleSelect(item);
+}
+
 // ---------- 置顶 ----------
 async function togglePin(item: NoteSetItem) {
   await togglePinnedNote(item);
@@ -1329,6 +1338,7 @@ function formatUpdatedAt(timestamp: number): string {
         <div v-if="isSelectMode" key="select" class="toolbar-action-group">
           <v-btn
             :icon="mdiSelectAll"
+            color="on-surface-variant"
             title="全选 / 取消全选"
             variant="text"
             @click="toggleSelectAll"
@@ -1336,6 +1346,7 @@ function formatUpdatedAt(timestamp: number): string {
           <v-btn
             :disabled="selectedCount === 0"
             :icon="mdiContentCopy"
+            color="on-surface-variant"
             title="复制选中"
             variant="text"
             @click="copySelected"
@@ -1343,6 +1354,7 @@ function formatUpdatedAt(timestamp: number): string {
           <v-btn
             :disabled="selectedCount === 0"
             :icon="mdiDeleteOutline"
+            color="on-surface-variant"
             title="删除选中"
             variant="text"
             @click="askDeleteSelected"
@@ -1626,6 +1638,7 @@ function formatUpdatedAt(timestamp: number): string {
                 rounded="lg"
                 @click="onCardClick(noteSet)"
                 @pointerenter="setPreviewNote(noteSet)"
+                v-touch-hold.mouse="(event) => onCardHold(noteSet, event.originalEvent)"
               >
                 <v-sheet class="note-sets-card__top" :rounded="isSelectMode ? 'lg' : 't-lg'">
                   <v-card-title

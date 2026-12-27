@@ -21,7 +21,7 @@
           :prepend-icon="item.icon"
           :active="item.isActive"
           :color="accent"
-          :base-color="accent"
+          :base-color="isSelectionMode ? undefined : accent"
           class="sidebar-files__item"
           @click="openItem(item)"
         />
@@ -63,7 +63,7 @@ interface SidebarFileItem {
   isActive: boolean;
 }
 
-const props = defineProps<{ isWide: boolean }>();
+const props = defineProps<{ isWide: boolean; isSelectionMode?: boolean }>();
 
 const route = useRoute();
 const openNote = useOpenNote();
@@ -72,8 +72,11 @@ const recentNotes = ref<RecentNote[]>([]);
 
 // 离开编辑器后 activeTabKey 仍留着上次的标签，只有停在编辑页才算「当前」
 const isEditorRoute = computed(() => route.name === 'editor');
-// 宽屏侧边栏底色是 primary，文字与选中态要切成白；窄屏抽屉仍是 surface
-const accent = computed(() => (props.isWide ? 'white' : 'primary'));
+// 宽屏侧边栏底色是 primary，文字与选中态要切成白；多选态换成 surface-variant 则回退主题色
+const accent = computed(() => {
+  if (props.isSelectionMode) return 'primary';
+  return props.isWide ? 'white' : 'primary';
+});
 const items = computed<SidebarFileItem[]>(() => {
   if (mode.value === 'tabs') {
     return editorTabs.value.map((tab) => {
