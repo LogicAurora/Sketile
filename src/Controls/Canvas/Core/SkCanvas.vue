@@ -2098,7 +2098,8 @@ const startCustomDrag = (item: CanvasItem, e: PointerEvent) => {
   window.addEventListener('mousemove', onCustomDragMove, true);
   window.addEventListener('mouseup', onCustomDragUp);
   customDrag.draggingUuids = new Set(Object.keys(customDragGroup));
-  e.preventDefault();
+  // 鼠标上 cancel pointerdown 会连带掐掉 mousedown，拖拽栏的 v-ripple 收不到事件；触屏仍要拦住长按与手势
+  if (e.pointerType === 'touch') e.preventDefault();
   document.body.classList.add('block-handle-dragging');
   // 只加 body 类要等下次 state-change 才收起，所以立即向所有编辑器派发块外指针事件
   hideAllBlockHandles();

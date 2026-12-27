@@ -59,6 +59,7 @@
           :style="handleStyle"
           @pointerdown="onHandleDown"
           @mousedown.prevent
+          v-ripple="{ class: `text-primary` }"
         >
           <v-icon size="16" color="on-surface-variant" :icon="icon" class="mr-1" />
           <span class="text-caption text-medium-emphasis user-select-none">{{ title }}</span>
@@ -358,10 +359,10 @@ defineExpose({
 });
 
 const onHandleDown = (event: PointerEvent) => {
-  // 触屏没有兼容 mousedown 时拖拽栏会完全失效，所以直接吃 pointerdown（鼠标同样是 pointer 事件）
+  // 触屏没有兼容 mousedown 时拖拽栏会完全失效，所以直接吃 pointerdown（鼠标同样是 pointer 事件）；
+  // 这里不能 preventDefault：会连带掐掉 mousedown，让 v-ripple 收不到事件，默认行为交给模板里的 @mousedown.prevent
   if (event.button !== 0 || !event.isPrimary) return;
   emit('dragstart', event);
-  event.preventDefault();
 };
 </script>
 

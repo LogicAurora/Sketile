@@ -1914,10 +1914,11 @@ function formatUpdatedAt(timestamp: number): string {
     <div class="speed-dial-anchor">
       <v-speed-dial
         location="top center"
-        transition="fade-transition"
+        content-class="note-sets-speed-dial"
+        transition=""
         open-on-hover
         :open-delay="10"
-        :close-delay="10"
+        :close-delay="200"
       >
         <template #activator="{ props: activatorProps }">
           <v-fab
@@ -2092,6 +2093,19 @@ function formatUpdatedAt(timestamp: number): string {
   right: 16px;
   bottom: 16px;
   z-index: 1005;
+}
+
+/* 分组过渡会给每个按钮套 move 位移，内容重定位时首个按钮会从左侧甩进来，所以只保留整组淡入上浮 */
+:global(.note-sets-speed-dial.fade-transition-enter-active),
+:global(.note-sets-speed-dial.fade-transition-leave-active) {
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+:global(.note-sets-speed-dial.fade-transition-enter-from),
+:global(.note-sets-speed-dial.fade-transition-leave-to) {
+  transform: translateY(8px);
 }
 
 /* 列宽随内容区自适应，窗口变窄时自然减少列数而不是把卡片挤瘦 */
