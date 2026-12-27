@@ -306,6 +306,8 @@ const TOOLBAR_ROW_HEIGHT = 48;
 const TOOLBAR_TABS_HEIGHT = 36;
 const SIDEBAR_WIDTH = 256;
 const SIDEBAR_RAIL_WIDTH = 56;
+// 与 Vuetify 抽屉 rail 的 width 过渡时长一致
+const SIDEBAR_EXPAND_DURATION = 200;
 // extensionHeight 会被 compact 密度减 8，补回来才能得到 36px 的 tab 行
 const TOOLBAR_EXTENSION_HEIGHT = TOOLBAR_TABS_HEIGHT + 8;
 
@@ -408,6 +410,7 @@ onBeforeUnmount(() => {
   titleMoveAnimation = null;
   if (bootTitleTimer !== undefined) clearTimeout(bootTitleTimer);
   clearTimeout(titleSwitchTimer);
+  clearTimeout(sidebarExpandTimer);
   detachSecretKeyboard?.();
   disposeUpdateListener();
 });
@@ -471,6 +474,28 @@ watch(appTitle, (nextTitle) => {
 
 // 宽屏侧边栏常驻且默认折叠成 rail，点击顶栏按钮展开
 const isSidebarRail = ref(true);
+const isSidebarContentShown = ref(false);
+let sidebarExpandTimer: number | undefined;
+
+// 展开时抽屉宽度要过渡 200ms，内容等过渡结束再进场，否则文字会在窄宽度里被压扁
+watch(isSidebarRail, (isRail) => {
+  clearTimeout(sidebarExpandTimer);
+  if (isRail) {
+    isSidebarContentShown.value = false;
+    return;
+  }
+  sidebarExpandTimer = window.setTimeout(() => {
+    isSidebarContentShown.value = true;
+  }, SIDEBAR_EXPAND_DURATION);
+});
+
+const sidebarListColor = computed(() => (isWideSidebar.value ? 'white' : 'primary'));
+const isSidebarPanelVisible = computed(() => isWideSidebar.value && isSidebarContentShown.value);
+
+function isMenuActive(path: string): boolean {
+  return currentRoute.path === path || currentRoute.path.startsWith(`${path}/`);
+}
+
 const drawerOpen = computed({
   get: () => isWideSidebar.value || menuRef.value,
   set: (open: boolean) => {
@@ -595,26 +620,33 @@ function navigateFromMenu(path: string) {
       :permanent="isWideSidebar"
       temporary
     >
-      <div class="drawer-body">
-        <v-list :lines="false" density="compact" nav>
+      <div
+        class="drawer-body"
+        :class="{ 'drawer-body--collapsed': isWideSidebar && !isSidebarContentShown }"
+      >
+        <v-list :lines="false" density="compact" nav :color="sidebarListColor">
           <v-list-item
             :prepend-icon="mdiHomeOutline"
             title="首页"
+            :active="isMenuActive('/home')"
             @click="navigateFromMenu('/home')"
           />
           <v-list-item
             :prepend-icon="mdiFormatListBulleted"
             title="便签集"
+            :active="isMenuActive('/set')"
             @click="navigateFromMenu('/set')"
           />
           <v-list-item
             title="工作区"
             :prepend-icon="mdiFolderMultipleOutline"
+            :active="isMenuActive('/workspaces')"
             @click="navigateFromMenu('/workspaces')"
           />
           <v-list-item
             title="回顾与统计"
             :prepend-icon="mdiChartTimelineVariant"
+            :active="isMenuActive('/stats')"
             @click="navigateFromMenu('/stats')"
           />
           <!-- 
@@ -626,18 +658,27 @@ function navigateFromMenu(path: string) {
           -->
         </v-list>
         <v-divider v-if="isDeveloperMode" />
-        <v-list v-if="isDeveloperMode" :lines="false" density="compact" nav>
+        <v-list
+          v-if="isDeveloperMode"
+          :lines="false"
+          density="compact"
+          nav
+          :color="sidebarListColor"
+        >
           <v-list-item
             :prepend-icon="mdiBug"
             title="调试页面"
+            :active="isMenuActive('/debug')"
             @click="navigateFromMenu('/debug')"
           />
         </v-list>
-        <SidebarFilesPanel v-if="isWideSidebar && !isSidebarRail" :is-wide="isWideSidebar" />
+        <Transition name="sidebar-panel">
+          <SidebarFilesPanel v-if="isSidebarPanelVisible" :is-wide="isWideSidebar" />
+        </Transition>
         <div class="drawer-bottom">
           <template v-if="isTauri()">
             <v-divider />
-            <v-list :lines="false" density="compact" nav>
+            <v-list :lines="false" density="compact" nav :color="sidebarListColor">
               <v-list-item
                 :prepend-icon="mdiWindowMinimize"
                 title="最小化"
@@ -656,10 +697,11 @@ function navigateFromMenu(path: string) {
             </v-list>
           </template>
           <v-divider />
-          <v-list :lines="false" density="compact" nav>
+          <v-list :lines="false" density="compact" nav :color="sidebarListColor">
             <v-list-item
               :prepend-icon="mdiCogOutline"
               title="设置"
+              :active="isMenuActive('/settings')"
               @click="navigateFromMenu('/settings/about')"
             />
           </v-list>
@@ -1135,6 +1177,27 @@ textarea {
   flex-direction: column;
   height: 100%;
   min-height: 0;
+}
+
+.drawer-body .v-list-item__content {
+  transition: opacity 180ms ease;
+}
+
+/* 收起瞬间藏住文字，避免标签在 56px 的 rail 宽度里被压扁 */
+.drawer-body--collapsed .v-list-item__content {
+  opacity: 0;
+  transition: none;
+}
+
+.sidebar-panel-enter-active {
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.sidebar-panel-enter-from {
+  opacity: 0;
+  transform: translateX(-8px);
 }
 
 /* 折叠时文件面板不占位，底部菜单靠 auto 外边距贴住屏幕左下角 */

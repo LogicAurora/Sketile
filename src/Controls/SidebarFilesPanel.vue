@@ -70,23 +70,28 @@ const openNote = useOpenNote();
 const mode = ref<'recent' | 'tabs'>('recent');
 const recentNotes = ref<RecentNote[]>([]);
 
+// 离开编辑器后 activeTabKey 仍留着上次的标签，只有停在编辑页才算「当前」
+const isEditorRoute = computed(() => route.name === 'editor');
 // 宽屏侧边栏底色是 primary，文字与选中态要切成白；窄屏抽屉仍是 surface
 const accent = computed(() => (props.isWide ? 'white' : 'primary'));
 const items = computed<SidebarFileItem[]>(() => {
   if (mode.value === 'tabs') {
-    return editorTabs.value.map((tab) => ({
-      key: tab.key,
-      title: tab.title,
-      subtitle: tab.key === activeTabKey.value ? '当前标签' : undefined,
-      icon: mdiNoteTextOutline,
-      note: {
-        fileName: tab.fileName,
-        dir: tab.dir,
-        filePath: tab.filePath,
-        draft: tab.draft,
-      },
-      isActive: tab.key === activeTabKey.value,
-    }));
+    return editorTabs.value.map((tab) => {
+      const isActive = isEditorRoute.value && tab.key === activeTabKey.value;
+      return {
+        key: tab.key,
+        title: tab.title,
+        subtitle: isActive ? '当前标签' : undefined,
+        icon: mdiNoteTextOutline,
+        note: {
+          fileName: tab.fileName,
+          dir: tab.dir,
+          filePath: tab.filePath,
+          draft: tab.draft,
+        },
+        isActive,
+      };
+    });
   }
   return recentNotes.value.map((entry) => {
     const note: EditorNoteRef = {
@@ -102,7 +107,7 @@ const items = computed<SidebarFileItem[]>(() => {
       subtitle: entry.draft ? '自动保存的本地草稿' : undefined,
       icon: mdiHistory,
       note,
-      isActive: key === activeTabKey.value,
+      isActive: isEditorRoute.value && key === activeTabKey.value,
     };
   });
 });
@@ -112,8 +117,8 @@ function refreshRecent(): void {
 }
 
 async function openItem(item: SidebarFileItem): Promise<void> {
-  if (item.isActive) return;
-  if (route.name === 'editor') {
+  if (isEditorRoute.value) {
+    if (item.isActive) return;
     window.dispatchEvent(
       new CustomEvent<OpenEditorNoteDetail>(OPEN_EDITOR_NOTE_EVENT, {
         detail: { note: item.note },

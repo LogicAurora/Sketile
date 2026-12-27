@@ -9,7 +9,7 @@
             color="white"
             variant="text"
             title="返回便签集"
-            @click="router.push('/set')"
+            @click="closeTabAndGoToSets"
           />
         </div>
       </Transition>
@@ -243,7 +243,7 @@ import {
 import { isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { error as logError } from '@tauri-apps/plugin-log';
-import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
+import { isNavigationFailure, onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import SkCanvas from '../Controls/Canvas/Core/SkCanvas.vue';
 import CanvasStatusBar from '../Controls/Canvas/CanvasStatusBar.vue';
 import type { CanvasInteractionState } from '../Controls/Canvas/Core/canvasInteractionState.ts';
@@ -1181,6 +1181,14 @@ const onCloseTab = async (tab: EditorTab): Promise<void> => {
   if (choice === 'cancel') return;
   if (choice === 'discard' && tab.key === tabKey) discardUnsavedSnapshot();
   await finishCloseTab(tab);
+};
+
+// 返回便签集同时关掉当前标签，被取消的离开不能误删
+const closeTabAndGoToSets = async (): Promise<void> => {
+  const closingKey = tabKey;
+  const failure = await router.push('/set');
+  if (isNavigationFailure(failure)) return;
+  removeEditorTab(closingKey);
 };
 
 watch(
