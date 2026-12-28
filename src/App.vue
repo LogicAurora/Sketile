@@ -617,6 +617,7 @@ function navigateFromMenu(path: string) {
 
     <v-navigation-drawer
       v-model="drawerOpen"
+      id="AppDrawer"
       :location="isMobileLayout ? 'bottom' : undefined"
       :color="isWideSidebar ? (isSelectionMode ? 'surface-variant' : 'primary') : undefined"
       :width="isMobileLayout ? MOBILE_DRAWER_HEIGHT : SIDEBAR_WIDTH"
@@ -1006,6 +1007,14 @@ textarea {
 /* tab 行铺在 primary 底上，且 teleport 后拿不到工具栏的 VBtn 默认值，所以文字自己跟标题一样用白色 */
 #toolbar-tabs .v-tab {
   color: #fff;
+}
+
+#AppDrawer {
+  z-index: 3001 !important;
+}
+
+.v-navigation-drawer__scrim {
+  z-index: 3000 !important;
 }
 
 /* md3 蓝图给 VBtn 默认 primary 底色，切选中时背景走 0.28s 渐变而文字色瞬切，白字会短暂浮在浅底上闪一下 */
