@@ -306,6 +306,8 @@ const TOOLBAR_ROW_HEIGHT = 48;
 const TOOLBAR_TABS_HEIGHT = 36;
 const SIDEBAR_WIDTH = 256;
 const SIDEBAR_RAIL_WIDTH = 56;
+// bottom 抽屉在 Vuetify 里拿 width 当高度，写死 256 会截断内容，按比例留出顶栏余量
+const MOBILE_DRAWER_HEIGHT = '70%';
 // 与 Vuetify 抽屉 rail 的 width 过渡时长一致
 const SIDEBAR_EXPAND_DURATION = 200;
 // extensionHeight 会被 compact 密度减 8，补回来才能得到 36px 的 tab 行
@@ -617,7 +619,7 @@ function navigateFromMenu(path: string) {
       v-model="drawerOpen"
       :location="isMobileLayout ? 'bottom' : undefined"
       :color="isWideSidebar ? (isSelectionMode ? 'surface-variant' : 'primary') : undefined"
-      :width="isWideSidebar ? SIDEBAR_WIDTH : undefined"
+      :width="isMobileLayout ? MOBILE_DRAWER_HEIGHT : SIDEBAR_WIDTH"
       :rail="isWideSidebar && isSidebarRail"
       :rail-width="SIDEBAR_RAIL_WIDTH"
       :permanent="isWideSidebar"
@@ -1184,6 +1186,11 @@ textarea {
   flex-direction: column;
   height: 100%;
   min-height: 0;
+}
+
+/* v-list 自带 overflow: hidden，高度不够时会被 flex 压扁直接裁掉条目，锁成不收缩交给外层滚动 */
+.drawer-body > .v-list {
+  flex: none;
 }
 
 .drawer-body .v-list-item__content {
