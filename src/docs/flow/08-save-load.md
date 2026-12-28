@@ -173,6 +173,7 @@ flowchart TD
 - Linux 打包额外安装 shared-mime-info 定义与 `application-x-sketile-skn` 图标（源自 `file-icon.svg`），deb/rpm 的 postinst/postrm 刷新 MIME、图标与 desktop 数据库。
 - Windows 由 NSIS 钩子把 `.skn` 的 `DefaultIcon` 指向随包分发的 `skn.ico`；macOS 用 `macos-info.plist` 覆写文档类型并指定 `CFBundleTypeIconFile=skn.icns`。
 - 启动早期前端监听尚未挂载，因此请求同时留在 `PENDING_OPEN_FILE`，由 `take_pending_open_file` 兜底；事件与兜底拉取共用请求 id，避免同一次打开执行两遍。
+- Windows 盘符路径（`X:\...` / `X:/...`）先按本地路径解析，不能交给 `url::Url::parse`，否则会被当成单字母 scheme 而丢弃。
 
 ## 图 8.4 跨画布剪贴板
 

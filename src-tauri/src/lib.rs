@@ -111,7 +111,6 @@ fn create_capture_windows(app: &mut tauri::App) -> tauri::Result<()> {
     use tauri::{WebviewUrl, WebviewWindowBuilder};
 
     const FLOAT_WINDOW_SIZE: f64 = 52.0;
-    const FLOAT_WINDOW_EDGE_MARGIN: f64 = 4.0;
 
     let float = WebviewWindowBuilder::new(app, "float", WebviewUrl::App("float.html".into()))
         .title("Sketile Capture")
@@ -132,9 +131,9 @@ fn create_capture_windows(app: &mut tauri::App) -> tauri::Result<()> {
             .find(|monitor| monitor.is_primary().unwrap_or(false))
     {
         let scale_factor = f64::from(monitor.scale_factor().unwrap_or(1.0));
-        let inset = ((FLOAT_WINDOW_SIZE + FLOAT_WINDOW_EDGE_MARGIN) * scale_factor).round() as i32;
-        let x = monitor.x().unwrap_or(0) + monitor.width().unwrap_or(0) as i32 - inset;
-        let y = monitor.y().unwrap_or(0) + monitor.height().unwrap_or(0) as i32 - inset;
+        let window_px = (FLOAT_WINDOW_SIZE * scale_factor).round() as i32;
+        let x = monitor.x().unwrap_or(0) + (monitor.width().unwrap_or(0) as i32 - window_px) / 2;
+        let y = monitor.y().unwrap_or(0) + (monitor.height().unwrap_or(0) as i32 - window_px) / 2;
         let _ = float.set_position(tauri::Position::Physical(tauri::PhysicalPosition::new(
             x, y,
         )));

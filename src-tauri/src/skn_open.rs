@@ -49,12 +49,28 @@ pub fn handle_run_event(app: &AppHandle, event: &tauri::RunEvent) {
     let _ = (app, event);
 }
 
+fn arg_to_path(arg: &str) -> Option<PathBuf> {
+    if is_windows_drive_path(arg) {
+        return Some(PathBuf::from(arg));
+    }
+    match url::Url::parse(arg) {
+        Ok(url) if url.scheme() == "file" => url.to_file_path().ok(),
+        Ok(_) => None,
+        Err(_) => Some(PathBuf::from(arg)),
+    }
+}
+
+// Windows 盘符路径会被 Url::parse 当成单字母 scheme，必须先按本地路径处理
+fn is_windows_drive_path(arg: &str) -> bool {
+    let bytes = arg.as_bytes();
+    bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && matches!(bytes[2], b'\\' | b'/')
+}
+
 fn skn_path_of_arg(arg: &str) -> Option<PathBuf> {
-    let path = match url::Url::parse(arg) {
-        Ok(url) if url.scheme() == "file" => url.to_file_path().ok()?,
-        Ok(_) => return None,
-        Err(_) => PathBuf::from(arg),
-    };
+    let path = arg_to_path(arg)?;
     let is_skn = path
         .extension()
         .and_then(|ext| ext.to_str())
@@ -124,6 +140,18 @@ mod tests {
         let parsed = skn_path_of_arg(url.as_str());
         assert_eq!(parsed.as_deref(), Some(path.as_path()));
         std::fs::remove_file(path).expect("清理测试笔记");
+    }
+
+    #[test]
+    fn parses_windows_drive_path_without_treating_it_as_url() {
+        assert_eq!(
+            arg_to_path(r"C:\Users\demo\note.skn"),
+            Some(PathBuf::from(r"C:\Users\demo\note.skn"))
+        );
+        assert_eq!(
+            arg_to_path("D:/notes/note.skn"),
+            Some(PathBuf::from("D:/notes/note.skn"))
+        );
     }
 
     #[test]
