@@ -1,43 +1,43 @@
 {
-  "version": "0.0.1-alpha.2",
-  "notes": "### ✨ 新功能\n\n- 右键拖拽测试 — [`1b8d754`](https://github.com/LogicAurora/Sketile/commit/1b8d754b0b113114490d5f6ad35003ce73902c1f)\n\n- 侧边栏显示当前路由 — [`51e8c4b`](https://github.com/LogicAurora/Sketile/commit/51e8c4bb81f409e5974071f0a953f602df0c95e4)\n\n- 触摸支持 — [`f414903`](https://github.com/LogicAurora/Sketile/commit/f414903f072457e55b2498581717b9913616375f)\n\n- 块对齐线 — [`478963f`](https://github.com/LogicAurora/Sketile/commit/478963f7b6ab977c89de82e07ebe45ec4807c9d4)\n\n- 教程动画 — [`aec8d30`](https://github.com/LogicAurora/Sketile/commit/aec8d3006002ed1afa15bcfb335875f6a5d530f1)\n\n- 演示页面 — [`2ffe53b`](https://github.com/LogicAurora/Sketile/commit/2ffe53b2370ade26d5dda0987c3a809e4a77b54f)\n\n\n### 🐛 问题修复\n\n- Fab到处飞 — [`8ec3915`](https://github.com/LogicAurora/Sketile/commit/8ec3915d5e94000fd3b51ab2a3069561b014cc12)\n\n- 修复无标签便签崩溃与截图目标不同步 — [`7bf34cc`](https://github.com/LogicAurora/Sketile/commit/7bf34cc94bf8210431e2281682c0bffef569acb2)\n\n\n### ♻️ 代码重构\n\n- 页面重新设计 — [`392af70`](https://github.com/LogicAurora/Sketile/commit/392af7048a07683a26d24aba8ecec20af24a50e1)\n\n\n\n## 🙏 贡献者\n\n感谢以下贡献者对本版本的贡献：\n\n\n- Ivan-Hu233",
-  "pub_date": "2026-12-27T07:00:17.609Z",
+  "version": "0.0.1-alpha.3",
+  "notes": "### ✨ 新功能\n\n- 统一snackbar — [`8484193`](https://github.com/LogicAurora/Sketile/commit/8484193a24eee39c2ba51dc110d905fc9723b45d)\n\n\n### 🐛 问题修复\n\n- 小屏幕下抽屉显示不正确 — [`797d98d`](https://github.com/LogicAurora/Sketile/commit/797d98d98b70a7f3374aa10ad1754208ab8851ed)\n\n- Windows平台修复 — [`298b87e`](https://github.com/LogicAurora/Sketile/commit/298b87ecd295753a4cee11e5d09249ba6f92ed5f)\n\n- 抽屉层级不对 — [`ebe76a7`](https://github.com/LogicAurora/Sketile/commit/ebe76a77028d56f9b90f288b4b7c7dddf17d9cbc)\n\n- 侧边栏z-index过高，美化侧边栏 — [`2f54a8b`](https://github.com/LogicAurora/Sketile/commit/2f54a8bb6ea76ae2c6cd575bcd4887ced9932445)\n\n\n### 📦 依赖更新\n\n- **deps：** Update quick-xml requirement in /src-tauri — [`0866603`](https://github.com/LogicAurora/Sketile/commit/0866603b7e4cb0412124c3ab13d9da04345b8bfb)\n\n- **deps：** Update xcap requirement from 0.10.0 to 0.11.0 in /src-tauri — [`3ce47ed`](https://github.com/LogicAurora/Sketile/commit/3ce47ed02cdd7637d92821ba32757a1d1da89884)\n\n\n\n## 🙏 贡献者\n\n感谢以下贡献者对本版本的贡献：\n\n\n- Ivan-Hu233\n\n- dependabot[bot]",
+  "pub_date": "2026-12-29T06:17:23.698Z",
   "platforms": {
     "linux-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTakovU2VWTG1xK3YrSU1GMHF1YnJRMVBCWlNObTl6ejJ0a1FpQ3BtRkVLRzdqaUVDSHpmdkFnSEJXU1hBWkVyclpHVE5yUHM1Q1ZDdU8zbWEzdnR0UXNuTFJvWXorVkFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzU0MjY2CWZpbGU6U2tldGlsZV8wLjAuMS1hbHBoYS4yX2FtZDY0LkFwcEltYWdlCXZlcnNpb246MC4wLjEtYWxwaGEuMgorams0ZzBuZFJsRXpqUnkxdzU2WCt4cm1XSUM0L2pGNUNyWE1aSlBCZkdZUHoxUmFqZHFKWFpXUGNvOTh5R2NBeWZNaTVJQ1ZUNlVzdDh6VmdxM1pCZz09Cg==",
-      "url": "https://api.github.com/repos/LogicAurora/Sketile/releases/assets/950803852"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTakovU2VWTG1xK2g4OHZuVThaQUhvbkl0NWNWMVA5bUl3YXdNUGRQNlV2b01mVkN1bElNYjE4bW12MGFHYk1ialB1ckJ3bmI2ejF6cW0rcU5jd2Q2WVdseEpTZUpsOHdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTIzNDM1CWZpbGU6U2tldGlsZV8wLjAuMS1hbHBoYS4zX2FtZDY0LkFwcEltYWdlCXZlcnNpb246MC4wLjEtYWxwaGEuMwpnYzJ2WVEwd0ZLblZYWjJYMUkxeUl3azNDMjJJaGxCSy8zY0g4NHREVHE4L0pqYVFON0pNVnhPcE5EcGJrZWFzZk1ienp1OGVobXM1aTAraHZJZ0tDdz09Cg==",
+      "url": "https://api.github.com/repos/LogicAurora/Sketile/releases/assets/963125405"
     },
     "linux-x86_64-appimage": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTakovU2VWTG1xK3YrSU1GMHF1YnJRMVBCWlNObTl6ejJ0a1FpQ3BtRkVLRzdqaUVDSHpmdkFnSEJXU1hBWkVyclpHVE5yUHM1Q1ZDdU8zbWEzdnR0UXNuTFJvWXorVkFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzU0MjY2CWZpbGU6U2tldGlsZV8wLjAuMS1hbHBoYS4yX2FtZDY0LkFwcEltYWdlCXZlcnNpb246MC4wLjEtYWxwaGEuMgorams0ZzBuZFJsRXpqUnkxdzU2WCt4cm1XSUM0L2pGNUNyWE1aSlBCZkdZUHoxUmFqZHFKWFpXUGNvOTh5R2NBeWZNaTVJQ1ZUNlVzdDh6VmdxM1pCZz09Cg==",
-      "url": "https://api.github.com/repos/LogicAurora/Sketile/releases/assets/950803852"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTakovU2VWTG1xK2g4OHZuVThaQUhvbkl0NWNWMVA5bUl3YXdNUGRQNlV2b01mVkN1bElNYjE4bW12MGFHYk1ialB1ckJ3bmI2ejF6cW0rcU5jd2Q2WVdseEpTZUpsOHdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTIzNDM1CWZpbGU6U2tldGlsZV8wLjAuMS1hbHBoYS4zX2FtZDY0LkFwcEltYWdlCXZlcnNpb246MC4wLjEtYWxwaGEuMwpnYzJ2WVEwd0ZLblZYWjJYMUkxeUl3azNDMjJJaGxCSy8zY0g4NHREVHE4L0pqYVFON0pNVnhPcE5EcGJrZWFzZk1ienp1OGVobXM1aTAraHZJZ0tDdz09Cg==",
+      "url": "https://api.github.com/repos/LogicAurora/Sketile/releases/assets/963125405"
     },
     "linux-x86_64-deb": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTakovU2VWTG1xK2p1VW4yNzY0ZjNWU1hBa2NRN2g0dUt3NnRENVlqMXUzQ2RBZVpVYlVRMnIyV3FDRnZEN0xueFNPTzNpK2RWRE12Qk91amNnUEdtcXYrcUNWdG9zNUE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzU0MjY2CWZpbGU6U2tldGlsZV8wLjAuMS1hbHBoYS4yX2FtZDY0LmRlYgl2ZXJzaW9uOjAuMC4xLWFscGhhLjIKWnpvZXZDOU1HY3ZaeVFNcWVxQzNmcnBtcFo4ZmowMUl1UStHdjloOGt4WXBlcjdxV1JwcXdnZDJLa3F0R3N0ZFNObjJZWlNIZlZndXIzL01wbnZPREE9PQo=",
-      "url": "https://api.github.com/repos/LogicAurora/Sketile/releases/assets/950803479"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTakovU2VWTG1xK2lkZ2RsZyt2RE1jOUxaQ2FDUXFxaWtIZmoyVmgxTjF6MFI3bUs2RUg0R2dpb042eGkvSmRGVjhhTGs4R2tQa242Z0puUnNjaFg2cTFTQmRFQlhuMkE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTIzNDM0CWZpbGU6U2tldGlsZV8wLjAuMS1hbHBoYS4zX2FtZDY0LmRlYgl2ZXJzaW9uOjAuMC4xLWFscGhhLjMKV29iSkVsdEJYNDVCRDhGNkNGR2pNNU4xUG9VaDZrZXczRUhNY2l2ajFkV09RZzdUc280N29saHVKbEoxek84QmhlakIrV08zRWp3RjV6WWM0Ry9OQ3c9PQo=",
+      "url": "https://api.github.com/repos/LogicAurora/Sketile/releases/assets/963125093"
     },
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTakovU2VWTG1xK3Z5VVJHdUVCYi9JbExqaEJYVUVoTkp2cmRFd01WRWNrVmJ2blpOZFM5b05vRkZzTXhYK3NLUkxNRElZV2s3NEoraklERmNZOW9wVUJCekNNaERLSVFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzU0MzIwCWZpbGU6U2tldGlsZV8wLjAuMS1hbHBoYS4yX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjAuMS1hbHBoYS4yClNsL2VtY1ErTEp4aXlLYkxOd1psL05IWjFqakJaeXJpYjRDUlFmNzdRVlNnTDA3S1lYemwxUWN6OFVLbnNDbVlNYndFWWJhMDA2T0p3OFZ2cEdRMERBPT0K",
-      "url": "https://api.github.com/repos/LogicAurora/Sketile/releases/assets/950806749"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTakovU2VWTG1xK3NqVm1ueEtDM0kxRHNqL1RlYTZYVUNTZlp5MytSN3BtYTAvWkVmWGw0U1Q0RGpiK0lqem1ZSStJWDJhRDRZWnlzN1ZLcG1GTFB2Z21DVHBuRmlvd2drPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTIzNTE1CWZpbGU6U2tldGlsZV8wLjAuMS1hbHBoYS4zX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjAuMS1hbHBoYS4zCnllOWRMWjRZV2FBWHNqcDFCTGRkZ1BVenBBL09GcHhOLytmeXhzc2hFT3QyRzgwUHdmc25uOWFIbDcyM3dBUHFZYjVwUDBoNEl5cXlRbVIvb2h0eURBPT0K",
+      "url": "https://api.github.com/repos/LogicAurora/Sketile/releases/assets/963130180"
     },
     "windows-x86_64-nsis": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTakovU2VWTG1xK3Z5VVJHdUVCYi9JbExqaEJYVUVoTkp2cmRFd01WRWNrVmJ2blpOZFM5b05vRkZzTXhYK3NLUkxNRElZV2s3NEoraklERmNZOW9wVUJCekNNaERLSVFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzU0MzIwCWZpbGU6U2tldGlsZV8wLjAuMS1hbHBoYS4yX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjAuMS1hbHBoYS4yClNsL2VtY1ErTEp4aXlLYkxOd1psL05IWjFqakJaeXJpYjRDUlFmNzdRVlNnTDA3S1lYemwxUWN6OFVLbnNDbVlNYndFWWJhMDA2T0p3OFZ2cEdRMERBPT0K",
-      "url": "https://api.github.com/repos/LogicAurora/Sketile/releases/assets/950806749"
-    },
-    "darwin-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTakovU2VWTG1xK2hGd1lWMFhGWjBVRVhWbzdHVGsyRWJoL1h2SFBzL0doam13ZjRRQkhTcGdGU1RhblZiVm1GZVdaV1ZSQTk3UldGcTg2cUxlV3RVYWtkUDIxNjVEemc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzU0NjUyCWZpbGU6U2tldGlsZS5hcHAudGFyLmd6CXZlcnNpb246MC4wLjEtYWxwaGEuMgpTaGZxR2ViL3MxT042c2JXR3NTZ1lDRkZ4dHpsa1ovbXl1cVVJVlo5UEY5d0RWTm9vUlNIN2JWbHI4ZW02WDcvV0xlY0dab2xQL3FTZWxXR0ptQ2RBdz09Cg==",
-      "url": "https://api.github.com/repos/LogicAurora/Sketile/releases/assets/950825905"
-    },
-    "darwin-x86_64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTakovU2VWTG1xK2hGd1lWMFhGWjBVRVhWbzdHVGsyRWJoL1h2SFBzL0doam13ZjRRQkhTcGdGU1RhblZiVm1GZVdaV1ZSQTk3UldGcTg2cUxlV3RVYWtkUDIxNjVEemc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzU0NjUyCWZpbGU6U2tldGlsZS5hcHAudGFyLmd6CXZlcnNpb246MC4wLjEtYWxwaGEuMgpTaGZxR2ViL3MxT042c2JXR3NTZ1lDRkZ4dHpsa1ovbXl1cVVJVlo5UEY5d0RWTm9vUlNIN2JWbHI4ZW02WDcvV0xlY0dab2xQL3FTZWxXR0ptQ2RBdz09Cg==",
-      "url": "https://api.github.com/repos/LogicAurora/Sketile/releases/assets/950825905"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTakovU2VWTG1xK3NqVm1ueEtDM0kxRHNqL1RlYTZYVUNTZlp5MytSN3BtYTAvWkVmWGw0U1Q0RGpiK0lqem1ZSStJWDJhRDRZWnlzN1ZLcG1GTFB2Z21DVHBuRmlvd2drPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTIzNTE1CWZpbGU6U2tldGlsZV8wLjAuMS1hbHBoYS4zX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjAuMS1hbHBoYS4zCnllOWRMWjRZV2FBWHNqcDFCTGRkZ1BVenBBL09GcHhOLytmeXhzc2hFT3QyRzgwUHdmc25uOWFIbDcyM3dBUHFZYjVwUDBoNEl5cXlRbVIvb2h0eURBPT0K",
+      "url": "https://api.github.com/repos/LogicAurora/Sketile/releases/assets/963130180"
     },
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTakovU2VWTG1xK21PSXUwYitYaGlOcEJ1SnZGZ1loRWhic0grS1ZJcDVyNmEwUUdHZlV3TUtQcjU1SWM3dEk4RWhRZW45T3g0L1h0N2wrYjkzK2dOUmhpcms3STJaTXdvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzU0ODEwCWZpbGU6U2tldGlsZS5hcHAudGFyLmd6CXZlcnNpb246MC4wLjEtYWxwaGEuMgoxMi9XU2pWUG8zSTYxK3JoVitvYXdPS2NCRVN3eldBcmJTZlJwRUkxd3o2VnVFRThzQW5HWnFUR3cxVSt6dlBia3JpMUNkcjFNSjdwQXJQSHpDS1ZDdz09Cg==",
-      "url": "https://api.github.com/repos/LogicAurora/Sketile/releases/assets/950834921"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTakovU2VWTG1xK2xlTWJyd1ZLYnUyNlFVUWxzbzhmemtPSzNyUENMRkRiVnpEQ3NRMTY5a214dktaZGV4UW9Rc2dWVzJUWS92V25kVExNL0VDSTlPZWRBckp0Sk03S0FNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTI0NTU3CWZpbGU6U2tldGlsZS5hcHAudGFyLmd6CXZlcnNpb246MC4wLjEtYWxwaGEuMwplS0pnb21qWlpRV3RaUngyYk55T1o2cUZFbFd6dzlHU0FuNVZhdkJkeWhPdG5aZ09QWUpaT2V4WGxJZVpka3ZvdllSbmZmbnY4eGk1NkI1U25KL09DUT09Cg==",
+      "url": "https://api.github.com/repos/LogicAurora/Sketile/releases/assets/963204429"
     },
     "darwin-aarch64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTakovU2VWTG1xK21PSXUwYitYaGlOcEJ1SnZGZ1loRWhic0grS1ZJcDVyNmEwUUdHZlV3TUtQcjU1SWM3dEk4RWhRZW45T3g0L1h0N2wrYjkzK2dOUmhpcms3STJaTXdvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzU0ODEwCWZpbGU6U2tldGlsZS5hcHAudGFyLmd6CXZlcnNpb246MC4wLjEtYWxwaGEuMgoxMi9XU2pWUG8zSTYxK3JoVitvYXdPS2NCRVN3eldBcmJTZlJwRUkxd3o2VnVFRThzQW5HWnFUR3cxVSt6dlBia3JpMUNkcjFNSjdwQXJQSHpDS1ZDdz09Cg==",
-      "url": "https://api.github.com/repos/LogicAurora/Sketile/releases/assets/950834921"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTakovU2VWTG1xK2xlTWJyd1ZLYnUyNlFVUWxzbzhmemtPSzNyUENMRkRiVnpEQ3NRMTY5a214dktaZGV4UW9Rc2dWVzJUWS92V25kVExNL0VDSTlPZWRBckp0Sk03S0FNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTI0NTU3CWZpbGU6U2tldGlsZS5hcHAudGFyLmd6CXZlcnNpb246MC4wLjEtYWxwaGEuMwplS0pnb21qWlpRV3RaUngyYk55T1o2cUZFbFd6dzlHU0FuNVZhdkJkeWhPdG5aZ09QWUpaT2V4WGxJZVpka3ZvdllSbmZmbnY4eGk1NkI1U25KL09DUT09Cg==",
+      "url": "https://api.github.com/repos/LogicAurora/Sketile/releases/assets/963204429"
+    },
+    "darwin-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTakovU2VWTG1xK2dOcE9XV0RHSzRWb1lYR1NRNVc0OFIrQlFOK2xSZFZlQ3E0RXRML3ZhTHdPUUVpeXdsanFNeFI3UUpLd2VHQXlXY3F3RDZub2xaL1dUaUV5K0FYRWdnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTI1MDI2CWZpbGU6U2tldGlsZS5hcHAudGFyLmd6CXZlcnNpb246MC4wLjEtYWxwaGEuMwo3cWRvcndlVSt0SDc3eEYxQlRRR1BVWFZScTZlWmdjSmx5dW05a0RwMFFoY0NFSmV1M3V5ZU82M0M5WVNieVo1V0FCMHMrRUFJSyt4UStzN3ZpK2FEdz09Cg==",
+      "url": "https://api.github.com/repos/LogicAurora/Sketile/releases/assets/963237336"
+    },
+    "darwin-x86_64-app": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTakovU2VWTG1xK2dOcE9XV0RHSzRWb1lYR1NRNVc0OFIrQlFOK2xSZFZlQ3E0RXRML3ZhTHdPUUVpeXdsanFNeFI3UUpLd2VHQXlXY3F3RDZub2xaL1dUaUV5K0FYRWdnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTI1MDI2CWZpbGU6U2tldGlsZS5hcHAudGFyLmd6CXZlcnNpb246MC4wLjEtYWxwaGEuMwo3cWRvcndlVSt0SDc3eEYxQlRRR1BVWFZScTZlWmdjSmx5dW05a0RwMFFoY0NFSmV1M3V5ZU82M0M5WVNieVo1V0FCMHMrRUFJSyt4UStzN3ZpK2FEdz09Cg==",
+      "url": "https://api.github.com/repos/LogicAurora/Sketile/releases/assets/963237336"
     }
   }
 }
