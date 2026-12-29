@@ -9,6 +9,8 @@ import { exit } from '@tauri-apps/plugin-process';
 import { mdiCameraOutline, mdiRecordCircleOutline } from '@mdi/js';
 import { invokeCommand } from '../utils/invoke';
 import { getSetting } from '../utils/settingsStore';
+import { showSnackbar } from '../utils/appSnackbar';
+import AppSnackbarQueue from '../Controls/AppSnackbarQueue.vue';
 
 type MenuAction = 'capture' | 'open-main' | 'settings' | 'exit';
 
@@ -36,6 +38,19 @@ let menuWindowPromise: Promise<WebviewWindow> | null = null;
 let pointerStart: { x: number; y: number } | null = null;
 let dragging = false;
 let ignoreClick = false;
+const ERROR_STATUS_DURATION = 5000;
+let errorResetTimer: number | undefined;
+
+const showError = (message: string) => {
+  status.value = 'error';
+  statusText.value = message;
+  showSnackbar(message, { color: 'error', timeout: ERROR_STATUS_DURATION });
+  if (errorResetTimer !== undefined) window.clearTimeout(errorResetTimer);
+  errorResetTimer = window.setTimeout(() => {
+    errorResetTimer = undefined;
+    status.value = 'idle';
+  }, ERROR_STATUS_DURATION);
+};
 
 const startCapture = async (event?: MouseEvent | KeyboardEvent) => {
   if (busy.value || ignoreClick) return;
@@ -49,8 +64,7 @@ const startCapture = async (event?: MouseEvent | KeyboardEvent) => {
     const mode = event?.altKey ? 'previous' : event?.shiftKey ? 'full' : 'select';
     await invokeCommand<void>('start_screenshot_session', { mode });
   } catch (error) {
-    status.value = 'error';
-    statusText.value = String(error);
+    showError(String(error));
   } finally {
     busy.value = false;
   }
@@ -204,8 +218,7 @@ const openMenu = async () => {
     await menu.setFocus();
   } catch (error) {
     menuOpen.value = false;
-    status.value = 'error';
-    statusText.value = String(error);
+    showError(String(error));
   }
 };
 
@@ -225,8 +238,7 @@ const openMain = async () => {
     await getCurrentWindow().hide();
     return true;
   } catch (error) {
-    status.value = 'error';
-    statusText.value = String(error);
+    showError(String(error));
     return false;
   }
 };
@@ -236,8 +248,7 @@ const openSettings = async () => {
   try {
     await emit('open-capture-settings');
   } catch (error) {
-    status.value = 'error';
-    statusText.value = String(error);
+    showError(String(error));
   }
 };
 
@@ -258,17 +269,19 @@ onMounted(async () => {
   if (savedShortcut) {
     await invokeCommand<void>('set_screenshot_shortcut', { accelerator: savedShortcut }).catch(
       (error) => {
-        status.value = 'error';
-        statusText.value = String(error);
+        showError(String(error));
       },
     );
   }
   stopListeners.push(
     await listen<string>('capture-error', (event) => {
-      status.value = 'error';
-      statusText.value = event.payload;
+      showError(event.payload);
     }),
     await listen<string>('capture-success', (event) => {
+      if (errorResetTimer !== undefined) {
+        window.clearTimeout(errorResetTimer);
+        errorResetTimer = undefined;
+      }
       status.value = 'success';
       statusText.value = event.payload;
       setTimeout(() => (status.value = 'idle'), 800);
@@ -282,7 +295,10 @@ onMounted(async () => {
   );
 });
 
-onUnmounted(() => stopListeners.forEach((stop) => stop()));
+onUnmounted(() => {
+  stopListeners.forEach((stop) => stop());
+  if (errorResetTimer !== undefined) window.clearTimeout(errorResetTimer);
+});
 </script>
 
 <template>
@@ -305,14 +321,7 @@ onUnmounted(() => stopListeners.forEach((stop) => stop()));
       @click.stop="startCapture"
       @contextmenu.prevent="openMenu"
     />
-    <v-snackbar
-      :model-value="status === 'error'"
-      color="error"
-      location="left"
-      :timeout="5000"
-      @update:model-value="(value) => !value && (status = 'idle')"
-      >{{ statusText }}</v-snackbar
-    >
+    <AppSnackbarQueue location="left" />
   </v-app>
 </template>
 

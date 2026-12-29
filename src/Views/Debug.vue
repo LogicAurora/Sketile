@@ -10,6 +10,7 @@ import { readUpdateChannel, saveUpdateChannel, type UpdateChannel } from '../lib
 import { clearClipboardEntries } from '../utils/blockClipboard';
 import { formatBytes } from '../utils/formatBytes';
 import { getErrorMessage } from '../utils/getErrorMessage';
+import { showSnackbar } from '../utils/appSnackbar';
 import { openFirstRunSetup, resetFirstRunSetup } from '../utils/firstRunSetup';
 import { clearHomeRecords } from '../utils/homeActivity';
 import {
@@ -56,7 +57,6 @@ const SAMPLE_NOTES = `### ✨ 新功能
 
 const router = useRouter();
 const path = ref('');
-const isCleared = ref(false);
 const isCapturePreviewOpen = ref(false);
 const isFloatPreviewOpen = ref(false);
 const isFloatMenuPreviewOpen = ref(false);
@@ -182,7 +182,7 @@ function resetUpdatePreview() {
 const clearWebNotes = async () => {
   await clearLocalNotes();
   invalidateNoteSetEntries();
-  isCleared.value = true;
+  showSnackbar('已清除网页端笔记存档', { timeout: 1500 });
 };
 
 // 笔记存档在 IndexedDB、设置与记录在 localStorage，两边都要清，清完刷新避免旧内存状态残留
@@ -211,6 +211,29 @@ function clearClipboard() {
 function clearHomeData() {
   clearHomeRecords();
   storeHint.value = '已清空首页活动与最近打开';
+}
+
+const SNACKBAR_BURST_COUNT = 5;
+
+function previewSnackbar(kind: 'plain' | 'success' | 'error') {
+  if (kind === 'success') {
+    showSnackbar('操作成功', { color: 'success', timeout: 1500 });
+    return;
+  }
+  if (kind === 'error') {
+    showSnackbar('操作失败：这是一条错误提示', { color: 'error', timeout: 4000 });
+    return;
+  }
+  showSnackbar('这是一条普通提示');
+}
+
+function previewSnackbarBurst() {
+  for (let index = 1; index <= SNACKBAR_BURST_COUNT; index += 1) {
+    showSnackbar(`队列消息 ${index}`, {
+      color: index % 2 === 0 ? 'success' : 'error',
+      timeout: 3000,
+    });
+  }
 }
 
 // 批量造样本只为压列表渲染与逐条取元信息的开销，只允许在浏览器端跑
@@ -437,6 +460,34 @@ async function exitDemoMode() {
         </v-expansion-panel-text>
       </v-expansion-panel>
       <v-expansion-panel>
+        <v-expansion-panel-title>消息提示</v-expansion-panel-title>
+        <v-expansion-panel-text>
+          <v-row class="align-center">
+            <v-col cols="auto">
+              <v-btn @click="previewSnackbar('plain')">普通提示</v-btn>
+            </v-col>
+            <v-col cols="auto">
+              <v-btn color="success" variant="tonal" @click="previewSnackbar('success')"
+                >成功提示</v-btn
+              >
+            </v-col>
+            <v-col cols="auto">
+              <v-btn color="error" variant="tonal" @click="previewSnackbar('error')"
+                >错误提示</v-btn
+              >
+            </v-col>
+            <v-col cols="auto">
+              <v-btn variant="tonal" @click="previewSnackbarBurst">连续发送 5 条</v-btn>
+            </v-col>
+          </v-row>
+          <v-row>
+            <v-col class="text-caption text-medium-emphasis">
+              验证全局 snackbar 队列：多条消息会折叠堆叠，悬停可展开。
+            </v-col>
+          </v-row>
+        </v-expansion-panel-text>
+      </v-expansion-panel>
+      <v-expansion-panel>
         <v-expansion-panel-title>储存与重置</v-expansion-panel-title>
         <v-expansion-panel-text>
           <v-row class="align-center">
@@ -609,7 +660,6 @@ async function exitDemoMode() {
         />
       </v-card>
     </v-dialog>
-    <v-snackbar v-model="isCleared" timeout="1500">已清除网页端笔记存档</v-snackbar>
     <v-dialog v-model="isWipeDialogOpen" max-width="420">
       <v-card>
         <v-card-title>清除全部网页数据？</v-card-title>

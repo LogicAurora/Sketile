@@ -18,6 +18,8 @@ import {
 import { invokeCommand } from '../utils/invoke';
 import type { NoteFileLocation } from '../fileOperations';
 import { getSetting, setSetting } from '../utils/settingsStore';
+import { showSnackbar } from '../utils/appSnackbar';
+import AppSnackbarQueue from '../Controls/AppSnackbarQueue.vue';
 import vuetify from '../Vuetify';
 
 type MarkupTool = 'pen' | 'line' | 'arrow' | 'rect' | 'mosaic';
@@ -57,7 +59,9 @@ const target = computed(() => targets.value.find((item) => item.key === targetKe
 const altText = ref('');
 const newNoteName = ref('截图速记');
 const newNoteDialog = ref(false);
-const errorText = ref('');
+const showError = (message: string) => {
+  showSnackbar(message, { color: 'error', timeout: 5000 });
+};
 const frameMeta = ref<Frame | null>(null);
 const canUndo = computed(() => marks.value.length > 0);
 const canRedo = computed(() => redoMarks.value.length > 0);
@@ -473,7 +477,7 @@ const refreshTargets = () => {
   didLoadTargets = true;
   void loadTargets().catch((error) => {
     didLoadTargets = false;
-    errorText.value = String(error);
+    showError(String(error));
   });
 };
 
@@ -493,7 +497,7 @@ const displayFrame = async (frame: Frame) => {
     await setFrame(frame);
     lastFrameId = frame.id;
   } catch (error) {
-    errorText.value = String(error);
+    showError(String(error));
   } finally {
     isPreparingFrame.value = false;
     loadingFrameId = null;
@@ -507,7 +511,6 @@ const createNote = async () => {
   const fileName = newNoteName.value.trim();
   if (!fileName) return;
   isWorking.value = true;
-  errorText.value = '';
   try {
     const { fileOperations } = await import('../fileOperations');
     const workspace = { kind: 'default' as const };
@@ -523,7 +526,7 @@ const createNote = async () => {
     await setSetting(TARGET_KEY, targetKey.value);
     newNoteDialog.value = false;
   } catch (error) {
-    errorText.value = String(error);
+    showError(String(error));
   } finally {
     isWorking.value = false;
   }
@@ -589,15 +592,14 @@ const finishSession = () => invokeCommand<void>('finish_screenshot_session');
 
 const insertImage = async () => {
   if (isBrowserPreview) {
-    errorText.value = '网页预览仅用于检查截图界面，不会写入笔记';
+    showError('网页预览仅用于检查截图界面，不会写入笔记');
     return;
   }
   if (!target.value) {
-    errorText.value = '请先选择目标笔记';
+    showError('请先选择目标笔记');
     return;
   }
   isWorking.value = true;
-  errorText.value = '';
   try {
     const blob = await canvasBlob();
     const location = target.value.location;
@@ -608,7 +610,7 @@ const insertImage = async () => {
       request: { location, bytesBase64: await blobBase64(blob), alt: altText.value },
     });
     if (response.outcome === 'blockedByEditor') {
-      errorText.value = '目标笔记正在编辑，请先保存并返回后重试';
+      showError('目标笔记正在编辑，请先保存并返回后重试');
       return;
     }
     await setSetting(TARGET_KEY, targetKey.value);
@@ -622,7 +624,7 @@ const insertImage = async () => {
     await emit('capture-success', `已插入「${targetName}」`);
     await finishSession();
   } catch (error) {
-    errorText.value = String(error);
+    showError(String(error));
   } finally {
     isWorking.value = false;
   }
@@ -633,7 +635,7 @@ const cancel = () => {
     window.parent.postMessage({ type: 'capture-preview-close' }, window.location.origin);
     return;
   }
-  void finishSession().catch((error) => (errorText.value = String(error)));
+  void finishSession().catch((error) => showError(String(error)));
 };
 
 onMounted(async () => {
@@ -644,14 +646,12 @@ onMounted(async () => {
   }
   stopCaptureLoading = await listen('capture-loading', () => {
     isPreparingFrame.value = true;
-    errorText.value = '';
     // 截图窗口常驻隐藏，每次启动会话都重取一遍，别拿上次的便签列表
     refreshTargets();
   });
   stopFrame = await listen<Frame>('capture-frame', (event) => void displayFrame(event.payload));
-  stopShortcutError = await listen<string>(
-    'capture-shortcut-unavailable',
-    (event) => (errorText.value = event.payload),
+  stopShortcutError = await listen<string>('capture-shortcut-unavailable', (event) =>
+    showError(event.payload),
   );
   const pendingFrame = await invokeCommand<Frame | null>('take_pending_capture_frame').catch(
     () => null,
@@ -813,14 +813,7 @@ onUnmounted(() => {
         </div>
       </v-card>
 
-      <v-snackbar
-        :model-value="Boolean(errorText)"
-        color="error"
-        location="top"
-        :timeout="5000"
-        @update:model-value="(value) => !value && (errorText = '')"
-        >{{ errorText }}</v-snackbar
-      >
+      <AppSnackbarQueue />
       <v-dialog v-model="newNoteDialog" max-width="420">
         <v-card>
           <v-card-title>新建目标笔记</v-card-title>

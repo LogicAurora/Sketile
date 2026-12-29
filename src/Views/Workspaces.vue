@@ -6,6 +6,7 @@ import { open as openNativeDialog } from '@tauri-apps/plugin-dialog';
 import { mdiFolderOutline, mdiFolderPlus, mdiPencil, mdiTrashCanOutline } from '@mdi/js';
 
 import { getErrorMessage } from '../utils/getErrorMessage';
+import { showSnackbar } from '../utils/appSnackbar';
 import { loadNoteSetEntries, type NoteSetEntry } from '../utils/noteSetStore';
 import {
   addWorkspaceDirectory,
@@ -29,7 +30,6 @@ const RECENT_PER_WORKSPACE = 3;
 
 const router = useRouter();
 const isLoading = ref(true);
-const errorMessage = ref('');
 const entriesByWorkspace = ref(new Map<string, NoteSetEntry[]>());
 
 const formatRelative = (timestamp: number): string => {
@@ -65,7 +65,6 @@ const cards = computed<WorkspaceCard[]>(() => {
 
 async function reloadCards(): Promise<void> {
   isLoading.value = true;
-  errorMessage.value = '';
   try {
     await loadWorkspaceState();
     const entries = await Promise.all(
@@ -80,7 +79,7 @@ async function reloadCards(): Promise<void> {
     });
     entriesByWorkspace.value = next;
   } catch (error) {
-    errorMessage.value = `工作区加载失败：${getErrorMessage(error)}`;
+    showSnackbar(`工作区加载失败：${getErrorMessage(error)}`, { color: 'error', timeout: 4000 });
   } finally {
     isLoading.value = false;
   }
@@ -93,7 +92,7 @@ async function addWorkspace(): Promise<void> {
     await addWorkspaceDirectory(selected);
     await reloadCards();
   } catch (error) {
-    errorMessage.value = `添加工作区失败：${getErrorMessage(error)}`;
+    showSnackbar(`添加工作区失败：${getErrorMessage(error)}`, { color: 'error', timeout: 4000 });
   }
 }
 
@@ -117,7 +116,7 @@ async function submitRename(): Promise<void> {
     isRenameOpen.value = false;
     await reloadCards();
   } catch (error) {
-    errorMessage.value = `重命名失败：${getErrorMessage(error)}`;
+    showSnackbar(`重命名失败：${getErrorMessage(error)}`, { color: 'error', timeout: 4000 });
   }
 }
 
@@ -126,7 +125,7 @@ async function removeWorkspace(card: WorkspaceCard): Promise<void> {
     await removeWorkspaceDirectory(card.id);
     await reloadCards();
   } catch (error) {
-    errorMessage.value = `移除工作区失败：${getErrorMessage(error)}`;
+    showSnackbar(`移除工作区失败：${getErrorMessage(error)}`, { color: 'error', timeout: 4000 });
   }
 }
 
@@ -141,9 +140,6 @@ onMounted(() => {
 
 <template>
   <v-sheet class="workspaces-page" elevation="0">
-    <v-snackbar v-if="errorMessage" color="error" timeout="4000" location="bottom">
-      {{ errorMessage }}
-    </v-snackbar>
     <teleport to="#toolbar-actions">
       <Transition name="toolbar-action" appear>
         <div v-if="isTauri()" class="toolbar-action-group">

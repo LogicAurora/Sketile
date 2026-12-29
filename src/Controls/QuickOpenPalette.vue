@@ -19,6 +19,7 @@ import {
 import { loadRecentNotes } from '../utils/homeActivity';
 import { externalNotes, loadWorkspaceState, workspaceDirectories } from '../utils/workspaceStore';
 import { getErrorMessage } from '../utils/getErrorMessage';
+import { showSnackbar } from '../utils/appSnackbar';
 import { useOpenNote } from '../utils/useOpenNote';
 import { noteFileLocationOf } from '../fileOperations';
 
@@ -26,8 +27,6 @@ const router = useRouter();
 const notes = ref<NoteSetEntry[]>([]);
 const recentEntries = ref<NoteSetEntry[]>([]);
 const isOpen = ref(false);
-const isErrorOpen = ref(false);
-const errorMessage = ref('');
 const openNote = useOpenNote();
 
 const noteKeyOf = (note: Pick<NoteSetEntry, 'fileName' | 'dir' | 'filePath' | 'draft'>): string =>
@@ -112,16 +111,17 @@ async function openSelectedNote(note: NoteSetEntry): Promise<void> {
       .map((record) => notes.value.find((item) => noteKeyOf(item) === noteKeyOf(record)))
       .filter((item): item is NoteSetEntry => Boolean(item));
   } catch (error) {
-    errorMessage.value = `打开失败：${getErrorMessage(error)}`;
-    isErrorOpen.value = true;
+    showSnackbar(`打开失败：${getErrorMessage(error)}`, { color: 'error', timeout: 4000 });
   }
 }
 
 function openPalette(): void {
   isOpen.value = true;
   void loadNotes().catch((error: unknown) => {
-    errorMessage.value = `命令面板文件列表刷新失败：${getErrorMessage(error)}`;
-    isErrorOpen.value = true;
+    showSnackbar(`命令面板文件列表刷新失败：${getErrorMessage(error)}`, {
+      color: 'error',
+      timeout: 4000,
+    });
   });
 }
 
@@ -143,8 +143,10 @@ onMounted(() => {
   window.addEventListener('keydown', handleKeydown, true);
   window.addEventListener(OPEN_COMMAND_PALETTE_EVENT, handleOpenEvent);
   void Promise.all([loadCommandPaletteShortcut(), loadNotes()]).catch((error: unknown) => {
-    errorMessage.value = `命令面板初始化失败：${getErrorMessage(error)}`;
-    isErrorOpen.value = true;
+    showSnackbar(`命令面板初始化失败：${getErrorMessage(error)}`, {
+      color: 'error',
+      timeout: 4000,
+    });
   });
 });
 
@@ -162,7 +164,4 @@ onBeforeUnmount(() => {
     no-data-text="没有找到文件"
     close-on-select
   />
-  <v-snackbar v-model="isErrorOpen" color="error" timeout="4000">
-    {{ errorMessage }}
-  </v-snackbar>
 </template>

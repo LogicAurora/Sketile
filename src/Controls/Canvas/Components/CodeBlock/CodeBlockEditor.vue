@@ -43,7 +43,7 @@ import { error as logError, warn } from '@tauri-apps/plugin-log';
 import type { LanguageSupport } from '@codemirror/language';
 import { classHighlighter, highlightTree } from '@lezer/highlight';
 
-import { showAppNotice } from '../../../../utils/appNotice';
+import { showSnackbar } from '../../../../utils/appSnackbar';
 
 import { basicSetup } from 'codemirror';
 import { Compartment, EditorState, type Extension } from '@codemirror/state';
@@ -342,7 +342,7 @@ const copyCode = async (): Promise<void> => {
       document.execCommand('copy');
       document.body.removeChild(fallback);
     }
-    showAppNotice('代码已复制到剪贴板');
+    showSnackbar('代码已复制到剪贴板');
   } catch (error) {
     const message: string = error instanceof Error ? error.message : String(error);
     logError('复制失败: ' + message);

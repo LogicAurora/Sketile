@@ -157,9 +157,6 @@
           @update:popup-open="isDetailPopupOpen = $event"
           @pick-custom-color="onPickCustomColor"
         />
-        <v-snackbar v-model="clipboardNoticeVisible" location="bottom" :timeout="2500">
-          {{ clipboardNotice }}
-        </v-snackbar>
         <v-btn
           v-if="isImmersive"
           class="immersive-exit"
@@ -278,6 +275,7 @@ import {
 import SkCanvasComponentBase from '../../Core/SkCanvasComponentBase.vue';
 import { Z_LAYER } from '../../Core/zIndex.ts';
 import { getErrorMessage } from '../../../../utils/getErrorMessage.ts';
+import { showSnackbar } from '../../../../utils/appSnackbar';
 import { noteFileLocationOf, type NoteFileContext } from '../../../../fileOperations/types.ts';
 import { useOpenNote } from '../../../../utils/useOpenNote.ts';
 import FormatModePicker from './FormatModePicker.vue';
@@ -416,8 +414,6 @@ let handleDragFrame = 0;
 const isPointerOverTextSelectionToolbar = ref(false);
 const toolbarPosition = ref({ left: 0, top: 0 });
 const toolbarPointer = { x: Number.NaN, y: Number.NaN };
-const clipboardNotice = ref('');
-const clipboardNoticeVisible = ref(false);
 let toolbarHideTimer = 0;
 const { rects: textSelectionRects, refresh: refreshSelectionHighlight } = useTextSelectionHighlight(
   {
@@ -1848,8 +1844,7 @@ const removeSelectionFontSize = () => {
 };
 
 const showClipboardNotice = (message: string) => {
-  clipboardNotice.value = message;
-  clipboardNoticeVisible.value = true;
+  showSnackbar(message, { timeout: 2500 });
 };
 
 const reportClipboardFailure = async (operation: string, cause: unknown) => {

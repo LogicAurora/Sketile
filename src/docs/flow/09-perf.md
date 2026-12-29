@@ -133,6 +133,6 @@ flowchart LR
 - 快照存 DOM 节点（`cloneNode(true)` + 遍历删属性/辅助层）而不是 `outerHTML` 字符串，ghost 用 `v-block-snapshot` 指令复用；自定义 `snapshot()` 才需要解析 HTML
 - 手动平移期间不写响应式 `pan`：`applyPan` 只改 `panVisual` 并命令式写 `.canvas` / 点阵 / floating-layer 的 transform，按位移阈值用 `ViewportEdgeMarkers.setPath` 更新提示，`finishPanGesture` 才提交 `pan` 并派发 `canvas-transform`；模板里的 `canvasStyle()/dotsStyle()/canvasFloatingLayerStyle()` 是函数而非 computed，确保中途重渲染也拿到当前 `panVisual`
 - 程序化平移（`panToBlock` / `panBy` / `Sketile:canvas-pan`）统一走 `animatePanTo` 缓出补帧（160–320ms）；动画期间与手动平移一样只命令式写 transform，落定再提交 `pan` 并派发事件
-- 代码块未聚焦渲染静态高亮 `<pre>`（复用 CodeMirror 语言包的 Lezer 语法树 + `highlightTree`，不建 EditorView），顶部工具栏常显；点击才创建/聚焦 CodeMirror，失焦即销毁；复制提示走 `showAppNotice`，不要再给每块挂 `v-select`/`v-snackbar`
+- 代码块未聚焦渲染静态高亮 `<pre>`（复用 CodeMirror 语言包的 Lezer 语法树 + `highlightTree`，不建 EditorView），顶部工具栏常显；点击才创建/聚焦 CodeMirror，失焦即销毁；复制提示走全局 `showSnackbar`，不要再给每块挂 `v-select`/`v-snackbar`
 - 新增全局事件监听 → 用 `bindEditorGlobalEvent`，不要 `window.addEventListener`；`isActive` 只写「本块浮层/工具栏正显示」这类真需要无归属派发的条件，别拿粘滞的 `hoveredBlock` 当判据
 - 每块的富文本扩展描述已在 `extension.ts` 里构建一次（`richTextExtension`），不要改回组件内 `defineExtension()`

@@ -24,6 +24,7 @@ import { loadWorkspaceState, workspaceDirectories, externalNotes } from '../util
 import { loadNoteSetEntries, type NoteSetEntry } from '../utils/noteSetStore';
 import { loadTagLibrary, resolveTagColor, tagLibrary } from '../utils/tagStore';
 import { getErrorMessage } from '../utils/getErrorMessage';
+import { showSnackbar } from '../utils/appSnackbar';
 
 use([BarChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
 
@@ -48,7 +49,6 @@ const TOP_TAG_LIMIT = 12;
 const theme = useTheme();
 const notes = ref<NoteSetEntry[]>([]);
 const activity = ref<FileActivityEvent[]>([]);
-const errorMessage = ref('');
 const today = ref(new Date());
 let todayTimer: number | undefined;
 
@@ -470,7 +470,6 @@ const monthlyOption = computed(() => {
 const isLoading = ref(true);
 
 async function loadStatsData() {
-  errorMessage.value = '';
   try {
     await Promise.all([loadWorkspaceState(), loadTagLibrary()]);
     const directories = [undefined, ...workspaceDirectories.value.map((dir) => dir.dir)];
@@ -480,7 +479,7 @@ async function loadStatsData() {
     notes.value = entries.flat();
     activity.value = loadFileActivity();
   } catch (error) {
-    errorMessage.value = `统计数据加载失败：${getErrorMessage(error)}`;
+    showSnackbar(`统计数据加载失败：${getErrorMessage(error)}`, { color: 'error', timeout: 4000 });
   } finally {
     isLoading.value = false;
   }
@@ -502,9 +501,6 @@ onBeforeUnmount(() => {
 
 <template>
   <v-sheet class="stats-page" elevation="0">
-    <v-snackbar v-if="errorMessage" color="error" timeout="4000" location="bottom">
-      {{ errorMessage }}
-    </v-snackbar>
     <div v-if="isLoading" class="stats-loading d-flex align-center justify-center">
       <v-loading-indicator color="primary" size="large" />
     </div>

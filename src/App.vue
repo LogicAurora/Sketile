@@ -33,6 +33,7 @@ import { isNavigationFailure, useRoute, useRouter, type RouteLocationRaw } from 
 import { error as logError } from '@tauri-apps/plugin-log';
 
 import QuickOpenPalette from './Controls/QuickOpenPalette.vue';
+import AppSnackbarQueue from './Controls/AppSnackbarQueue.vue';
 import SidebarFilesPanel from './Controls/SidebarFilesPanel.vue';
 import PerfHud from './Controls/PerfHud.vue';
 import OsFileOpenBridge from './Controls/OsFileOpenBridge.vue';
@@ -97,7 +98,6 @@ import { activeEasterEggEffect, attachSecretKeyboard, playEasterEgg } from './ut
 import { isDeveloperMode } from './utils/developerMode';
 import { activeTabKey, editorTabs } from './utils/editorTabs';
 import { flushActiveEditor } from './utils/editorFlush';
-import { appNoticeMessage } from './utils/appNotice';
 import { Z_LAYER } from './Controls/Canvas/Core/zIndex';
 const transitionClassMap = {
   VSlideXTransition: 'slide-x-transition',
@@ -798,9 +798,7 @@ function navigateFromMenu(path: string) {
     <PerfHud />
     <UpdateDialog />
     <FirstRunSetupDialog />
-    <v-snackbar :model-value="Boolean(appNoticeMessage)" location="bottom" timeout="-1">
-      {{ appNoticeMessage }}
-    </v-snackbar>
+    <AppSnackbarQueue />
     <v-dialog style="z-index: 4000" v-model="isCloseDialogOpen" max-width="420" persistent>
       <v-card>
         <v-card-title>要如何关闭 Sketile？</v-card-title>

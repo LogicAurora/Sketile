@@ -31,6 +31,7 @@ import { useSecretKnock } from '../../utils/easterEggs';
 import { saveDeveloperMode } from '../../utils/developerMode';
 import { pendingSettingsTab } from '../../utils/settingsTabIntent';
 import { BRAND_CHINESE_TAGLINE, BRAND_ENGLISH_TAGLINE } from '../../utils/brandCopy';
+import { showSnackbar } from '../../utils/appSnackbar';
 
 const COPYRIGHT_YEAR = 2026;
 const COPY_FEEDBACK_DURATION = 2_000;
@@ -42,7 +43,6 @@ const copyError = ref('');
 const appVersion = packageInfo.version;
 const theme = useTheme();
 const isSystemInfoOpen = ref(false);
-const snackbar = ref(false);
 
 const environment = computed(() => (isTauri() ? 'Tauri 桌面应用' : '浏览器预览'));
 const systemPlatform = navigator.platform || '未知';
@@ -180,7 +180,7 @@ async function copyDiagnostics() {
 }
 
 function openDeveloperTab() {
-  snackbar.value = true;
+  showSnackbar('已开启开发者模式', { timeout: SNACKBAR_DURATION });
   void saveDeveloperMode(true).catch(() => undefined);
   pendingSettingsTab.value = 'developer';
 }
@@ -395,10 +395,6 @@ const knockVersion = useSecretKnock(openDeveloperTab);
         </v-alert>
       </v-card>
     </v-dialog>
-
-    <v-snackbar v-model="snackbar" :timeout="SNACKBAR_DURATION" location="bottom">
-      已开启开发者模式
-    </v-snackbar>
   </SkSettingsPageBase>
 </template>
 

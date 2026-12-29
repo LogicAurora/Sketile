@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { isTauri } from '@tauri-apps/api/core';
-import { onMounted, onUnmounted, ref } from 'vue';
+import { onMounted, onUnmounted } from 'vue';
 import { emit } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { mdiCameraOutline, mdiCogOutline, mdiOpenInNew, mdiPower } from '@mdi/js';
+import { showSnackbar } from '../utils/appSnackbar';
+import AppSnackbarQueue from '../Controls/AppSnackbarQueue.vue';
 
 type MenuAction = 'capture' | 'open-main' | 'settings' | 'exit';
 
 const isBrowserPreview =
   !isTauri() && new URLSearchParams(window.location.search).get('preview') === '1';
-const statusText = ref('');
 let stopFocusListener: (() => void) | undefined;
 
 const closeMenu = async () => {
@@ -22,7 +23,7 @@ const selectAction = async (action: MenuAction) => {
     if (action === 'capture') {
       window.parent.postMessage({ type: 'float-menu-preview-capture' }, window.location.origin);
     } else {
-      statusText.value = '桌面窗口操作仅在 Tauri 应用中可用';
+      showSnackbar('桌面窗口操作仅在 Tauri 应用中可用', { color: 'error', timeout: 3500 });
     }
     return;
   }
@@ -63,14 +64,7 @@ onUnmounted(() => stopFocusListener?.());
         <v-list-item :prepend-icon="mdiPower" title="退出整个应用" @click="selectAction('exit')" />
       </v-list>
     </v-card>
-    <v-snackbar
-      :model-value="Boolean(statusText)"
-      color="error"
-      location="bottom"
-      :timeout="3500"
-      @update:model-value="(value) => !value && (statusText = '')"
-      >{{ statusText }}</v-snackbar
-    >
+    <AppSnackbarQueue />
   </v-app>
 </template>
 

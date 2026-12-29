@@ -40,7 +40,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import { error as logError } from '@tauri-apps/plugin-log';
 import { mdiHistory, mdiNoteTextOutline } from '@mdi/js';
 
-import { showAppNotice } from '../utils/appNotice';
+import { showSnackbar } from '../utils/appSnackbar';
 import { getErrorMessage } from '../utils/getErrorMessage';
 import {
   OPEN_EDITOR_NOTE_EVENT,
@@ -134,7 +134,7 @@ async function openItem(item: SidebarFileItem): Promise<void> {
     refreshRecent();
   } catch (error) {
     const message = getErrorMessage(error);
-    showAppNotice(`打开失败：${message}`);
+    showSnackbar(`打开失败：${message}`);
     if (isTauri()) void logError(`侧边栏打开笔记失败：${message}`);
   }
 }

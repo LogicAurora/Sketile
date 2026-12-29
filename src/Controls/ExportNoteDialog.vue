@@ -83,10 +83,6 @@
       <SkCanvas ref="canvasRef" />
     </div>
   </v-dialog>
-
-  <v-snackbar v-model="isHintOpen" color="success" location="top" timeout="2600">
-    {{ hintText }}
-  </v-snackbar>
 </template>
 
 <script setup lang="ts">
@@ -108,6 +104,7 @@ import SkCanvas from './Canvas/Core/SkCanvas.vue';
 import { fileOperations, noteFileLocationOf } from '../fileOperations';
 import type { EditorNoteRef } from '../utils/editorRoute';
 import { getErrorMessage } from '../utils/getErrorMessage';
+import { showSnackbar } from '../utils/appSnackbar';
 import { getCurrentNote, setCurrentNote } from '../utils/noteContext';
 import { collectDocumentStyles } from '../utils/noteExport/exportAssets';
 import { buildHtmlDocument } from '../utils/noteExport/exportHtml';
@@ -152,8 +149,6 @@ const pdfPagesHtml = ref('');
 const pdfPageCount = ref(0);
 const previewZoom = ref(DEFAULT_PREVIEW_ZOOM);
 const isExporting = ref(false);
-const isHintOpen = ref(false);
-const hintText = ref('');
 
 const { xs } = useDisplay();
 
@@ -233,16 +228,18 @@ async function onExport() {
     if (props.mode === 'html') {
       const path = await saveHtmlFile(exportTitle.value, htmlDocument.value);
       if (!path) return;
-      hintText.value = `已保存到 ${path}`;
+      showSnackbar(`已保存到 ${path}`, { color: 'success', timeout: 2600 });
     } else {
       await printPdfPages(pdfPagesHtml.value);
-      hintText.value = '已打开打印对话框，选择“另存为 PDF”即可保存';
+      showSnackbar('已打开打印对话框，选择“另存为 PDF”即可保存', {
+        color: 'success',
+        timeout: 2600,
+      });
     }
-    isHintOpen.value = true;
   } catch (error) {
-    hintText.value = `导出失败：${getErrorMessage(error)}`;
-    isHintOpen.value = true;
-    if (isTauri()) void logError(`导出失败：${hintText.value}`);
+    const message = getErrorMessage(error);
+    showSnackbar(`导出失败：${message}`, { color: 'error', timeout: 2600 });
+    if (isTauri()) void logError(`导出失败：${message}`);
   } finally {
     isExporting.value = false;
   }

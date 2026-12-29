@@ -45,6 +45,7 @@ import type { ExportFormat } from '../utils/noteExport/types';
 import { loadEditorComponent, type EditorNoteRef } from '../utils/editorRoute';
 import { OPEN_COMMAND_PALETTE_EVENT } from '../utils/commandPaletteShortcut';
 import { getErrorMessage } from '../utils/getErrorMessage';
+import { showSnackbar } from '../utils/appSnackbar';
 import { loadRecentNotes } from '../utils/homeActivity';
 import { createBlankNoteLocation } from '../utils/blankNote';
 import { useOpenNote } from '../utils/useOpenNote';
@@ -149,12 +150,8 @@ async function createBlankNote() {
 // 桌面版的 .skn 已是真实文件，导出与上传都只对浏览器预览有意义
 const isWebEnv = !isTauri();
 const exportingFileName = ref('');
-const hint = ref('');
-const isHintOpen = ref(false);
-
 function showHint(message: string) {
-  hint.value = message;
-  isHintOpen.value = true;
+  showSnackbar(message, { timeout: 2500 });
 }
 
 async function exportNoteSet(noteSet: NoteSetItem) {
@@ -247,7 +244,6 @@ function formatDate(value: unknown) {
 function formatDateRange(range: DateRange) {
   return range.length >= DATE_RANGE_LENGTH ? range.map(formatDate).join(' – ') : '';
 }
-const isError = ref(false);
 const isLoading = ref(true);
 const isSectionLoading = ref(false);
 const noteSets = ref<NoteSetItem[]>([]);
@@ -631,7 +627,7 @@ async function loadActiveSection() {
     // 网页端无 IPC，日志插件的 invoke 会抛错
     if (isTauri()) info(`读取笔记元信息成功，共 ${noteSets.value.length} 条`);
   } catch {
-    if (loadId === sectionLoadId) isError.value = true;
+    if (loadId === sectionLoadId) showSnackbar('Oh no!便签怎么皱成一团了！', { timeout: 2000 });
   } finally {
     if (loadId === sectionLoadId) {
       isLoading.value = false;
@@ -1385,10 +1381,6 @@ function formatUpdatedAt(timestamp: number): string {
         </div>
       </Transition>
     </Teleport>
-    <v-snackbar v-model="isError" timeout="2000"> Oh no!便签怎么皱成一团了！ </v-snackbar>
-    <v-snackbar v-model="isHintOpen" timeout="2500">
-      {{ hint }}
-    </v-snackbar>
     <v-dialog v-model="isFilterDialogOpen" max-width="520" scrollable>
       <v-card>
         <v-card-title>筛选便签</v-card-title>

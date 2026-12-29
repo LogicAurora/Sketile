@@ -20,6 +20,7 @@ import {
 
 import NewFileDialog from '../Controls/NewFileDialog.vue';
 import { getErrorMessage } from '../utils/getErrorMessage';
+import { showSnackbar } from '../utils/appSnackbar';
 import { createBlankNoteLocation } from '../utils/blankNote';
 import { useOpenNote } from '../utils/useOpenNote';
 import { useTourKit, TourKitLayer } from '../utils/tour-kit';
@@ -32,8 +33,6 @@ import appIconUrl from '../../src-tauri/icons/source/app-icon.png';
 
 const openNote = useOpenNote();
 const tour = useTourKit({ steps: homeTourSteps });
-const isErrorOpen = ref(false);
-const errorMessage = ref('');
 const isBusy = ref(false);
 const recentEntries = ref<NoteSetEntry[]>([]);
 const containerRef = ref<unknown>(null);
@@ -69,13 +68,12 @@ function measureGutter(): void {
 async function runAction(action: () => Promise<void>): Promise<void> {
   if (isBusy.value) return;
   isBusy.value = true;
-  errorMessage.value = '';
   try {
     await action();
   } catch (error) {
-    errorMessage.value = getErrorMessage(error);
-    isErrorOpen.value = true;
-    if (isTauri()) await logError(`首页操作失败：${errorMessage.value}`);
+    const message = getErrorMessage(error);
+    showSnackbar(message, { color: 'error', timeout: 4000 });
+    if (isTauri()) await logError(`首页操作失败：${message}`);
   } finally {
     isBusy.value = false;
   }
@@ -216,9 +214,6 @@ const organizeEntries = [
 
 <template>
   <v-sheet class="home-page d-flex align-center justify-center" elevation="0">
-    <v-snackbar v-model="isErrorOpen" color="error" timeout="4000" location="bottom">
-      {{ errorMessage }}
-    </v-snackbar>
     <v-container
       ref="containerRef"
       class="home-container"

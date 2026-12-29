@@ -118,28 +118,6 @@
       @update:model-value="onSelectAdd"
     />
 
-    <v-snackbar
-      :prepend-icon="mdiCheck"
-      color="success"
-      location="top"
-      v-model="saved"
-      timeout="1500"
-    >
-      保存成功
-    </v-snackbar>
-    <v-snackbar v-model="isHintOpen" location="top" timeout="2500">
-      {{ hint }}
-    </v-snackbar>
-    <v-snackbar
-      v-if="!isLeaveDialogOpen"
-      v-model="saveFailed"
-      color="error"
-      location="top"
-      timeout="4000"
-    >
-      保存失败：{{ saveError }}
-    </v-snackbar>
-
     <ExportNoteDialog
       v-model="exportOpen"
       :mode="exportMode"
@@ -299,7 +277,7 @@ import {
 import { registerEditorFlush } from '../utils/editorFlush';
 import { recordRecentNote, removeRecentNote } from '../utils/homeActivity';
 import { clearPendingBlankNote, isPendingBlankNote } from '../utils/blankNote';
-import { showAppNotice } from '../utils/appNotice';
+import { showSnackbar } from '../utils/appSnackbar';
 import { loadWorkspaceState, workspaceDirectories } from '../utils/workspaceStore';
 import { isEditorAutoSaveEnabled, loadEditorAutoSavePreference } from '../utils/editorAutoSave';
 
@@ -560,12 +538,8 @@ const promptSaveLabel = computed(() => {
   return canAutoSave.value ? '重试保存并离开' : '保存并离开';
 });
 const isPromptBusy = computed(() => isSaving.value || isPromptSaving.value);
-const saved = ref(false);
-const saveFailed = ref(false);
 const saveError = ref('');
 const isLeaveDialogOpen = ref(false);
-const isHintOpen = ref(false);
-const hint = ref('');
 const isClearDraftOpen = ref(false);
 const isDetailOpen = ref(false);
 const isSaveAsOpen = ref(false);
@@ -596,8 +570,7 @@ const isDirty = (): boolean =>
   isLoaded && lastSavedContent !== null && serializeContent() !== lastSavedContent;
 
 const showHint = (message: string): void => {
-  hint.value = message;
-  isHintOpen.value = true;
+  showSnackbar(message, { timeout: 2500 });
 };
 
 const cancelAutoSave = (): void => {
@@ -613,7 +586,7 @@ async function discardPendingBlankNote(location: NoteFileLocation): Promise<bool
     await fileOperations.deleteNote(location);
     invalidateNoteSetEntries();
     removeRecentNote(noteFileContextOf(location));
-    showAppNotice('空白笔记没有写入内容，未保存文件');
+    showSnackbar('空白笔记没有写入内容，未保存文件');
     return true;
   } catch (error) {
     if (isTauri()) void logError(`删除空白笔记失败：${getErrorMessage(error)}`);
@@ -653,7 +626,9 @@ const persistContent = (recordActivity: boolean): Promise<boolean> => {
         setEditorTabUnsaved(key, true);
         saveStatus.value = 'error';
         saveError.value = getErrorMessage(error);
-        saveFailed.value = !isLeaveDialogOpen.value;
+        if (!isLeaveDialogOpen.value) {
+          showSnackbar(`保存失败：${saveError.value}`, { color: 'error', timeout: 4000 });
+        }
       }
       if (isTauri()) await logError(`保存笔记失败：${getErrorMessage(error)}`);
       return false;
@@ -713,11 +688,10 @@ const scheduleAutoSave = (): void => {
 
 const save = async (): Promise<boolean> => {
   cancelAutoSave();
-  saveFailed.value = false;
   const ok = await persistContent(true);
   if (ok && isLoaded) {
     clearPendingBlankNote(noteLocation);
-    saved.value = true;
+    showSnackbar('保存成功', { color: 'success', prependIcon: mdiCheck, timeout: 1500 });
   }
   return ok;
 };
