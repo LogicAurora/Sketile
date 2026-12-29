@@ -310,12 +310,14 @@ const SIDEBAR_RAIL_WIDTH = 56;
 const MOBILE_DRAWER_HEIGHT = '70%';
 // 与 Vuetify 抽屉 rail 的 width 过渡时长一致
 const SIDEBAR_EXPAND_DURATION = 200;
+const SIDEBAR_BREAKPOINT_DURATION = 180;
 // extensionHeight 会被 compact 密度减 8，补回来才能得到 36px 的 tab 行
 const TOOLBAR_EXTENSION_HEIGHT = TOOLBAR_TABS_HEIGHT + 8;
 
 const currentRoute = useRoute();
 const { mobile: isMobileLayout } = useDisplay();
-const isWideSidebar = computed(() => !isMobileLayout.value);
+const isWideSidebar = ref(!isMobileLayout.value);
+let sidebarTransitionAnimation: Animation | null = null;
 const isBootTitleVisible = ref(true);
 const appRootRef = ref<unknown>(null);
 const toolbarElRef = ref<unknown>(null);
@@ -335,12 +337,72 @@ function elementOf(target: unknown): HTMLElement | null {
   return el instanceof HTMLElement ? el : null;
 }
 
+function drawerElement(): HTMLElement | null {
+  return elementOf(appRootRef.value)?.querySelector<HTMLElement>('.v-navigation-drawer') ?? null;
+}
+
+function playSidebarEnterAnimation(): void {
+  const el = drawerElement();
+  if (!el) return;
+  sidebarTransitionAnimation?.cancel();
+  sidebarTransitionAnimation = el.animate(
+    [
+      { opacity: 0, transform: 'translateX(-12px)' },
+      { opacity: 1, transform: 'translateX(0)' },
+    ],
+    { duration: SIDEBAR_BREAKPOINT_DURATION, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+  );
+}
+
+function playSidebarLeaveAnimation(): Promise<void> {
+  const el = drawerElement();
+  if (!el) return Promise.resolve();
+  sidebarTransitionAnimation?.cancel();
+  sidebarTransitionAnimation = el.animate(
+    [
+      { opacity: 1, transform: 'translateX(0)' },
+      { opacity: 0, transform: 'translateX(-100%)' },
+    ],
+    {
+      duration: SIDEBAR_BREAKPOINT_DURATION,
+      easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+      fill: 'forwards',
+    },
+  );
+  return sidebarTransitionAnimation.finished.then(
+    () => undefined,
+    () => undefined,
+  );
+}
+
+// 跨断点时抽屉 location 立刻换边，Vuetify 会禁掉过渡，所以由这里延迟回落并接管进出动画
+watch(isMobileLayout, async (isMobile) => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    isWideSidebar.value = !isMobile;
+    return;
+  }
+  if (!isMobile) {
+    isWideSidebar.value = true;
+    await nextTick();
+    playSidebarEnterAnimation();
+    return;
+  }
+  if (!isWideSidebar.value) return;
+  await playSidebarLeaveAnimation();
+  if (!isMobileLayout.value) return;
+  isWideSidebar.value = false;
+  await nextTick();
+  sidebarTransitionAnimation?.cancel();
+  sidebarTransitionAnimation = null;
+});
+
 // 工具栏扩展区有 0.2s 高度动画，把实测高度写到抽屉与主区自身而不是根节点，避免自定义属性继承导致整棵应用逐帧重算样式
 function syncToolbarHeight(): void {
   const toolbar = elementOf(toolbarElRef.value);
   const root = elementOf(appRootRef.value);
   if (!toolbar || !root) return;
-  const height = `${Math.round(toolbar.getBoundingClientRect().height)}px`;
+  // 不能用 Math.round：高 DPI 下工具栏实测高度带小数，向上取整会在抽屉顶边留出缝
+  const height = `${toolbar.getBoundingClientRect().height}px`;
   if (height === measuredToolbarHeight) return;
   measuredToolbarHeight = height;
   root
@@ -410,6 +472,8 @@ onBeforeUnmount(() => {
   titleObserver = null;
   titleMoveAnimation?.cancel();
   titleMoveAnimation = null;
+  sidebarTransitionAnimation?.cancel();
+  sidebarTransitionAnimation = null;
   if (bootTitleTimer !== undefined) clearTimeout(bootTitleTimer);
   clearTimeout(titleSwitchTimer);
   clearTimeout(sidebarExpandTimer);
@@ -618,9 +682,9 @@ function navigateFromMenu(path: string) {
     <v-navigation-drawer
       v-model="drawerOpen"
       id="AppDrawer"
-      :location="isMobileLayout ? 'bottom' : undefined"
+      :location="isWideSidebar ? undefined : 'bottom'"
       :color="isWideSidebar ? (isSelectionMode ? 'surface-variant' : 'primary') : undefined"
-      :width="isMobileLayout ? MOBILE_DRAWER_HEIGHT : SIDEBAR_WIDTH"
+      :width="isWideSidebar ? SIDEBAR_WIDTH : MOBILE_DRAWER_HEIGHT"
       :rail="isWideSidebar && isSidebarRail"
       :rail-width="SIDEBAR_RAIL_WIDTH"
       :permanent="isWideSidebar"
@@ -1009,11 +1073,13 @@ textarea {
   color: #fff;
 }
 
-#AppDrawer {
+/* 移动端临时抽屉要压过编辑页画布浮层（edgeMask 16、画布浮层最高 2110）；
+   宽屏常驻抽屉不覆写层级，走原生 DOM 顺序与 v-app-bar 同层，也让 2000+ 的 dialog/menu 正常压过 */
+.v-application:not(.wide-sidebar) #AppDrawer {
   z-index: 3001 !important;
 }
 
-.v-navigation-drawer__scrim {
+.v-application:not(.wide-sidebar) .v-navigation-drawer__scrim {
   z-index: 3000 !important;
 }
 
