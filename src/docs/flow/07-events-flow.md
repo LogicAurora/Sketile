@@ -174,6 +174,7 @@ flowchart TD
 ```
 
 > 工具栏 Teleport 到 `.canvas-floating-layer`，该层与 `.canvas` 同步 pan/zoom，并用 `position: fixed` 叠在视口层、额外补偿 `.canvas-container` 相对视口的偏移：`.canvas-container` 的 `overflow: clip` 会裁掉超出容器的内容，不脱离的话近顶部/边缘的工具栏会被裁在 v-toolbar 或容器工具栏下面；位置由选区和视口空间计算，优先放在不遮挡选区的一侧，一侧放不下时才换到另一侧，并在视口边缘约束水平位置。`selectionchange`、块内滚动、`visualViewport`/window resize、内容重排、画布 zoom 变化都合并到 rAF 后再刷新工具栏与手柄；手势拖动与只读态直接短路隐藏，`hideTextSelectionToolbar` 幂等以免逐事件写 reactive。菜单（标题下拉、字号、字体/背景取色器）展开、指针停在工具栏上，或取色弹层仍挂载时，工具栏一律不收起——工具栏一卸载，取色器会跟着消失。触摸端没有 hover，交互态由 window 捕获阶段的 `pointerdown` 维护：目标落在 `.text-selection-toolbar` / `.text-selection-color-picker` / 选区手柄（含 Teleport 到 `.v-overlay-container` 的弹层）时置为交互中并直接返回，否则点取色弹窗会被当成"点外部"而收起整条工具栏并重置触摸选区。共享派发会把归属块的 `pointermove` 派进来，无文本选区或拖选建立选区期间直接短路，工具栏未展开时也不写位置状态，避免每次悬停都触发重渲染；收起只在指针悬停移开时发生：松手点常落在选区外一像素、选区/内容刷新时指针也可能在矩形外，这两类刷新都不触发收起；`isTextSelectionDragging` 在 window 捕获阶段的 `pointerup`/`pointercancel` 兜底复位，避免编辑器内 DOM 被选区更新替换、mouseup 冒泡不到 window 时标记永久为 true 而让工具栏再也弹不出来。段落样式改变后等待渲染及下一帧重新测量选区，避免标题/正文重排后工具栏仍停留在旧位置；工具栏交互期间以 ProseMirror 文档选区作为定位来源，防止控件焦点切换让原生选区矩形过期。画布平移按住指针期间跳过选区几何测量，工具栏随同步变换层合成移动，松手后再刷新定位。入场/离场有淡入缩放过渡，菜单与选区之间有透明 hover 桥接并延迟收起。浮动工具栏按 Office 功能区分组：段落样式、字体切换、字号、颜色与剪贴板各自成组，使用 Vuetify 的紧凑密度和组件布局；字体颜色、背景颜色的名称与其它组一样放在控件下方，取色器弹层打开或应用颜色期间保持工具栏可见。颜色控件保留各自的清除按钮，功能区按可用宽度换行防止溢出。输入控件获得焦点时，选区高亮回退到 ProseMirror 文档选区绘制，避免原生焦点选区替换导致高亮消失。浮动工具栏与右侧 WheelPicker 的「字号」详情菜单共用 `fontSize` mark；右侧详情首项可移除自定义字号。工具栏新增「对齐」组与「链接」输入行：对齐与右侧 WheelPicker 的「对齐」详情共用 `textAlign` 属性（左/中/右/两端）；链接只放行 http/https/mailto/tel，裸域名补 `https://`，`javascript:` 等其它协议一律拒绝，编辑态需 Ctrl/Cmd 点击才打开、只读态单击即打开，避免影响落光标。`@` 触发 `MentionMenu`，候选来自标签库与当前工作区便签（便签列表在首次打开菜单时才拉取，排除当前笔记），插入行内原子 `mention` 节点并随文档 JSON 保存；Ctrl/Cmd 点击标签跳到便签集筛选、点击便签经 `useOpenNote` 打开。选区右键按下先进入平移候选，只有松手位移未超过阈值才应用当前 WheelPicker 样式；拖拽超过阈值时保持原有画布平移行为。左键点击其它位置仍走 ProseMirror 默认折叠选区；但拖选文字时松手落在块外会以起止目标的公共祖先派发 `click`，这不是点空白，SkCanvas 按 mousedown 起点是否在 `.editor-mount.ProseMirror` 内区分，保留块选中与文本选区。
+> 选区跨过插入组件或分割线（`vueComponent` / `horizontalRule`）时不显示选区工具栏，避免给出无法套用的文本格式。
 
 ## 图 7.5 富文本原子节点（插入组件 / 公式块）的键盘与选区
 
@@ -211,13 +212,13 @@ flowchart TD
   U["代码块 textarea 选区<br/>pointerdown 拖拽 / select / keyup / scroll"] --> V["selectionStart/End 在高亮层上取 Range<br/>拖拽期 rAF 合并量算，自绘 .selection-rect"]
 ```
 
-> 插入组件是行内 atom，公式块仍是 block atom：被 NodeSelection 选中时，ProseMirror 的默认输入语义是「替换选区」，一次按键就会连节点带数据一起删掉。因此插入命令不建立 NodeSelection，键盘入口统一经 `atom-block-keyboard.ts` 把光标让到节点之外；组件内容区继续 `stopPropagation` 保留业务输入，工具条承担「选中整块」的选择把手。拖出事件会同步创建画布块，节点删除前重新读取其文档位置，删除后立即聚焦编辑器。
+> 插入组件是行内 atom，公式块仍是 block atom：被 NodeSelection 选中时，ProseMirror 的默认输入语义是「替换选区」，一次按键就会连节点带数据一起删掉。因此插入命令不建立 NodeSelection，键盘入口统一经 `atom-block-keyboard.ts` 把光标让到节点之外；组件内容区继续 `stopPropagation` 保留业务输入，工具条承担「选中整块」的选择把手。拖出事件在 pointerdown 时同步创建画布块并直接交给画布普通块拖拽接管；节点删除前重新读取其文档位置，删除后让编辑器失焦，避免自动高度跟随光标挪动画布。
 >
-> 嵌入块底栏的「拖出成画布块 / 拖动改变大小」同样只能吃 `pointerdown`：工具条在 ProseMirror 内、触屏不会补发可用的 `mousemove`，所以起手与拖动全程走 pointer 事件（window 捕获 + `pointercancel` 收尾），按钮再加 `touch-action: none` 以免手指拖动被块内滚动吃掉。
+> 嵌入块底栏的「拖出成画布块 / 拖动改变大小」同样只能吃 `pointerdown`：工具条在 ProseMirror 内、触屏不会补发可用的 `mousemove`，所以起手监听 `pointerdown`，按钮再加 `touch-action: none` 以免手指拖动被块内滚动吃掉；拖出后的移动与落位由画布块拖拽统一处理（window 捕获 + `pointercancel` 收尾）。
 >
 > 插入组件作为行内节点浮动在段落中，正文能在块旁排版并在块下方继续；公式块仍占独立段落。GapCursor 只处理确实没有行内文本位置的块间隙，选区样式统一收在 `selectionStyles.css`，由 `RichTextEditor.vue` 随懒加载块一同引入。
 >
-> 文字选区要圆角只能自绘：`::selection` 不支持圆角，所以原生高亮置透明、按行铺圆角块；高亮层在 `.editor-scroll-shell` 里（不在 `.ProseMirror` 内，否则会被当成文档变更），坐标是 `.canvas` zoom 空间内的 CSS 长度，所以量到的 BCR 差值需先折回视觉、再除以 zoom（`layoutToCanvasCss`）。`selectionchange` / 块内滚动 / resize 统一走 `scheduleUpdate` 合并到一帧；不监听全局 `scroll` 捕获，因为画布平移时块内选区与滚动原点同步位移、相对位置不变。选区跨过嵌入块时整块当一个选区：只取被 `intersectsNode` 命中、且不包含选区公共祖先的 `[data-node-view-root]`（其 `display: contents` 没有盒子，包围盒按子元素并集算），丢掉落在这块包围盒里的逐行矩形，并给编辑器根加 `is-embed-spanning` 把块内文字的原生高亮一并置透明，否则会露出块内逐行文本选区。选区完全落在嵌入块内部（如任务行 textarea）时不接管，仍用浏览器原生选区。
+> 文字选区要圆角只能自绘：`::selection` 不支持圆角，所以原生高亮置透明、按行铺圆角块；高亮层在 `.editor-scroll-shell` 里（不在 `.ProseMirror` 内，否则会被当成文档变更），坐标是 `.canvas` zoom 空间内的 CSS 长度，所以量到的 BCR 差值需先折回视觉、再除以 zoom（`layoutToCanvasCss`）。`selectionchange` / 块内滚动 / resize 统一走 `scheduleUpdate` 合并到一帧；不监听全局 `scroll` 捕获，因为画布平移时块内选区与滚动原点同步位移、相对位置不变。选区跨过嵌入块时整块当一个选区：只取被 `intersectsNode` 命中、且不包含选区公共祖先的 `[data-node-view-root]`（根节点自身没有尺寸，包围盒按有尺寸的后代并集算），丢掉落在这块包围盒里的逐行矩形，并给编辑器根加 `is-embed-spanning` 把块内文字的原生高亮一并置透明，否则会露出块内逐行文本选区。选区完全落在嵌入块内部（如任务行 textarea）时不接管，仍用浏览器原生选区。
 >
 > 嵌入块自己要接管选区时，用比 `:where(.editor-mount.ProseMirror) ::selection` 更高的优先级把原生高亮关掉：代码块就是按 `selectionStart/End` 在高亮层 `code` 上取 Range，再画到 textarea 上的 `.selection-layer`（两层同字体、滚动同步，坐标同样折回布局像素）。
 

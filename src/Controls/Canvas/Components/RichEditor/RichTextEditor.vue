@@ -706,27 +706,14 @@ function resolveDropAtElement(el: HTMLElement | null, preferBefore: boolean): nu
   let block: HTMLElement = el;
   while (block.parentElement && block.parentElement !== view.dom) block = block.parentElement;
   if (block.parentElement !== view.dom) return preferBefore ? 0 : view.state.doc.content.size;
-  const $pos = view.state.doc.resolve(view.posAtDOM(block, 0));
-  for (let depth = $pos.depth; depth > 0; depth -= 1) {
-    if ($pos.node(depth).isTextblock) {
-      return preferBefore ? $pos.start(depth) : $pos.end(depth);
-    }
+  const at = view.posAtDOM(block, 0);
+  const $pos = view.state.doc.resolve(at);
+  // 原子块对应文档级位置，所以需按节点自身取前后
+  if ($pos.depth === 0) {
+    const node = view.state.doc.nodeAt(at);
+    return node && !preferBefore ? at + node.nodeSize : at;
   }
-  const blockPos = $pos.depth ? $pos.before(1) : $pos.pos;
-  const blockNode = view.state.doc.nodeAt(blockPos);
-  if (!blockNode) return null;
-  if (blockNode.isTextblock) {
-    return preferBefore ? blockPos + 1 : blockPos + blockNode.nodeSize - 1;
-  }
-  let firstTextPosition: number | null = null;
-  let lastTextPosition: number | null = null;
-  blockNode.descendants((child, offset) => {
-    if (!child.isTextblock) return;
-    const start = blockPos + offset + 2;
-    firstTextPosition ??= start;
-    lastTextPosition = start + child.content.size;
-  });
-  return preferBefore ? firstTextPosition : lastTextPosition;
+  return preferBefore ? $pos.before($pos.depth) : $pos.after($pos.depth);
 }
 
 // 画布拖拽贴边时滚动块内内容
@@ -1607,6 +1594,26 @@ const computeToolbarPlacement = (input: {
   };
 };
 
+const SELECTION_BLOCKED_NODE_NAMES = new Set(['vueComponent', 'horizontalRule']);
+
+// 选区含插入块或分割线时没有可套用的文本格式，直接不显示工具栏
+const selectionSpansBlockedNode = (range: Range): boolean => {
+  const view = editor.view;
+  let blocked = false;
+  try {
+    const from = view.posAtDOM(range.startContainer, range.startOffset);
+    const to = view.posAtDOM(range.endContainer, range.endOffset);
+    view.state.doc.nodesBetween(from, to, (node) => {
+      if (!SELECTION_BLOCKED_NODE_NAMES.has(node.type.name)) return;
+      blocked = true;
+      return false;
+    });
+  } catch {
+    return false;
+  }
+  return blocked;
+};
+
 const updateTextSelectionToolbar = (event?: MouseEvent | PointerEvent, forceShow = false) => {
   if (pendingApply.value) {
     hideTextSelectionToolbar();
@@ -1636,6 +1643,10 @@ const updateTextSelectionToolbar = (event?: MouseEvent | PointerEvent, forceShow
   const range = selectionRangeInsideEditor();
   if (!range) {
     if (isEngaged) return;
+    hideTextSelectionToolbar();
+    return;
+  }
+  if (selectionSpansBlockedNode(range)) {
     hideTextSelectionToolbar();
     return;
   }
@@ -2158,7 +2169,7 @@ const scheduleScrollMetrics = () => {
   });
 };
 
-// 旧存档把组件当 block 保存，行内 schema 需要把文本块外的节点迁入段落
+// 旧存档把组件当 block 保存，加载时迁入段落以适配行内 schema
 const normalizeLegacyEmbedNodes = (node: NodeJSON): NodeJSON => {
   if (!node.content) return node;
   let changed = false;
@@ -2185,6 +2196,12 @@ const applyContent = (json: NodeJSON) => {
   updateScrollMetrics();
 };
 
+// 内嵌节点的属性更新走 Vue 异步渲染，同步测到的是旧 DOM，所以 Vue 刷新后再补测一次
+const scheduleAutoHeightAfterRender = () => {
+  syncAutoHeight();
+  void nextTick(syncAutoHeight);
+};
+
 // 编辑时实时跟随块高
 useDocChange(
   () => {
@@ -2193,7 +2210,7 @@ useDocChange(
       '富文本',
       textOfBlockContent(editor.state.doc.toJSON()),
     );
-    syncAutoHeight();
+    scheduleAutoHeightAfterRender();
     scheduleScrollMetrics();
     scheduleRefreshTextSelection();
     scheduleRefreshTextSelectionToolbar();

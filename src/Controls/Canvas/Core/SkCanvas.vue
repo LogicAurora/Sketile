@@ -296,6 +296,7 @@ import {
   maskStyleOf,
   HANDLE_GAP,
   HANDLE_HEIGHT,
+  HANDLE_LEFT_INSET,
   OUTLINE_PX,
   type EdgeMask,
   type HandlePlacement,
@@ -2058,7 +2059,15 @@ const syncUnionOutlineDom = () => {
   setRectAttrs(unionOutlineDom.fill, outlineBoundsOf(bands));
 };
 
+// 异步块组件首帧可能晚于拖拽开始，缓存不到 DOM 时拖拽期持续补查
+const ensureDragDom = () => {
+  const sourceId = customDrag.sourceUuid;
+  if (!sourceId || dragDom.get(sourceId)?.wrapper?.isConnected) return;
+  cacheDragDom();
+};
+
 const syncDragDom = () => {
+  ensureDragDom();
   customDragItems.forEach((item, id) => {
     const dom = dragDom.get(id);
     if (!dom) return;
@@ -4701,6 +4710,7 @@ const itemsBounds = computed(() => {
 const resolveAddSpot = (
   key: CanvasItem['component'],
   at?: { x: number; y: number },
+  avoidOverlap = true,
 ): { spot: { x: number; y: number } } => {
   const meta = componentMetaOf(key);
   if (!meta) return { spot: { x: 0, y: 0 } };
@@ -4715,16 +4725,26 @@ const resolveAddSpot = (
     });
   };
   const spot = { x: roundToPx(at.x), y: roundToPx(at.y) };
-  return overlapsAt(spot.x, spot.y) ? { spot: freeSpotFor(w, h) } : { spot };
+  return avoidOverlap && overlapsAt(spot.x, spot.y) ? { spot: freeSpotFor(w, h) } : { spot };
 };
 
-const addComponent = (
-  key: CanvasItem['component'],
-  at?: { x: number; y: number },
-  config?: WidgetConfig,
+interface AddComponentOptions {
+  key: CanvasItem['component'];
+  at?: { x: number; y: number };
+  config?: WidgetConfig;
   // 插入块抽出时沿用原 uuid，组件数据目录直接复用，不用等异步复制
-  preferredUuid?: string,
-): string | null => {
+  preferredUuid?: string;
+  // 拖出成块与移动画布块同语义，沿用指针落点，不做重叠避让
+  avoidOverlap?: boolean;
+}
+
+const addComponent = ({
+  key,
+  at,
+  config,
+  preferredUuid,
+  avoidOverlap,
+}: AddComponentOptions): string | null => {
   if (isAnnotationMode.value) return null;
   const meta = componentMetaOf(key);
   if (!meta) return null;
@@ -4732,7 +4752,7 @@ const addComponent = (
     preferredUuid && !state.items.some((item) => item.uuid === preferredUuid)
       ? preferredUuid
       : generateBlockUuid();
-  const { spot } = resolveAddSpot(key, at);
+  const { spot } = resolveAddSpot(key, at, avoidOverlap);
   const { x, y } = spot;
   // 块对象须保持原始对象（拖拽逐帧写 layout 不该触发重渲染），所以 markRaw
   const newItem: CanvasItem = markRaw({
@@ -4793,6 +4813,22 @@ const addTestBlocks = (count: number, componentKey: CanvasItem['component']): nu
 // 节点名 → 块注册项由注册表声明，画布不感知具体组件类型
 const extractMetaOf = (nodeName: string) => embeddedBlockOf(nodeName);
 
+// 拖出后指针压在拖拽栏上，观感与抓住拖拽栏移动画布块一致
+const EXTRACT_GRAB_INSIDE_HANDLE = 30;
+const EXTRACT_GRAB_DX = HANDLE_LEFT_INSET + EXTRACT_GRAB_INSIDE_HANDLE;
+const EXTRACT_GRAB_DY = HANDLE_HEIGHT / 2;
+
+const extractSpotOf = (point: { x: number; y: number }, size: { w: number; h: number }) => {
+  const x = point.x - EXTRACT_GRAB_DX;
+  const topY = point.y + EXTRACT_GRAB_DY;
+  // 块贴顶时手柄翻到块底部，位置要改成块底贴住指针
+  const y =
+    visualY(topY) < Math.round(HANDLE_HEIGHT * zoom.value)
+      ? point.y - size.h - EXTRACT_GRAB_DY
+      : topY;
+  return { x, y };
+};
+
 // 仅编辑态且落点在画布内才新增块，经 detail.accepted 同步回填结果
 type ExtractDetail = {
   componentName: string;
@@ -4801,6 +4837,8 @@ type ExtractDetail = {
   uuid?: string;
   clientX: number;
   clientY: number;
+  // 起手指针事件，转交给画布块拖拽沿用同一次按压
+  pointer: PointerEvent;
   accepted: boolean;
 };
 const onExtractComponent = (event: Event) => {
@@ -4815,13 +4853,20 @@ const onExtractComponent = (event: Event) => {
     detail.clientY >= rect.top &&
     detail.clientY <= rect.bottom;
   if (!isInside) return;
-  const id = addComponent(
-    meta.key,
-    screenToContent(canvasTransform(), rect, detail.clientX, detail.clientY),
-    extract.fromProps(detail.props),
-    detail.uuid,
-  );
+  const id = addComponent({
+    key: meta.key,
+    at: extractSpotOf(
+      screenToContent(canvasTransform(), rect, detail.clientX, detail.clientY),
+      meta.defaultSize,
+    ),
+    config: extract.fromProps(detail.props),
+    preferredUuid: detail.uuid,
+    // 拖出即进入移动画布块，落点沿用指针，不做重叠避让
+    avoidOverlap: false,
+  });
   if (!id) return;
+  const item = state.items.find((candidate) => candidate.uuid === id);
+  if (!item) return;
   detail.accepted = true;
   // uuid 被占用（节点被复制过）或旧节点没有 uuid 时只能另起一个目录，这时才需要搬文件
   if (detail.uuid && detail.uuid !== id) {
@@ -4829,9 +4874,9 @@ const onExtractComponent = (event: Event) => {
       if (isTauri()) void logError(`迁移组件数据失败：${getErrorMessage(cause)}`);
     });
   }
-  // 抽出后新块置为选中以给反馈，并对随之补发的 click 置标记，避免被当"点击空白"清掉选中
-  state.selectedIds = new Set([id]);
   dragJustFinished = true;
+  // 起手即接管为普通块拖拽；DOM 可能还在等异步组件挂载，由 ensureDragDom 在拖拽帧内补缓存
+  startCustomDrag(item, detail.pointer);
 };
 // #endregion 插入组件拖出成块
 

@@ -47,7 +47,8 @@ const loadedCache = new Map<
 >();
 
 // 内嵌组件与画布块同一注册表，避免同一类块在两处各自维护一份
-async function loadComponent(name: string) {
+// 同步解析让重建节点视图时首帧就是最终尺寸，异步加载会让富文本在占位高度上测高
+function loadComponent(name: string) {
   const cached = loadedCache.get(name);
   if (cached) return cached;
   const definition = embeddedBlockOf(name);
@@ -179,18 +180,6 @@ function renderToolButton(options: ToolButtonOptions) {
   );
 }
 
-// 拖出成块时跟随鼠标的徽标，不可命中
-function createExtractGhost(): HTMLDivElement {
-  const ghost = document.createElement('div');
-  ghost.style.cssText =
-    'position:fixed;pointer-events:none;z-index:9999;width:26px;height:26px;border-radius:4px;' +
-    'display:flex;align-items:center;justify-content:center;' +
-    'background:rgba(var(--v-theme-surface),0.92);' +
-    'border:1px solid rgba(var(--v-theme-on-surface),0.3);color:rgba(var(--v-theme-on-surface),0.6);';
-  ghost.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16"><path d="${mdiExportVariant}" fill="currentColor"/></svg>`;
-  return ghost;
-}
-
 const ResizableContainer = defineComponent({
   name: 'ResizableContainer',
   props: {
@@ -215,7 +204,6 @@ const ResizableContainer = defineComponent({
     const isResizing = ref(false);
     const isResizeHovered = ref(false);
     const isExtractHovered = ref(false);
-    const isExtracting = ref(false);
     const currentWidth = ref(props.width);
     const currentHeight = ref(props.height);
 
@@ -342,37 +330,12 @@ const ResizableContainer = defineComponent({
       window.addEventListener('pointercancel', finish);
     };
 
-    // 左下按钮把插入组件拖出成画布块，是否落位由画布判定
+    // 左下按钮把插入组件拖出成画布块：起手即交给画布接管成普通块拖拽
     const startExtract = (event: PointerEvent) => {
       if (props.readOnly || event.button !== 0 || !event.isPrimary) return;
       event.preventDefault();
       event.stopPropagation();
-      isExtracting.value = true;
-      const ghost = createExtractGhost();
-      document.body.appendChild(ghost);
-      const placeGhost = (ev: PointerEvent) => {
-        ghost.style.left = `${ev.clientX + 12}px`;
-        ghost.style.top = `${ev.clientY + 12}px`;
-      };
-      const onPointerMove = (ev: PointerEvent) => {
-        if (!ev.isTrusted || ev.pointerId !== event.pointerId) return;
-        placeGhost(ev);
-      };
-      const finish = (ev: PointerEvent) => {
-        if (ev.pointerId !== event.pointerId) return;
-        window.removeEventListener('pointermove', onPointerMove, true);
-        window.removeEventListener('pointerup', finish);
-        window.removeEventListener('pointercancel', finish);
-        ghost.remove();
-        isExtracting.value = false;
-        if (ev.type === 'pointercancel') return;
-        emit('extract', { clientX: ev.clientX, clientY: ev.clientY });
-      };
-      placeGhost(event);
-      // hover 自解析会 stopPropagation，所以用捕获阶段
-      window.addEventListener('pointermove', onPointerMove, true);
-      window.addEventListener('pointerup', finish);
-      window.addEventListener('pointercancel', finish);
+      emit('extract', event);
     };
 
     onMounted(() => window.addEventListener('pointerdown', closeSettingsOnOutside, true));
@@ -386,7 +349,7 @@ const ResizableContainer = defineComponent({
     return () => {
       const children = [props.content];
       const isResizeActive = isResizing.value || isResizeHovered.value;
-      const isExtractActive = isExtracting.value || isExtractHovered.value;
+      const isExtractActive = isExtractHovered.value;
 
       const maxWidth = props.maxWidth !== null ? props.maxWidth + 'px' : '100%';
       const toolbar = props.readOnly
@@ -505,6 +468,7 @@ const ResizableContainer = defineComponent({
       return h(
         'div',
         {
+          class: 'rich-editor-embed-float',
           style: {
             display: 'inline-flex',
             flexDirection: 'column',
@@ -634,27 +598,27 @@ export const vueComponentNodeView = defineVueNodeView({
         loaded: false,
       });
 
-      const load = async () => {
-        const name = node.value.attrs.componentName as string;
+      const load = (name: string) => {
         try {
-          const { component, constraints, aspectRatio } = await loadComponent(name);
+          const { component, constraints, aspectRatio } = loadComponent(name);
           state.component = markRaw(component);
           state.constraints = constraints;
           state.aspectRatio = aspectRatio;
           state.loaded = true;
           state.error = undefined;
         } catch (err: any) {
+          state.component = null;
           state.error = err.message || '加载失败';
           state.loaded = true;
         }
       };
-      load();
+      load(node.value.attrs.componentName as string);
 
       watch(
         () => node.value.attrs.componentName,
-        () => {
+        (name) => {
           state.loaded = false;
-          load();
+          load(name as string);
         },
       );
 
@@ -723,16 +687,17 @@ export const vueComponentNodeView = defineVueNodeView({
         view.dispatch(tr);
       };
 
-      // 落位成功后从文档删除该节点（画布块已接管其内容）
-      const handleExtract = (point: { clientX: number; clientY: number }) => {
+      // 画布接管成功后从文档删除该节点，后续移动与落位都走画布拖拽
+      const handleExtract = (event: PointerEvent) => {
         if (readOnly.value) return;
         const sourceNode = node.value;
         const payload = {
           componentName: sourceNode.attrs.componentName as string,
           props: sourceNode.attrs.props as Record<string, any>,
           uuid: sourceNode.attrs.uuid as string,
-          clientX: point.clientX,
-          clientY: point.clientY,
+          clientX: event.clientX,
+          clientY: event.clientY,
+          pointer: event,
           accepted: false,
         };
         window.dispatchEvent(new CustomEvent('Sketile:extract-component', { detail: payload }));
@@ -774,7 +739,8 @@ export const vueComponentNodeView = defineVueNodeView({
         const tr = view.state.tr;
         tr.delete(pos, pos + currentNode.nodeSize);
         view.dispatch(tr);
-        view.focus();
+        // 已进入画布拖拽，编辑器失焦避免自动高度跟随光标把画布拽走
+        (view.dom as HTMLElement).blur();
       };
 
       const enforceMaxWidth = () => {

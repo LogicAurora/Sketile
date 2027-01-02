@@ -394,7 +394,7 @@ const onMouseUp = (e: MouseEvent) => {
   // 仅位移小于阈值的简单点击才添加
   if (Math.hypot(e.clientX - mouseDownX, e.clientY - mouseDownY) > CLICK_DRAG_THRESHOLD) return;
   const key = addOptions.value[addIdx.value]?.key;
-  if (key) SkCRef.value?.addComponent(key, canvasPointFromMouse(e) ?? undefined);
+  if (key) SkCRef.value?.addComponent({ key, at: canvasPointFromMouse(e) ?? undefined });
 };
 
 const toggleEditMode = () => {

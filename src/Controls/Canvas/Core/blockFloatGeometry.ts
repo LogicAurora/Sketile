@@ -5,6 +5,7 @@ import { Z_LAYER } from './zIndex.ts';
 export type HandlePlacement = 'top' | 'bottom';
 
 export const HANDLE_HEIGHT = 28;
+export const HANDLE_LEFT_INSET = 10;
 export const HANDLE_GAP = 2;
 export const SIDE_SETTINGS_WIDTH = 28;
 export const SIDE_SETTINGS_MARGIN = 8;
@@ -27,7 +28,7 @@ export const handleBarStyleOf = (input: FloatGeometryInput): CSSProperties => {
   return {
     position: 'absolute',
     top: `${floatTop(input)}px`,
-    left: `${round(layout.x + 10)}px`,
+    left: `${round(layout.x + HANDLE_LEFT_INSET)}px`,
     height: `${round(HANDLE_HEIGHT)}px`,
     // 浮层脱离块内层叠上下文，所以置 Z_LAYER.dragHandle 保证高于块与其他块描边
     zIndex: Z_LAYER.dragHandle,

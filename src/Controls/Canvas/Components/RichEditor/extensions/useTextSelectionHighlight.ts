@@ -31,11 +31,15 @@ export function useTextSelectionHighlight(options: TextSelectionHighlightOptions
   const isEmbeddedSelection = (range: Range): boolean =>
     !!elementOf(range.commonAncestorContainer)?.closest(EMBED_SELECTOR);
 
-  // 节点视图根是 display:contents，自身没有盒子，只能按子元素并集取真实包围盒
+  // 节点视图根自身没有盒子，只能按有尺寸的后代取真实包围盒
+  const boxesOf = (el: HTMLElement): DOMRect[] =>
+    Array.from(el.children).flatMap((child) => {
+      const rect = child.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 ? [rect] : boxesOf(child as HTMLElement);
+    });
+
   const boxOf = (el: HTMLElement): TextRect | null => {
-    const boxes = Array.from(el.children)
-      .map((child) => (child as HTMLElement).getBoundingClientRect())
-      .filter((rect) => rect.width > 0 && rect.height > 0);
+    const boxes = boxesOf(el);
     if (!boxes.length) return null;
     const left = Math.min(...boxes.map((rect) => rect.left));
     const top = Math.min(...boxes.map((rect) => rect.top));

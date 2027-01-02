@@ -213,7 +213,7 @@ export function defineExtension() {
     defineHistory(),
     defineHeading(),
     definePlaceholder({
-      placeholder: '写点什么吧 [按下/打开菜单，@ 提及标签与便签，+ 插入内联块]',
+      placeholder: '写点? [/:菜单 @:提及 +:插入]',
     }),
     defineList(),
     defineBlockquote(),

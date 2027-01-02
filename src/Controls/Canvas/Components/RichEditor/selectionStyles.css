@@ -83,8 +83,8 @@ li.ProseMirror-selectednode::after {
   border-radius: 6px;
 }
 
-/* Vue 节点视图的根是 display:contents，自身没有盒子，环只能落在真正的盒子上 */
-.ProseMirror-selectednode[data-node-view-root] > :first-child {
+/* 节点视图的根没有盒子，环只能落在真正的浮动盒子上 */
+.ProseMirror-selectednode[data-node-view-root] .rich-editor-embed-float {
   border-radius: 6px;
   box-shadow: 0 0 0 2px rgba(var(--v-theme-primary), 0.7);
 }

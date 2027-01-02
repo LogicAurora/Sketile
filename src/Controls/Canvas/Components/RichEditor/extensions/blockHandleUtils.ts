@@ -32,11 +32,11 @@ export function getBlockEl(view: any, pos: number): HTMLElement | null {
   }
 }
 
-// Vue 节点视图外层 display:contents、BCR 恒为 0×0，所以块矩形需下探到有尺寸的后代
+// 节点视图外层包裹可能只有宽度没有高度，所以块矩形需下探到宽高都有的后代
 export function getVisibleBlockRect(el: HTMLElement | null): DOMRect | null {
   if (!el?.isConnected) return null;
   const rect = el.getBoundingClientRect();
-  if (rect.width > 0 || rect.height > 0) return rect;
+  if (rect.width > 0 && rect.height > 0) return rect;
   for (let index = 0; index < el.children.length; index += 1) {
     const childRect = getVisibleBlockRect(el.children[index] as HTMLElement);
     if (childRect) return childRect;
