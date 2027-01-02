@@ -1,4 +1,4 @@
-<!-- 最后验证: 2026-12-19 -->
+<!-- 最后验证: 2027-01-02（cargo test、tsc、Vite 构建通过；桌面交互未实测） -->
 
 # 08 序列化与加载
 
@@ -56,6 +56,44 @@ flowchart TD
 
 - 非 raw 块在 `canvasComponents.ts` 注册时用记忆化 loader（同一 loading Promise 共享预加载与 `defineAsyncComponent`），避免挂载时二次 import。
 - 预加载只是提速：`preloadEditorBlocks` 内部吞掉失败，不阻断打开；`Editor.vue` 直接进入（无 pending body）时也会并行调用 `preloadNoteBlocks`。
+
+## 图 8.9 搜索索引与块定位
+
+```mermaid
+flowchart TD
+  A["打开命令面板"] --> B["读取工作区与外部笔记列表"]
+  B --> C["sync_search_index 后台增量扫描"]
+  C --> D{"归档 mtime / 大小变化？"}
+  D -->|否| E["复用已有索引"]
+  D -->|是| F["读取 meta.json 与 body.json"]
+  F --> G["单事务更新笔记、块、标题与关联索引"]
+  C --> H["search-index-progress 推送同步进度"]
+  I["输入关键词"] --> J{"字符数至少 3？"}
+  J -->|是| K["FTS5 trigram 子串搜索"]
+  J -->|否| L["转义 LIKE 短词搜索"]
+  K --> M["返回笔记位置、blockUuid 与匹配摘要"]
+  L --> M
+  M --> N["命令面板展示摘要，可展开预览"]
+  N --> O["useOpenNote 写入路由 block 参数"]
+  O --> P["Editor 等画布加载完成"]
+  P --> Q["SkCanvas.locateBlock 选中并平移到块"]
+  Q --> R["虚拟化调度挂载视口内块"]
+
+  S["打开星图"] --> T{"运行环境？"}
+  T -->|桌面| U["同步索引并查询 note_relations"]
+  T -->|浏览器| V["读取 IndexedDB 正文并提取 mention"]
+  U --> W["按提及目标匹配笔记位置"]
+  V --> W
+  W --> X["ECharts 力导向星图"]
+  X --> Y["点击节点查看关系或打开笔记"]
+```
+
+- `.skn` 仍是内容权威；应用配置目录中的 `search-index.sqlite3` 是可重建投影，按归档修改时间和大小跳过未变化笔记。
+- 搜索索引同步在命令面板打开时异步触发；工作区、外部文件、默认画布变更和删除会在后续同步中增量清理，FTS 使用 trigram，短词回退为转义后的 `LIKE`。
+- 搜索命中的匹配摘要可在命令面板结果中展开预览，选择结果仍会打开笔记并定位到对应块。
+- 星图只展示富文本 `mention` 节点中 `kind=note` 的关系；桌面端复用 SQLite 关系索引，浏览器端从 IndexedDB 正文提取，点击笔记节点可查看关联并打开笔记。
+- 桌面端 SQLite 与网页端 IndexedDB 共用搜索结果类型；标题、元信息、块配置文本、动态自然语言描述和富文本大纲均返回稳定的笔记位置与块 UUID。网页端搜索与块无障碍描述共用纯描述函数，Rust 索引按同一规则生成内置块描述。
+- 搜索命中块后，`useOpenNote` 把 UUID 放入一次性路由参数；编辑器等 `SkCanvas.load` 完成后选中该块、平移视口，并清理参数。
 
 ## 图 8.6 自动保存与离开保护
 

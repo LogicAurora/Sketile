@@ -15,6 +15,7 @@ import {
   mdiFormatListBulleted,
   mdiHistory,
   mdiNoteTextOutline,
+  mdiOrbit,
   mdiUpload,
 } from '@mdi/js';
 
@@ -208,6 +209,12 @@ const organizeEntries = [
     subtitle: '热力图、标签分布与创作趋势',
     icon: mdiChartTimelineVariant,
     to: '/stats',
+  },
+  {
+    title: '星图',
+    subtitle: '探索笔记间的富文本提及关系',
+    icon: mdiOrbit,
+    to: '/star-map',
   },
 ];
 </script>

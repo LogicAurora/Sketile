@@ -3,21 +3,15 @@ import { mdiLinkVariant } from '@mdi/js';
 import { LINK_BLOCK_CONSTRAINTS } from '../Registry/componentConstraints.ts';
 import type { LinkBlockConfig } from '../Registry/canvasComponents.ts';
 import { defineBlock } from '../Sdk/defineBlock.ts';
-import { describeBlockText } from '../Sdk/blockDescription.ts';
 import LinkBlockEmbed from './LinkBlock/LinkBlockEmbed.vue';
 import LinkSettings from './LinkBlock/LinkSettings.vue';
+import { naturalLanguageDescriptionOf } from './naturalLanguageDescription.ts';
 
 export default defineBlock<LinkBlockConfig>({
   key: 'LinkBlock',
   title: '链接',
   description: '记录网址并展示站点信息',
-  naturalLanguageDescriptionOf: (config) =>
-    describeBlockText(
-      '链接',
-      [config.siteName || config.title, config.description, config.url]
-        .filter(Boolean)
-        .join('。') || '尚未设置网址',
-    ),
+  naturalLanguageDescriptionOf: (config) => naturalLanguageDescriptionOf('LinkBlock', config),
   icon: mdiLinkVariant,
   addId: 'add-link',
   order: 60,

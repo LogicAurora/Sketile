@@ -28,7 +28,7 @@ export function useOpenNote() {
   const startEditorTransition = inject(startEditorTransitionKey)!;
   const noteLoadController = inject(noteLoadControllerKey)!;
 
-  return async function openNote(note: NoteFileLocation): Promise<boolean> {
+  return async function openNote(note: NoteFileLocation, blockUuid?: string): Promise<boolean> {
     const noteContext = noteFileContextOf(note);
     const tabKey = editorTabKeyOf(noteContext);
     const hadTab = editorTabs.value.some((tab) => tab.key === tabKey);
@@ -58,6 +58,7 @@ export function useOpenNote() {
             ...(noteContext.dir ? { dir: noteContext.dir } : {}),
             ...(noteContext.filePath ? { path: noteContext.filePath } : {}),
             ...(noteContext.draft ? { draft: '1' } : {}),
+            ...(blockUuid ? { block: blockUuid } : {}),
           },
         },
         () => Promise.resolve(),

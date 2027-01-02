@@ -4654,6 +4654,15 @@ const panToBlock = (id: string) => {
   animatePanTo(vw / 2 - origin.x - cx, vh / 2 - origin.y - cy);
 };
 
+const locateBlock = (uuid: string): boolean => {
+  const item = state.items.find((candidate) => candidate.uuid === uuid);
+  if (!item) return false;
+  state.selectedIds = new Set([uuid]);
+  bringToTop(uuid);
+  panToBlock(uuid);
+  return true;
+};
+
 // 新增块在屏幕内不动摄像机，在屏幕外才移动视角
 const isRectVisibleInViewport = (rect: Rect): boolean => {
   const cont = canvasContainerRef.value;
@@ -5876,6 +5885,7 @@ defineExpose({
   pasteBlocks,
   save,
   load,
+  locateBlock,
   rebaseOrigin,
   batchToggleHeading,
   deleteSelected,

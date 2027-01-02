@@ -8,6 +8,7 @@ import {
   mdiFormatListBulleted,
   mdiCogOutline,
   mdiHomeOutline,
+  mdiOrbit,
   mdiFolderMultipleOutline,
   mdiChartTimelineVariant,
 } from '@mdi/js';
@@ -718,6 +719,12 @@ function navigateFromMenu(path: string) {
             :prepend-icon="mdiChartTimelineVariant"
             :active="isMenuActive('/stats')"
             @click="navigateFromMenu('/stats')"
+          />
+          <v-list-item
+            title="星图"
+            :prepend-icon="mdiOrbit"
+            :active="isMenuActive('/star-map')"
+            @click="navigateFromMenu('/star-map')"
           />
           <!-- 
             <v-list-item

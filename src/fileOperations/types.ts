@@ -52,6 +52,37 @@ export interface NoteMetaView extends NoteMeta {
   updatedAt: number;
 }
 
+export interface NoteSearchResult {
+  location: NoteFileLocation;
+  noteTitle: string;
+  fileName: string;
+  blockUuid: string | null;
+  component: string | null;
+  entryKind: 'note' | 'block' | 'outline';
+  snippet: string;
+  outlinePath: string | null;
+  updatedAt: number;
+}
+
+export interface NoteGraphNode {
+  id: string;
+  fileName: string;
+  title: string;
+  location: NoteFileLocation;
+  updatedAt: number;
+}
+
+export interface NoteGraphEdge {
+  source: string;
+  target: string;
+  mentionCount: number;
+}
+
+export interface NoteGraph {
+  nodes: NoteGraphNode[];
+  edges: NoteGraphEdge[];
+}
+
 export interface NoteBody {
   content: string;
 }
@@ -116,6 +147,8 @@ export interface FileOperations {
   isFileNameAvailable(fileName: string, workspace: WorkspaceLocation): Promise<boolean>;
   getNoteMeta(location: NoteFileLocation): Promise<NoteMetaView>;
   getNoteBody(location: NoteFileLocation, debugProgress?: boolean | null): Promise<NoteBody>;
+  searchNotes(query: string, limit?: number): Promise<NoteSearchResult[]>;
+  getNoteGraph(locations: NoteFileLocation[]): Promise<NoteGraph>;
   setNoteBody(
     location: NoteFileLocation,
     content: string,

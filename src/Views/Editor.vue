@@ -206,7 +206,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted, computed, watch, inject } from 'vue';
+import { ref, reactive, onMounted, onUnmounted, computed, watch, inject, nextTick } from 'vue';
 import {
   mdiBug,
   mdiCheck,
@@ -563,6 +563,7 @@ let skipNextLeaveGuard = false;
 let loadGeneration = 0;
 let hasUserEdited = false;
 let initialLoadPromise: Promise<void> | null = null;
+let locatingBlockUuid: string | null = null;
 
 const serializeContent = (): string => SkCRef.value?.save() ?? '';
 
@@ -571,6 +572,26 @@ const isDirty = (): boolean =>
 
 const showHint = (message: string): void => {
   showSnackbar(message, { timeout: 2500 });
+};
+
+const locateRouteBlock = async (uuid: string): Promise<void> => {
+  if (locatingBlockUuid === uuid) return;
+  locatingBlockUuid = uuid;
+  try {
+    if (initialLoadPromise) await initialLoadPromise;
+    if (route.query.block !== uuid) return;
+    await nextTick();
+    if (!SkCRef.value?.locateBlock(uuid)) showHint('搜索结果中的块已不存在');
+    await router.replace({ query: { ...route.query, block: undefined } });
+  } finally {
+    if (locatingBlockUuid === uuid) locatingBlockUuid = null;
+  }
+};
+
+const handleRouteBlock = (uuid: string): void => {
+  void locateRouteBlock(uuid).catch((error: unknown) => {
+    showSnackbar(`定位搜索结果失败：${getErrorMessage(error)}`, { color: 'error' });
+  });
 };
 
 const cancelAutoSave = (): void => {
@@ -1166,6 +1187,13 @@ const closeTabAndGoToSets = async (): Promise<void> => {
 };
 
 watch(
+  () => route.query.block,
+  (value) => {
+    if (typeof value === 'string') handleRouteBlock(value);
+  },
+);
+
+watch(
   () => route.fullPath,
   () => {
     if (route.name !== 'editor') return;
@@ -1221,6 +1249,9 @@ useHotkey(
 onMounted(() => {
   loadClipboardEntries();
   initialLoadPromise = initializeEditor();
+  void initialLoadPromise.then(() => {
+    if (typeof route.query.block === 'string') handleRouteBlock(route.query.block);
+  });
   // 选字可能跨出编辑器，所以挂 window 级 mouseup
   window.addEventListener('mouseup', onMouseUp);
   // 挂 window 级 mousedown 记录按下位置

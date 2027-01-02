@@ -35,6 +35,11 @@ const routes = [
     meta: { level: 2, title: '回顾与统计' },
   },
   {
+    path: '/star-map',
+    component: () => import('./Views/StarMap.vue'),
+    meta: { level: 2, title: '星图' },
+  },
+  {
     path: '/editor/:fileName',
     name: 'editor',
     component: loadEditorComponent,

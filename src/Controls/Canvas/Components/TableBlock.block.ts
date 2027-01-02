@@ -4,7 +4,6 @@ import { escapeHtml } from '../../../utils/escapeHtml.ts';
 import { TABLE_BLOCK_CONSTRAINTS } from '../Registry/componentConstraints.ts';
 import type { TableBlockConfig } from '../Registry/canvasComponents.ts';
 import { defineBlock } from '../Sdk/defineBlock.ts';
-import { describeBlockText } from '../Sdk/blockDescription.ts';
 import TableBlockEmbed from './TableBlock/TableBlockEmbed.vue';
 import TableSettings from './TableBlock/TableSettings.vue';
 import {
@@ -13,6 +12,7 @@ import {
   normalizeTableMerges,
   normalizeTableRows,
 } from './TableBlock/tableRows.ts';
+import { naturalLanguageDescriptionOf } from './naturalLanguageDescription.ts';
 
 const CELL_BASE =
   'border:1px solid rgba(128,128,128,.32);padding:6px 8px;overflow:hidden;text-overflow:ellipsis';
@@ -23,13 +23,7 @@ export default defineBlock<TableBlockConfig>({
   key: 'TableBlock',
   title: '表格',
   description: '可编辑单元格的表格',
-  naturalLanguageDescriptionOf: (config) => {
-    const rows = config.rows ?? [];
-    const columnCount = columnCountOf(rows);
-    const headers = config.header !== false ? rows[0]?.filter(Boolean).join('、') : '';
-    const content = `${rows.length} 行，${columnCount} 列${headers ? `，列名：${headers}` : ''}`;
-    return describeBlockText('表格', content);
-  },
+  naturalLanguageDescriptionOf: (config) => naturalLanguageDescriptionOf('TableBlock', config),
   icon: mdiTableLarge,
   addId: 'add-table',
   order: 70,

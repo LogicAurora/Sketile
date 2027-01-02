@@ -12,6 +12,8 @@ import type {
   FileOperations,
   MoveNoteRequest,
   NoteFileLocation,
+  NoteGraph,
+  NoteSearchResult,
   RenameNoteRequest,
   SaveNoteAsRequest,
 } from './types';
@@ -41,6 +43,16 @@ export const fileOperations: FileOperations = {
     route(
       () => invoke('get_skn_body', { request: { location, debugProgress } }),
       () => browserFileOperations.getNoteBody(location, debugProgress),
+    ),
+  searchNotes: (query, limit) =>
+    route(
+      () => invoke<NoteSearchResult[]>('search_notes', { request: { query, limit } }),
+      () => browserFileOperations.searchNotes(query, limit),
+    ),
+  getNoteGraph: (locations) =>
+    route(
+      () => invoke<NoteGraph>('get_note_graph'),
+      () => browserFileOperations.getNoteGraph(locations),
     ),
   setNoteBody: async (location, content, options) => {
     await route(
@@ -179,6 +191,10 @@ export type {
   NoteFileContext,
   NoteMeta,
   NoteMetaView,
+  NoteGraph,
+  NoteGraphEdge,
+  NoteGraphNode,
+  NoteSearchResult,
   RenameNoteRequest,
   SaveNoteAsRequest,
   SetNoteBodyOptions,

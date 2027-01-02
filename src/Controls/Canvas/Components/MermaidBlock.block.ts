@@ -4,9 +4,9 @@ import { escapeHtml } from '../../../utils/escapeHtml.ts';
 import type { MermaidBlockConfig } from '../Registry/canvasComponents.ts';
 import { MERMAID_BLOCK_CONSTRAINTS } from '../Registry/componentConstraints.ts';
 import { defineBlock } from '../Sdk/defineBlock.ts';
-import { describeBlockText } from '../Sdk/blockDescription.ts';
 import MermaidBlockEmbed from './MermaidBlock/MermaidBlockEmbed.vue';
 import { peekMermaidSvg } from './MermaidBlock/mermaidRenderer.ts';
+import { naturalLanguageDescriptionOf } from './naturalLanguageDescription.ts';
 
 const SNAPSHOT_STYLE =
   'width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden';
@@ -15,8 +15,7 @@ export default defineBlock<MermaidBlockConfig>({
   key: 'MermaidBlock',
   title: 'Mermaid',
   description: '编辑并预览 Mermaid 图表',
-  naturalLanguageDescriptionOf: (config) =>
-    describeBlockText('Mermaid 图表', config.code || '尚未编写图表'),
+  naturalLanguageDescriptionOf: (config) => naturalLanguageDescriptionOf('MermaidBlock', config),
   icon: mdiSitemapOutline,
   addId: 'add-mermaid',
   order: 25,

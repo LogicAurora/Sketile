@@ -6,8 +6,13 @@ import type {
   ComponentDataWriteRequest,
   FileOperations,
   NoteMeta,
+  NoteFileLocation,
+  NoteGraph,
+  NoteSearchResult,
   RenameNoteRequest,
 } from './types';
+import { naturalLanguageDescriptionOf } from '../Controls/Canvas/Components/naturalLanguageDescription';
+import { buildNoteGraph, type NoteGraphSource } from '../utils/noteGraph';
 
 const DB_NAME = 'sketile-local';
 const DB_VERSION = 1;
@@ -23,6 +28,12 @@ const IMPORT_NAME_FORBIDDEN_CHARS = /[\\/:*?"<>|]/g;
 const IMPORT_NAME_FALLBACK = '导入的笔记';
 const IMPORT_NAME_MAX_ATTEMPTS = 1000;
 const FILE_NAME_MAX_LEN = 50;
+const SEARCH_RESULT_LIMIT = 80;
+const SEARCH_QUERY_MAX_CHARS = 512;
+const SEARCH_SNIPPET_LENGTH = 120;
+const SEARCH_SNIPPET_CONTEXT = 48;
+const OUTLINE_MAX_LEVEL = 6;
+const OUTLINE_SEPARATOR = ' › ';
 const COMPONENT_UUID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const COMPONENT_PATH_MAX_LEN = 512;
 const COMPONENT_PATH_FORBIDDEN_CHARS = /[\\:*?"<>|\u0000-\u001f]/;
@@ -461,6 +472,255 @@ const deleteLocalNoteFile = async (fileName: string): Promise<void> => {
   await writeFileIndex((await readFileIndex()).filter((name) => name !== resolved));
 };
 
+const collectSearchText = (value: unknown, output: string[]): void => {
+  if (typeof value === 'string') {
+    const text = value.trim();
+    if (text && !text.startsWith('data:')) output.push(text);
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item) => collectSearchText(item, output));
+    return;
+  }
+  if (!value || typeof value !== 'object') return;
+
+  const record = value as Record<string, unknown>;
+  if (record.type === 'mention') {
+    const label = (record.attrs as Record<string, unknown> | undefined)?.label;
+    if (typeof label === 'string') output.push(label);
+    return;
+  }
+  Object.entries(record).forEach(([key, child]) => {
+    if (!SEARCH_IGNORED_FIELDS.has(key)) {
+      collectSearchText(child, output);
+    }
+  });
+};
+
+const SEARCH_IGNORED_FIELDS = new Set([
+  'uuid',
+  'id',
+  'path',
+  'imageUrl',
+  'mime',
+  'type',
+  'target',
+  'color',
+]);
+
+const browserBlockText = (config: unknown): string => {
+  const text: string[] = [];
+  collectSearchText(config, text);
+  return text.join(' ');
+};
+
+interface BrowserHeading {
+  title: string;
+  level: number;
+}
+
+const collectBrowserOutlines = (
+  value: unknown,
+  ancestors: BrowserHeading[],
+  entries: { title: string; path: string }[],
+): void => {
+  if (Array.isArray(value)) {
+    value.forEach((child) => collectBrowserOutlines(child, ancestors, entries));
+    return;
+  }
+  if (!value || typeof value !== 'object') return;
+  const node = value as { type?: unknown; attrs?: { level?: unknown }; content?: unknown };
+  const path = [...ancestors];
+  if (node.type === 'heading') {
+    const title = browserBlockText(node.content);
+    if (title) {
+      const rawLevel = node.attrs?.level;
+      const level =
+        typeof rawLevel === 'number' && Number.isInteger(rawLevel)
+          ? Math.min(Math.max(rawLevel, 1), OUTLINE_MAX_LEVEL)
+          : 1;
+      while (path.length && path[path.length - 1].level >= level) path.pop();
+      path.push({ title, level });
+      entries.push({ title, path: path.map((heading) => heading.title).join(OUTLINE_SEPARATOR) });
+    }
+  }
+  collectBrowserOutlines(node.content, path, entries);
+};
+
+const browserOutlineEntries = (content: unknown): { title: string; path: string }[] => {
+  const entries: { title: string; path: string }[] = [];
+  collectBrowserOutlines(content, [], entries);
+  return entries;
+};
+
+const snippetOf = (text: string, query: string): string => {
+  const index = text.toLocaleLowerCase().indexOf(query.toLocaleLowerCase());
+  if (index < 0) return text.slice(0, SEARCH_SNIPPET_LENGTH);
+  const start = Math.max(0, index - SEARCH_SNIPPET_CONTEXT);
+  const end = start + SEARCH_SNIPPET_LENGTH;
+  return `${start ? '…' : ''}${text.slice(start, end)}${end < text.length ? '…' : ''}`;
+};
+
+interface BrowserSearchContext {
+  fileName: string;
+  location: NoteSearchResult['location'];
+  needle: string;
+  limit: number;
+  note: NoteRecord;
+}
+
+interface BrowserSearchEntry {
+  blockUuid: string | null;
+  component: string | null;
+  entryKind: NoteSearchResult['entryKind'];
+  outlinePath: string | null;
+  snippet: string;
+}
+
+const browserLocationOf = (fileName: string): NoteSearchResult['location'] =>
+  fileName === DRAFT_NOTE_KEY
+    ? { kind: 'draft' }
+    : { kind: 'workspace', fileName, workspace: { kind: 'default' } };
+
+const browserSearchHit = (
+  context: BrowserSearchContext,
+  entry: BrowserSearchEntry,
+): NoteSearchResult => ({
+  location: context.location,
+  noteTitle: context.note.meta.title,
+  fileName: context.fileName,
+  ...entry,
+  updatedAt: context.note.updatedAt,
+});
+
+const searchBrowserBlock = (
+  context: BrowserSearchContext,
+  rawItem: unknown,
+): NoteSearchResult[] => {
+  if (!rawItem || typeof rawItem !== 'object') return [];
+  const item = rawItem as { uuid?: unknown; component?: unknown; config?: unknown };
+  if (typeof item.uuid !== 'string' || typeof item.component !== 'string') return [];
+  const config =
+    item.config && typeof item.config === 'object' ? (item.config as Record<string, unknown>) : {};
+  const blockText = [
+    browserBlockText(config),
+    naturalLanguageDescriptionOf(item.component, config),
+  ].join(' ');
+  const matches: NoteSearchResult[] = [];
+  if (blockText.toLocaleLowerCase().includes(context.needle)) {
+    matches.push(
+      browserSearchHit(context, {
+        blockUuid: item.uuid,
+        component: item.component,
+        entryKind: 'block',
+        snippet: snippetOf(blockText, context.needle),
+        outlinePath: null,
+      }),
+    );
+  }
+  for (const outline of browserOutlineEntries(config.content)) {
+    if (!outline.title.toLocaleLowerCase().includes(context.needle)) continue;
+    matches.push(
+      browserSearchHit(context, {
+        blockUuid: item.uuid,
+        component: item.component,
+        entryKind: 'outline',
+        snippet: snippetOf(outline.title, context.needle),
+        outlinePath: outline.path,
+      }),
+    );
+  }
+  return matches;
+};
+
+const browserCanvasItems = (context: BrowserSearchContext): unknown[] => {
+  try {
+    const canvas: unknown = JSON.parse(context.note.content);
+    if (Array.isArray(canvas)) return canvas;
+    if (!canvas || typeof canvas !== 'object') return [];
+    const items = (canvas as { items?: unknown[] }).items;
+    return Array.isArray(items) ? items : [];
+  } catch (error) {
+    console.warn(`搜索索引跳过损坏的笔记正文：${context.fileName}`, error);
+    return [];
+  }
+};
+
+const searchBrowserNote = (context: BrowserSearchContext): NoteSearchResult[] => {
+  const metadata = `${context.note.meta.title} ${context.note.meta.description} ${context.note.meta.tag.join(' ')}`;
+  const matches = metadata.toLocaleLowerCase().includes(context.needle)
+    ? [
+        browserSearchHit(context, {
+          blockUuid: null,
+          component: null,
+          entryKind: 'note',
+          snippet: snippetOf(metadata, context.needle),
+          outlinePath: null,
+        }),
+      ]
+    : [];
+  if (matches.length >= context.limit) return matches.slice(0, context.limit);
+  for (const item of browserCanvasItems(context)) {
+    matches.push(...searchBrowserBlock(context, item));
+    if (matches.length >= context.limit) return matches.slice(0, context.limit);
+  }
+  return matches;
+};
+
+const searchBrowserNotes = async (
+  query: string,
+  limit = SEARCH_RESULT_LIMIT,
+): Promise<NoteSearchResult[]> => {
+  if (!Number.isSafeInteger(limit) || limit < 0) {
+    throw new Error('搜索结果条数必须是非负整数');
+  }
+  const needle = query.trim().toLocaleLowerCase();
+  if (!needle) return [];
+  if (Array.from(needle).length > SEARCH_QUERY_MAX_CHARS) {
+    throw new Error('搜索词超过长度限制');
+  }
+  const resultLimit = Math.min(Math.max(limit, 1), SEARCH_RESULT_LIMIT);
+  const keys = await runReadKeys();
+  const fileNames = keys
+    .filter((key): key is string => typeof key === 'string' && key.startsWith(NOTE_KEY_PREFIX))
+    .map((key) => key.slice(NOTE_KEY_PREFIX.length));
+  const notes = await Promise.all(
+    fileNames.map(async (fileName) => ({ fileName, note: await readNote(fileName) })),
+  );
+  const matches: NoteSearchResult[] = [];
+  for (const { fileName, note } of notes) {
+    if (!note) continue;
+    matches.push(
+      ...searchBrowserNote({
+        fileName,
+        location: browserLocationOf(fileName),
+        needle,
+        limit: resultLimit,
+        note,
+      }),
+    );
+    if (matches.length >= resultLimit) return matches.slice(0, resultLimit);
+  }
+  return matches;
+};
+
+const getBrowserNoteGraph = async (locations: NoteFileLocation[]): Promise<NoteGraph> => {
+  const sources: NoteGraphSource[] = await Promise.all(
+    locations.map(async (location) => {
+      const note = await readLocationNote(location);
+      const fileName = location.kind === 'draft' ? DRAFT_NOTE_KEY : location.fileName;
+      return {
+        location,
+        fileName,
+        title: note.meta.title,
+        updatedAt: note.updatedAt ?? 0,
+        content: note.content,
+      };
+    }),
+  );
+  return buildNoteGraph(sources);
+};
+
 export const browserFileOperations: FileOperations = {
   fetchFileNames: () => fetchFileList(),
   isFileNameAvailable: (fileName) => isFileNameValid(fileName),
@@ -469,6 +729,8 @@ export const browserFileOperations: FileOperations = {
     return { ...note.meta, updatedAt: note.updatedAt ?? 0 };
   },
   getNoteBody: async (location) => ({ content: (await readLocationNote(location)).content }),
+  searchNotes: searchBrowserNotes,
+  getNoteGraph: getBrowserNoteGraph,
   setNoteBody: async (location, content) => {
     const key = fileKeyOf(location);
     const note = await readLocationNote(location);

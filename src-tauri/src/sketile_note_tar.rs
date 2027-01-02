@@ -134,6 +134,15 @@ pub fn extract_to_cache_with_progress<R: Read + Seek>(
 
 /// 仅从归档中提取 `meta.json` 内容，不解包其他条目
 pub fn extract_meta<R: Read>(reader: R, compressed: bool) -> Result<Vec<u8>> {
+    extract_root_file(reader, compressed, "meta.json")
+}
+
+/// 仅从归档中提取 `body.json` 内容，不解包附件
+pub fn extract_body<R: Read>(reader: R, compressed: bool) -> Result<Vec<u8>> {
+    extract_root_file(reader, compressed, "body.json")
+}
+
+fn extract_root_file<R: Read>(reader: R, compressed: bool, name: &str) -> Result<Vec<u8>> {
     let boxed_reader: Box<dyn Read> = if compressed {
         Box::new(GzDecoder::new(reader))
     } else {
@@ -143,8 +152,7 @@ pub fn extract_meta<R: Read>(reader: R, compressed: bool) -> Result<Vec<u8>> {
     let mut archive = Archive::new(boxed_reader);
     for entry in archive.entries()? {
         let mut entry = entry?;
-        // 组件数据也可能叫 meta.json，所以只认归档根目录的那一份
-        if entry.path()?.as_ref() == Path::new("meta.json") {
+        if entry.path()?.as_ref() == Path::new(name) {
             let mut buf = Vec::new();
             entry.read_to_end(&mut buf)?;
             return Ok(buf);
@@ -152,7 +160,7 @@ pub fn extract_meta<R: Read>(reader: R, compressed: bool) -> Result<Vec<u8>> {
     }
     Err(io::Error::new(
         io::ErrorKind::NotFound,
-        "归档中缺少 meta.json",
+        format!("归档中缺少 {name}"),
     ))
 }
 
@@ -167,7 +175,8 @@ pub fn is_skn_compressed(path: &Path) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::{
-        PROGRESS_COMPLETE, extract_meta, extract_to_cache, extract_to_cache_with_progress,
+        PROGRESS_COMPLETE, extract_body, extract_meta, extract_to_cache,
+        extract_to_cache_with_progress,
     };
     use std::fs;
     use std::io::Cursor;
@@ -215,6 +224,18 @@ mod tests {
         let meta = extract_meta(Cursor::new(archive), false).unwrap();
 
         assert_eq!(meta, b"<meta/>");
+    }
+
+    #[test]
+    fn extracts_body_without_reading_component_files() {
+        let mut builder = Builder::new(Vec::new());
+        append_entry(&mut builder, "ComponentsData/any/body.json", b"<wrong/>");
+        append_entry(&mut builder, "body.json", b"<body/>");
+        let archive = builder.into_inner().unwrap();
+
+        let body = extract_body(Cursor::new(archive), false).unwrap();
+
+        assert_eq!(body, b"<body/>");
     }
 
     #[test]

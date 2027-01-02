@@ -1,6 +1,7 @@
 mod capture;
 mod note_append;
 mod open_note_registry;
+mod search_index;
 mod settings_store;
 mod sketile_component_data;
 pub mod sketile_note_cache;
@@ -335,6 +336,9 @@ pub fn run() {
             capture::set_screenshot_shortcut,
             open_note_registry::report_open_note,
             sketile_note_op::set_skn_meta,
+            search_index::sync_search_index,
+            search_index::search_notes,
+            search_index::get_note_graph,
             sketile_note_op::create_skn,
             sketile_note_op::move_skn,
             sketile_note_op::delete_skn_file,

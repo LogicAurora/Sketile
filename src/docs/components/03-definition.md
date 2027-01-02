@@ -64,7 +64,8 @@ iconOf: (config) => (config.kind === 'alert' ? mdiAlert : mdiNote),
 ## 无障碍描述
 
 描述会写入块容器的 `aria-description`，并在块配置变化时重新计算。应概括块类型与主要内容，
-避免直接拼接过长内容；搜索接入时可复用同一描述来源。
+避免直接拼接过长内容。内置块共用 `Components/naturalLanguageDescription.ts`，网页端搜索直接复用；
+桌面端搜索索引在 Rust 中按同一规则生成描述。新增内置块时要同步更新这两处。
 
 ```ts
 naturalLanguageDescriptionOf: (config) =>

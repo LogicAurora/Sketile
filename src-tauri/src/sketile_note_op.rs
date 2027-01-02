@@ -5,7 +5,7 @@ use chrono::Local;
 use log::info;
 use quick_xml::de::from_str;
 use quick_xml::se::to_string;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
@@ -51,7 +51,7 @@ pub(crate) fn lock_file_write() -> MutexGuard<'static, ()> {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",
@@ -62,7 +62,7 @@ pub(crate) enum WorkspaceLocation {
     Custom { dir: String },
 }
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",
