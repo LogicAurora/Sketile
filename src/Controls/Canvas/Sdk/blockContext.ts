@@ -10,6 +10,7 @@ export interface BlockShellProvide {
   readonly base: SkCanvasComponentShellProps;
   readonly icon: string;
   readonly title: string;
+  readonly naturalLanguageDescription: string;
   readonly widthChangable: boolean;
   readonly heightChangable: boolean;
   readonly virtualized: boolean;

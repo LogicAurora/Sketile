@@ -1,6 +1,7 @@
 import { mdiNoteText } from '@mdi/js';
 
 import { defineBlock } from '../../Sdk/defineBlock.ts';
+import { describeBlockText, textOfBlockContent } from '../../Sdk/blockDescription.ts';
 import type { RichTextConfig } from '../../Registry/canvasComponents.ts';
 import { RICH_TEXT_CONSTRAINTS } from '../../Registry/componentConstraints.ts';
 import RichTextEditor from './RichTextEditor.vue';
@@ -9,6 +10,8 @@ export default defineBlock<RichTextConfig>({
   key: 'RichTextEditor',
   title: '富文本',
   description: '自由排版的文字块，支持标题与行内格式',
+  naturalLanguageDescriptionOf: (config) =>
+    describeBlockText('富文本', textOfBlockContent(config.content)),
   icon: mdiNoteText,
   addId: 'add-rich',
   order: 10,

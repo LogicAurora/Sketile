@@ -48,6 +48,7 @@
           class="drag-wrapper resize-box sk-canvas-component block-ghost"
           :data-uuid="item.uuid"
           :style="ghostBoxStyleOf(item)"
+          v-bind="ghostAccessibilityAttrsOf(item)"
         >
           <div class="block-container ghost-container" :style="cornerStyleOf(item.uuid)">
             <div
@@ -1296,6 +1297,25 @@ const componentRefOf = (item: CanvasItem) => {
   const handler = (el: unknown) => setComponentRef(item.uuid, el);
   componentRefHandlers.set(item, handler);
   return handler;
+};
+
+const ghostAccessibilityAttrsCache = new WeakMap<
+  CanvasItem,
+  { config: WidgetConfig; attrs: Record<string, string> }
+>();
+const ghostAccessibilityAttrsOf = (item: CanvasItem): Record<string, string> => {
+  const cached = ghostAccessibilityAttrsCache.get(item);
+  if (cached?.config === item.config) return cached.attrs;
+
+  const definition = componentMetaOf(item.component);
+  const label = definition?.titleOf?.(item.config) ?? componentLabelOf(item.component);
+  const attrs = {
+    role: 'group',
+    'aria-label': label,
+    'aria-description': definition?.naturalLanguageDescriptionOf(item.config) ?? label,
+  };
+  ghostAccessibilityAttrsCache.set(item, { config: item.config, attrs });
+  return attrs;
 };
 
 // 新增根组件 props 字段时必须同步，否则变更会被浅比较漏掉而驻留旧值

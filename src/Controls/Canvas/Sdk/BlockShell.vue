@@ -4,6 +4,7 @@
     v-bind="shell.base"
     :icon="shell.icon"
     :title="shell.title"
+    :natural-language-description="shell.naturalLanguageDescription"
     :width-changable="shell.widthChangable"
     :height-changable="shell.heightChangable"
     :settings-available="hasSettings"

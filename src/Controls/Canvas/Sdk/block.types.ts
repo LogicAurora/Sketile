@@ -75,6 +75,7 @@ export interface BlockDefinition<
   title: string;
   /** 添加菜单提示用的简述 */
   description?: string;
+  naturalLanguageDescriptionOf: (config: TConfig) => string;
   icon: string;
   addId: string;
   // 添加菜单顺序；不填按 0，同序按 key

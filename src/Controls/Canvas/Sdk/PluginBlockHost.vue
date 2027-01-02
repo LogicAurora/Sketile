@@ -43,6 +43,9 @@ const heightChangable = computed(
 );
 const icon = computed(() => props.definition.iconOf?.(configRef.value) ?? props.definition.icon);
 const title = computed(() => props.definition.titleOf?.(configRef.value) ?? props.definition.title);
+const naturalLanguageDescription = computed(() =>
+  props.definition.naturalLanguageDescriptionOf(configRef.value),
+);
 
 const setConfig = (patch: Record<string, unknown>) => {
   configRef.value = { ...configRef.value, ...patch };
@@ -87,6 +90,9 @@ const shell: BlockShellProvide = {
   },
   get title() {
     return title.value;
+  },
+  get naturalLanguageDescription() {
+    return naturalLanguageDescription.value;
   },
   get widthChangable() {
     return widthChangable.value;

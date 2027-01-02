@@ -5,6 +5,7 @@ import { formatBytes } from '../../../utils/formatBytes.ts';
 import { FILE_BLOCK_CONSTRAINTS } from '../Registry/componentConstraints.ts';
 import type { FileBlockConfig } from '../Registry/canvasComponents.ts';
 import { defineBlock } from '../Sdk/defineBlock.ts';
+import { describeBlockText } from '../Sdk/blockDescription.ts';
 import FileBlockEmbed from './FileBlock/FileBlockEmbed.vue';
 import FileSettings from './FileBlock/FileSettings.vue';
 
@@ -16,6 +17,13 @@ export default defineBlock<FileBlockConfig>({
   key: 'FileBlock',
   title: '附件',
   description: '存放任意文件，可随时下载',
+  naturalLanguageDescriptionOf: (config) =>
+    describeBlockText(
+      '附件',
+      config.name
+        ? `${config.name}${config.mime ? `，${config.mime}` : ''}，${formatBytes(config.size)}`
+        : '尚未添加文件',
+    ),
   icon: mdiPaperclip,
   addId: 'add-file',
   order: 50,

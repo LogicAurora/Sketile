@@ -1,6 +1,7 @@
 import { mdiImageOutline } from '@mdi/js';
 
 import { defineBlock } from '../Sdk/defineBlock.ts';
+import { describeBlockText } from '../Sdk/blockDescription.ts';
 import type { ImageBlockConfig } from '../Registry/canvasComponents.ts';
 import { IMAGE_BLOCK_CONSTRAINTS } from '../Registry/componentConstraints.ts';
 import ImageBlockEmbed from './ImageBlock/ImageBlockEmbed.vue';
@@ -11,6 +12,8 @@ export default defineBlock<ImageBlockConfig>({
   key: 'ImageBlock',
   title: '图片',
   description: '放置本地图片，可调整填充方式',
+  naturalLanguageDescriptionOf: (config) =>
+    describeBlockText('图片', config.alt || config.path.split('/').pop() || '尚未选择图片'),
   icon: mdiImageOutline,
   addId: 'add-image',
   order: 30,

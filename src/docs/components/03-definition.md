@@ -16,6 +16,7 @@
 | `order`                                  | 否   | 添加菜单顺序，缺省 0                                                |
 | `devOnly`                                | 否   | 仅开发者模式可见，不出现在添加菜单（块照常渲染）                    |
 | `defaultConfig` / `defaultSize`          | 是   | 新块初始配置与尺寸                                                  |
+| `naturalLanguageDescriptionOf`           | 是   | `(config) => string`，按当前配置生成块的无障碍自然语言描述          |
 | `constraints`                            | 否   | 尺寸约束，缺省走画布默认值                                          |
 | `titleOf` / `iconOf`                     | 否   | 按 config 动态取标题/图标                                           |
 | `statusHintOf`                           | 否   | `(config, env) => string`，单选该块时编辑器底部状态条的提示语       |
@@ -59,6 +60,16 @@ iconOf: (config) => (config.kind === 'alert' ? mdiAlert : mdiNote),
 ```
 
 不写就用静态的 `title` / `icon`。
+
+## 无障碍描述
+
+描述会写入块容器的 `aria-description`，并在块配置变化时重新计算。应概括块类型与主要内容，
+避免直接拼接过长内容；搜索接入时可复用同一描述来源。
+
+```ts
+naturalLanguageDescriptionOf: (config) =>
+  `${config.items.length} 项待办，${config.items.filter((item) => item.done).length} 项已完成`,
+```
 
 ## 状态条提示
 

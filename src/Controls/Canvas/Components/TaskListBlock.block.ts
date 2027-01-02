@@ -4,6 +4,7 @@ import { escapeHtml } from '../../../utils/escapeHtml.ts';
 import { TASK_LIST_BLOCK_CONSTRAINTS } from '../Registry/componentConstraints.ts';
 import type { TaskItem, TaskListBlockConfig } from '../Registry/canvasComponents.ts';
 import { defineBlock } from '../Sdk/defineBlock.ts';
+import { describeBlockText } from '../Sdk/blockDescription.ts';
 import TaskListBlockEmbed from './TaskListBlock/TaskListBlockEmbed.vue';
 import TaskSettings from './TaskListBlock/TaskSettings.vue';
 import { normalizeTasks } from './TaskListBlock/taskItems.ts';
@@ -21,6 +22,19 @@ export default defineBlock<TaskListBlockConfig>({
   key: 'TaskListBlock',
   title: '任务',
   description: '可勾选的任务清单',
+  naturalLanguageDescriptionOf: (config) => {
+    const tasks = normalizeTasks(config.tasks);
+    const completedCount = tasks.filter((task) => task.done).length;
+    const pendingTasks = tasks
+      .filter((task) => !task.done && task.text)
+      .map((task) => task.text)
+      .join('、');
+    const title = config.title ? `${config.title}，` : '';
+    return describeBlockText(
+      '任务清单',
+      `${title}${tasks.length} 项任务，已完成 ${completedCount} 项${pendingTasks ? `，待办：${pendingTasks}` : ''}`,
+    );
+  },
   icon: mdiCheckboxMarkedOutline,
   addId: 'add-task',
   order: 80,

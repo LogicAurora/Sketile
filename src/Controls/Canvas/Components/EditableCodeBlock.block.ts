@@ -2,6 +2,7 @@ import { mdiCodeBraces } from '@mdi/js';
 
 import CodeBlockEmbed from './CodeBlock/CodeBlockEmbed.vue';
 import { defineBlock } from '../Sdk/defineBlock.ts';
+import { describeBlockText } from '../Sdk/blockDescription.ts';
 import type { CodeBlockConfig } from '../Registry/canvasComponents.ts';
 import { CODE_BLOCK_CONSTRAINTS } from '../Registry/componentConstraints.ts';
 
@@ -9,6 +10,8 @@ export default defineBlock<CodeBlockConfig>({
   key: 'EditableCodeBlock',
   title: '代码块',
   description: '带语法高亮的代码编辑块',
+  naturalLanguageDescriptionOf: (config) =>
+    describeBlockText('代码块', `${config.language}：${config.code}`),
   icon: mdiCodeBraces,
   addId: 'add-code',
   order: 20,

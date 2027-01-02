@@ -5,6 +5,7 @@
       v-bind="shellProps"
       :icon="mdiNoteText"
       :title="RICH_TEXT_LABEL"
+      :natural-language-description="naturalLanguageDescription"
       :height-changable="!autoHeight"
       :immersive="isImmersive"
     >
@@ -273,6 +274,7 @@ import {
   viewportToLayout,
 } from './extensions/blockHandleUtils.ts';
 import SkCanvasComponentBase from '../../Core/SkCanvasComponentBase.vue';
+import { describeBlockText, textOfBlockContent } from '../../Sdk/blockDescription.ts';
 import { Z_LAYER } from '../../Core/zIndex.ts';
 import { getErrorMessage } from '../../../../utils/getErrorMessage.ts';
 import { showSnackbar } from '../../../../utils/appSnackbar';
@@ -313,6 +315,9 @@ const openNote = useOpenNote();
 const readOnly = computed(() => props.base.readOnly === true);
 const richTextConfig = computed(() => props.config as RichTextConfig);
 const autoHeight = computed(() => richTextConfig.value.autoHeight === true);
+const naturalLanguageDescription = shallowRef(
+  describeBlockText('富文本', textOfBlockContent(richTextConfig.value.content)),
+);
 
 const isSkCanvasPanning = inject('isSkCanvasPanning', ref(false));
 
@@ -2111,6 +2116,10 @@ const applyContent = (json: NodeJSON) => {
 // 编辑时实时跟随块高
 useDocChange(
   () => {
+    naturalLanguageDescription.value = describeBlockText(
+      '富文本',
+      textOfBlockContent(editor.state.doc.toJSON()),
+    );
     syncAutoHeight();
     scheduleScrollMetrics();
     scheduleRefreshTextSelection();

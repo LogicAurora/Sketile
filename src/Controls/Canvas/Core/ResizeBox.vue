@@ -39,6 +39,9 @@ const props = withDefaults(
     handles?: string[];
     zoom?: number;
     immersive?: boolean;
+    role?: string;
+    ariaLabel?: string;
+    ariaDescription?: string;
   }>(),
   {
     minWidth: 0,
@@ -54,6 +57,11 @@ const props = withDefaults(
     immersive: false,
   },
 );
+const accessibilityAttrs = computed(() => ({
+  role: props.role,
+  'aria-label': props.ariaLabel,
+  'aria-description': props.ariaDescription,
+}));
 
 const emit = defineEmits<{
   (e: 'resizestart', handle: string): void;
@@ -214,6 +222,7 @@ defineExpose({ rootEl });
     class="drag-wrapper resize-box"
     :class="{ immersive: immersive }"
     :style="boxStyle"
+    v-bind="accessibilityAttrs"
   >
     <!-- 块无边框背景，用虚线框常驻标注内容区范围 -->
     <div v-if="!immersive" class="content-guide" aria-hidden="true" />

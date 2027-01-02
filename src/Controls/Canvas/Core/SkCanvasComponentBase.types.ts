@@ -17,6 +17,7 @@ export interface SkCanvasComponentBaseProps {
   heightChangable?: boolean;
   icon: string;
   title: string;
+  naturalLanguageDescription: string;
   draggable?: boolean;
   readOnly?: boolean;
   active?: boolean;
@@ -43,7 +44,10 @@ export interface SkCanvasComponentBaseProps {
 }
 
 // 具体块组件自行决定图标与标题，画布只传通用属性
-export type SkCanvasComponentShellProps = Omit<SkCanvasComponentBaseProps, 'icon' | 'title'>;
+export type SkCanvasComponentShellProps = Omit<
+  SkCanvasComponentBaseProps,
+  'icon' | 'title' | 'naturalLanguageDescription'
+>;
 
 export interface SkCanvasComponentContentProps<TConfig> {
   config: TConfig;

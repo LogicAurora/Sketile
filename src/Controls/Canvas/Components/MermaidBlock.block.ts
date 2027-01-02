@@ -4,6 +4,7 @@ import { escapeHtml } from '../../../utils/escapeHtml.ts';
 import type { MermaidBlockConfig } from '../Registry/canvasComponents.ts';
 import { MERMAID_BLOCK_CONSTRAINTS } from '../Registry/componentConstraints.ts';
 import { defineBlock } from '../Sdk/defineBlock.ts';
+import { describeBlockText } from '../Sdk/blockDescription.ts';
 import MermaidBlockEmbed from './MermaidBlock/MermaidBlockEmbed.vue';
 import { peekMermaidSvg } from './MermaidBlock/mermaidRenderer.ts';
 
@@ -14,6 +15,8 @@ export default defineBlock<MermaidBlockConfig>({
   key: 'MermaidBlock',
   title: 'Mermaid',
   description: '编辑并预览 Mermaid 图表',
+  naturalLanguageDescriptionOf: (config) =>
+    describeBlockText('Mermaid 图表', config.code || '尚未编写图表'),
   icon: mdiSitemapOutline,
   addId: 'add-mermaid',
   order: 25,

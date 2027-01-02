@@ -17,6 +17,8 @@ import { defineBlock } from '../Sdk/defineBlock.ts';
 export default defineBlock<TodoConfig>({
   key: 'TodoBlock',
   title: '待办',
+  naturalLanguageDescriptionOf: (config) =>
+    `${config.items.length} 项待办，${config.items.filter((item) => item.done).length} 项已完成`,
   icon: mdiCheckboxMarkedOutline,
   addId: 'add-todo',
   order: 60,
@@ -96,6 +98,7 @@ const addItem = () => {
 
 要点只有三条：根用 `BlockShell`、`useBlockContext()` 拿上下文、`ctx.setConfig()` 写配置。
 写不写 `#settings` 插槽决定有没有设置按钮。
+`naturalLanguageDescriptionOf` 根据当前配置生成块的无障碍描述，配置变化时会同步更新。
 
 ## 3. 类型与自动注册
 
