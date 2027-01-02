@@ -78,11 +78,9 @@ const createEmbedNode = (options: EmbedInsertion): ProseMirrorNode | null => {
   );
 };
 
-// 组件是原子块，光标停在它身上时下一次输入会把它整体替换掉，所以统一把落笔点放进节点后的文本块
+// 光标留在原子节点后，后续输入才能继续进入文本流
 const placeCaretAfterEmbed = (tr: Transaction, pos: number, nodeSize: number): void => {
   const after = pos + nodeSize;
-  const $after = tr.doc.resolve(after);
-  if (!$after.nodeAfter?.isTextblock) tr.insert(after, tr.doc.type.schema.nodes.paragraph.create());
   tr.setSelection(TextSelection.near(tr.doc.resolve(after), 1));
 };
 
@@ -101,16 +99,24 @@ const customCommands = defineCommands({
       });
       if (!node) return false;
       if (!dispatch) return true;
-      // 光标落在段落内时块级节点插不进去，所以由 dropPoint 找最近的合法块间隙
+      // dropPoint 保留行内插入位置，也兼容光标位于块间隙的情况
       const pos = dropPoint(
         state.doc,
         state.selection.anchor,
         new Slice(Fragment.from(node), 0, 0),
       );
       if (pos == null) return false;
+      const $pos = state.doc.resolve(pos);
+      if (
+        !$pos.parent.isTextblock ||
+        !$pos.parent.canReplaceWith($pos.index(), $pos.index(), node.type)
+      ) {
+        return false;
+      }
       const tr = state.tr.insert(pos, node);
       placeCaretAfterEmbed(tr, pos, node.nodeSize);
       dispatch(tr.scrollIntoView());
+      view.focus();
       return true;
     };
   },
@@ -134,9 +140,19 @@ const customCommands = defineCommands({
       });
       if (!node) return false;
       if (!dispatch) return true;
-      const tr = state.tr.insert(pos, node);
-      placeCaretAfterEmbed(tr, pos, node.nodeSize);
+      const insertionPos = dropPoint(state.doc, pos, new Slice(Fragment.from(node), 0, 0));
+      if (insertionPos == null) return false;
+      const $pos = state.doc.resolve(insertionPos);
+      if (
+        !$pos.parent.isTextblock ||
+        !$pos.parent.canReplaceWith($pos.index(), $pos.index(), node.type)
+      ) {
+        return false;
+      }
+      const tr = state.tr.insert(insertionPos, node);
+      placeCaretAfterEmbed(tr, insertionPos, node.nodeSize);
       dispatch(tr.scrollIntoView());
+      view.focus();
       return true;
     };
   },

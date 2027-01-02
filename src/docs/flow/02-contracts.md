@@ -1,4 +1,4 @@
-<!-- 最后验证: 2026-12-27 -->
+<!-- 最后验证: 2027-01-02（tsc、Vite 构建通过；编辑器交互未实测） -->
 
 # 02 跨组件契约
 
@@ -70,12 +70,14 @@ flowchart LR
 | `resolveDropAtElement` / `scrollContent` | 由块组件调 `ctx.setDropHandlers` 注册                   | 接收画布拖入                  |
 | `ctx.getView()`                          | 读画布视图                                              | 插件不接触 DOM 坐标与原始事件 |
 | `ctx.focus()`                            | 块内编辑接管输入时调，画布选中并置顶该块、聚焦其内容    | 选中态不被前一个块占住        |
+| `handlers.selectBlock()`                 | 编辑器获得焦点时只同步画布选中态与层级，不重设内部焦点  | 光标与嵌入控件焦点保持不变    |
 | `blockUuid` prop                         | 嵌入节点自带 uuid，附件类块用它开组件目录               | 富文本内读写组件数据          |
 | `onUpdateProps(patch)`                   | 一次合并多个 props                                      | 表格 / 任务等结构化块         |
 | `EMBED_SETTINGS_HOST_KEY`                | 插入块设置面板的 Teleport 宿主（`Ref<HTMLElement>`）    | 块作者提供自己的设置 UI       |
 
 - 插入命令 `insertVueComponent(At)(pos, name, props, uuid?)`：从画布块拖入时传源块 uuid，数据目录可直接复用；
-  插入后光标落在节点后的文本块（没有就补一个空段落），**不建立 NodeSelection**，否则下一次输入会把组件整块替换掉。
+  `vueComponent` 是行内原子节点，插入后光标留在节点后，**不建立 NodeSelection**；组件浮动排版，正文可在其旁边及下方环绕。
+- 富文本块的最小宽度随当前插入组件的最大 `minWidth` 调整，并预留右侧滚动轨道与环绕间距；插入后不够宽时扩展富文本块，禁止压缩插入组件。
 - 粘贴/复制走节点 spec 的 `toDOM` / `parseDOM`：`data-uuid` 需过 `isValidComponentUuid`，`data-props` 解析失败退回空对象，
   宽度高度非法值退回默认值。编辑器内 Ctrl+C/V 由 `embedPasteRule` 在 `transformPasted` 阶段换新 uuid 并复制数据目录（拖拽搬家除外）；
   画布复制块时由 `remapEmbedUuids` 做同样处理。输入 `+` 触发 `PlusMenu`（同 `/`、`@` 的 Autocomplete 输入菜单），候选来自注册表声明了 `embed` 的块，选中后经 `insertVueComponent` 插入。外部富文本 / markdown 粘贴由 `clipboardPastePlugin` 的 `handlePaste` 接管：

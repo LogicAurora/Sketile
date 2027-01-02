@@ -1,4 +1,4 @@
-<!-- 最后验证: 2026-12-24 -->
+<!-- 最后验证: 2027-01-02（tsc、Vite 构建通过；编辑器交互未实测） -->
 
 # 07 事件连锁反应
 
@@ -175,12 +175,17 @@ flowchart TD
 
 > 工具栏 Teleport 到 `.canvas-floating-layer`，该层与 `.canvas` 同步 pan/zoom，并用 `position: fixed` 叠在视口层、额外补偿 `.canvas-container` 相对视口的偏移：`.canvas-container` 的 `overflow: clip` 会裁掉超出容器的内容，不脱离的话近顶部/边缘的工具栏会被裁在 v-toolbar 或容器工具栏下面；位置由选区和视口空间计算，优先放在不遮挡选区的一侧，一侧放不下时才换到另一侧，并在视口边缘约束水平位置。`selectionchange`、块内滚动、`visualViewport`/window resize、内容重排、画布 zoom 变化都合并到 rAF 后再刷新工具栏与手柄；手势拖动与只读态直接短路隐藏，`hideTextSelectionToolbar` 幂等以免逐事件写 reactive。菜单（标题下拉、字号、字体/背景取色器）展开、指针停在工具栏上，或取色弹层仍挂载时，工具栏一律不收起——工具栏一卸载，取色器会跟着消失。触摸端没有 hover，交互态由 window 捕获阶段的 `pointerdown` 维护：目标落在 `.text-selection-toolbar` / `.text-selection-color-picker` / 选区手柄（含 Teleport 到 `.v-overlay-container` 的弹层）时置为交互中并直接返回，否则点取色弹窗会被当成"点外部"而收起整条工具栏并重置触摸选区。共享派发会把归属块的 `pointermove` 派进来，无文本选区或拖选建立选区期间直接短路，工具栏未展开时也不写位置状态，避免每次悬停都触发重渲染；收起只在指针悬停移开时发生：松手点常落在选区外一像素、选区/内容刷新时指针也可能在矩形外，这两类刷新都不触发收起；`isTextSelectionDragging` 在 window 捕获阶段的 `pointerup`/`pointercancel` 兜底复位，避免编辑器内 DOM 被选区更新替换、mouseup 冒泡不到 window 时标记永久为 true 而让工具栏再也弹不出来。段落样式改变后等待渲染及下一帧重新测量选区，避免标题/正文重排后工具栏仍停留在旧位置；工具栏交互期间以 ProseMirror 文档选区作为定位来源，防止控件焦点切换让原生选区矩形过期。画布平移按住指针期间跳过选区几何测量，工具栏随同步变换层合成移动，松手后再刷新定位。入场/离场有淡入缩放过渡，菜单与选区之间有透明 hover 桥接并延迟收起。浮动工具栏按 Office 功能区分组：段落样式、字体切换、字号、颜色与剪贴板各自成组，使用 Vuetify 的紧凑密度和组件布局；字体颜色、背景颜色的名称与其它组一样放在控件下方，取色器弹层打开或应用颜色期间保持工具栏可见。颜色控件保留各自的清除按钮，功能区按可用宽度换行防止溢出。输入控件获得焦点时，选区高亮回退到 ProseMirror 文档选区绘制，避免原生焦点选区替换导致高亮消失。浮动工具栏与右侧 WheelPicker 的「字号」详情菜单共用 `fontSize` mark；右侧详情首项可移除自定义字号。工具栏新增「对齐」组与「链接」输入行：对齐与右侧 WheelPicker 的「对齐」详情共用 `textAlign` 属性（左/中/右/两端）；链接只放行 http/https/mailto/tel，裸域名补 `https://`，`javascript:` 等其它协议一律拒绝，编辑态需 Ctrl/Cmd 点击才打开、只读态单击即打开，避免影响落光标。`@` 触发 `MentionMenu`，候选来自标签库与当前工作区便签（便签列表在首次打开菜单时才拉取，排除当前笔记），插入行内原子 `mention` 节点并随文档 JSON 保存；Ctrl/Cmd 点击标签跳到便签集筛选、点击便签经 `useOpenNote` 打开。选区右键按下先进入平移候选，只有松手位移未超过阈值才应用当前 WheelPicker 样式；拖拽超过阈值时保持原有画布平移行为。左键点击其它位置仍走 ProseMirror 默认折叠选区；但拖选文字时松手落在块外会以起止目标的公共祖先派发 `click`，这不是点空白，SkCanvas 按 mousedown 起点是否在 `.editor-mount.ProseMirror` 内区分，保留块选中与文本选区。
 
-## 图 7.5 富文本原子块（插入组件 / 公式块）的键盘与选区
+## 图 7.5 富文本原子节点（插入组件 / 公式块）的键盘与选区
 
 ```mermaid
 flowchart TD
-  A["插入组件：insertVueComponent(At)"] --> B["placeCaretAfterEmbed<br/>节点后补空段落 + TextSelection"]
+  A["插入组件：insertVueComponent(At)"] --> B["placeCaretAfterEmbed<br/>同一文本块内落 TextSelection"]
   B --> C["用户继续打字落在组件之后<br/>组件与数据不被替换"]
+
+  F0["ProseMirror 获得焦点"] --> F1["handlers.selectBlock<br/>选中并提层，不改编辑器焦点"]
+  W["文档内插入组件"] --> W1["取当前组件最大 minWidth<br/>加滚动轨道与环绕间距"]
+  W1 --> W2["更新富文本最小宽度<br/>现有宽度不足则扩展块"]
+  X["拖出组件并被画布接收"] --> X1["重新读取 getPos<br/>删除原行内节点并聚焦编辑器"]
 
   D["组件被 NodeSelection 选中<br/>（工具条点击 / 拖拽 / 粘贴后）"] --> E["atom-block-keyboard.handleKeyDown"]
   E --> F{"可打印字符？"}
@@ -206,11 +211,11 @@ flowchart TD
   U["代码块 textarea 选区<br/>pointerdown 拖拽 / select / keyup / scroll"] --> V["selectionStart/End 在高亮层上取 Range<br/>拖拽期 rAF 合并量算，自绘 .selection-rect"]
 ```
 
-> 插入组件与公式块都是 atom block：被 NodeSelection 选中时，ProseMirror 的默认输入语义是「替换选区」，一次按键就会连组件带数据一起删掉。因此插入命令不建立 NodeSelection，键盘入口统一经 `atom-block-keyboard.ts` 把光标让到节点之外；组件内容区继续 `stopPropagation` 保留业务输入，工具条承担「选中整块」的选择把手。
+> 插入组件是行内 atom，公式块仍是 block atom：被 NodeSelection 选中时，ProseMirror 的默认输入语义是「替换选区」，一次按键就会连节点带数据一起删掉。因此插入命令不建立 NodeSelection，键盘入口统一经 `atom-block-keyboard.ts` 把光标让到节点之外；组件内容区继续 `stopPropagation` 保留业务输入，工具条承担「选中整块」的选择把手。拖出事件会同步创建画布块，节点删除前重新读取其文档位置，删除后立即聚焦编辑器。
 >
 > 嵌入块底栏的「拖出成画布块 / 拖动改变大小」同样只能吃 `pointerdown`：工具条在 ProseMirror 内、触屏不会补发可用的 `mousemove`，所以起手与拖动全程走 pointer 事件（window 捕获 + `pointercancel` 收尾），按钮再加 `touch-action: none` 以免手指拖动被块内滚动吃掉。
 >
-> 原子块以 `inline-flex` 参与行内排版，块左右会留出可点击的空隙，PM 在那里只能放 GapCursor，而 `defineGapCursor()` 只带插件不带样式（`::selection`/`.ProseMirror-selectednode` 默认值也不随主题），三类选区样式统一收在 `selectionStyles.css`，它由 `RichTextEditor.vue` 随懒加载块一同引入。
+> 插入组件作为行内节点浮动在段落中，正文能在块旁排版并在块下方继续；公式块仍占独立段落。GapCursor 只处理确实没有行内文本位置的块间隙，选区样式统一收在 `selectionStyles.css`，由 `RichTextEditor.vue` 随懒加载块一同引入。
 >
 > 文字选区要圆角只能自绘：`::selection` 不支持圆角，所以原生高亮置透明、按行铺圆角块；高亮层在 `.editor-scroll-shell` 里（不在 `.ProseMirror` 内，否则会被当成文档变更），坐标是 `.canvas` zoom 空间内的 CSS 长度，所以量到的 BCR 差值需先折回视觉、再除以 zoom（`layoutToCanvasCss`）。`selectionchange` / 块内滚动 / resize 统一走 `scheduleUpdate` 合并到一帧；不监听全局 `scroll` 捕获，因为画布平移时块内选区与滚动原点同步位移、相对位置不变。选区跨过嵌入块时整块当一个选区：只取被 `intersectsNode` 命中、且不包含选区公共祖先的 `[data-node-view-root]`（其 `display: contents` 没有盒子，包围盒按子元素并集算），丢掉落在这块包围盒里的逐行矩形，并给编辑器根加 `is-embed-spanning` 把块内文字的原生高亮一并置透明，否则会露出块内逐行文本选区。选区完全落在嵌入块内部（如任务行 textarea）时不接管，仍用浏览器原生选区。
 >
@@ -233,7 +238,7 @@ flowchart TD
   L --> M["末尾非文本块时补空段落<br/>光标落到段内，拖出后文档仍合法"]
 ```
 
-> 与 `/`（SlashMenu）、`@`（MentionMenu）一致，`+` 触发 `PlusMenu` 输入菜单：只在行首或空白后的 `+` 匹配，避免 C++、a+b 误弹，`+` 后可继续输入关键字过滤；菜单项动态来自注册表里声明了 `embed` 的非 devOnly 块，默认 props 由 `defaultConfig()` 经 `embed.toProps()` 生成，因此新增可嵌入块无需改菜单。外部粘贴由 `clipboardPastePlugin` 的 `handlePaste` 统一接管：内部复制（HTML 带 `data-pm-slice`）仍走 ProseMirror 默认解析与 `embedPasteRule`；外部内容先清洗再转成标准 DOM，代码块 / 表格 / 图片直接生成对应内嵌节点，代码块语言为 mermaid 时生成 `MermaidBlock` 嵌入节点，图片文件或可下载图片写入该节点 uuid 的 `ComponentsData` 目录，失败退化为链接文本；纯文本仅在 `looksLikeMarkdown` 判定含 markdown 语法时才转富文本，此外 `looksLikeMermaid` 命中 mermaid 图表声明时直接生成 `MermaidBlock` 嵌入节点，其余保持默认纯文本粘贴；若剪贴板同时带语法高亮用的浅层 HTML（如从 VS Code 复制 markdown），仍优先按纯文本 markdown 转换。粘贴结束后若文档末尾不是文本块，会补一个空段落并放置光标，避免只剩嵌入块时既没有光标落点、拖出成块删掉节点后文档也非法；拖出成块本身在文档仅剩一个节点时也会用空段落替换。富文本内容只在挂载与 `loadConfig` 时外部加载，`syncComponentData` 回写 `config.content` 不再触发回灌，否则拖出删除节点前保存的旧内容会在 Vue 下一帧把已删节点重新套回来。为此 schema 新增 `code` mark 与 `hardBreak` 节点。
+> 与 `/`（SlashMenu）、`@`（MentionMenu）一致，`+` 触发 `PlusMenu` 输入菜单：只在行首或空白后的 `+` 匹配，避免 C++、a+b 误弹，`+` 后可继续输入关键字过滤；菜单项动态来自注册表里声明了 `embed` 的非 devOnly 块，默认 props 由 `defaultConfig()` 经 `embed.toProps()` 生成，因此新增可嵌入块无需改菜单。外部粘贴由 `clipboardPastePlugin` 的 `handlePaste` 统一接管：内部复制（HTML 带 `data-pm-slice`）仍走 ProseMirror 默认解析与 `embedPasteRule`；外部内容先清洗再转成标准 DOM，代码块 / 表格 / 图片直接生成对应内嵌节点，代码块语言为 mermaid 时生成 `MermaidBlock` 嵌入节点，图片文件或可下载图片写入该节点 uuid 的 `ComponentsData` 目录，失败退化为链接文本；纯文本仅在 `looksLikeMarkdown` 判定含 markdown 语法时才转富文本，此外 `looksLikeMermaid` 命中 mermaid 图表声明时直接生成 `MermaidBlock` 嵌入节点，其余保持默认纯文本粘贴；若剪贴板同时带语法高亮用的浅层 HTML（如从 VS Code 复制 markdown），仍优先按纯文本 markdown 转换。粘贴结束后若文档末尾不是文本块，会补一个空段落并放置光标；拖出的行内节点删除后，所在文本块仍合法。富文本内容只在挂载与 `loadConfig` 时外部加载，`syncComponentData` 回写 `config.content` 不再触发回灌，否则拖出删除节点前保存的旧内容会在 Vue 下一帧把已删节点重新套回来。为此 schema 新增 `code` mark 与 `hardBreak` 节点。
 
 ## 维护提示
 

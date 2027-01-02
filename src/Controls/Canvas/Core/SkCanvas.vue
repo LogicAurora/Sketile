@@ -2779,6 +2779,7 @@ const interactionHandlersOf = (item: CanvasItem): BlockInteractionHandlers => {
     getCanvasView: () => canvasViewOf(item),
     writeConfig: (patch) => writeItemConfig(item, patch),
     updateConfig: (patch) => updateItemConfig(item, patch),
+    selectBlock: () => selectBlockItem(item),
     focusBlock: () => focusBlockItem(item),
   };
   interactionHandlerCache.set(item, handlers);
@@ -4071,11 +4072,15 @@ const focusBlockContent = (id: string) => {
   });
 };
 
-// 块内编辑器接管输入时同步画布选中态，否则浮层仍停在上一个块上
-const focusBlockItem = (item: CanvasItem) => {
+const selectBlockItem = (item: CanvasItem) => {
   if (!isEditMode.value) return;
   state.selectedIds = new Set([item.uuid]);
   bringToTop(item.uuid);
+};
+
+// 块内编辑器接管输入时同步画布选中态，否则浮层仍停在上一个块上
+const focusBlockItem = (item: CanvasItem) => {
+  selectBlockItem(item);
   focusBlockContent(item.uuid);
 };
 // #endregion 选中与聚焦

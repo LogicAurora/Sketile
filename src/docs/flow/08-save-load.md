@@ -1,4 +1,4 @@
-<!-- 最后验证: 2027-01-02（cargo test、tsc、Vite 构建通过；桌面交互未实测） -->
+<!-- 最后验证: 2027-01-02（tsc、Vite 构建通过；编辑器交互未实测） -->
 
 # 08 序列化与加载
 
@@ -235,7 +235,7 @@ flowchart TD
 - 剪贴板是应用级共享数据（`src/utils/blockClipboard.ts`），跨便签保留历史；内容相同的复制只刷新时间并提到最前。
 - 块只看 `config` / `layout` / `arranged`，不依赖原块实例；粘贴后原块再改不会影响已复制内容。
 - 复制前先走 `flushedConfigOf`（`flushConfig() ?? saveConfig()`），否则仍在编辑的富文本块会复制到上次保存时的旧正文。
-- 富文本里的行内组件（`vueComponent` 节点的 `attrs.uuid`）在粘贴时统一换新 uuid，并按来源笔记把组件数据目录复制到新 uuid；同一次粘贴内重复引用的同一 uuid 共用一个新目录。
+- 富文本里的行内组件（`vueComponent` 节点的 `attrs.uuid`）在粘贴时统一换新 uuid，并按来源笔记把组件数据目录复制到新 uuid；同一次粘贴内重复引用的同一 uuid 共用一个新目录。旧存档中作为顶层 block 保存的插入组件会在加载时迁入段落。
 - 编辑器内 Ctrl+C/V 由 `embedPasteRule`（`transformPasted`）处理：复制/剪切时 `embedCopySourcePlugin` 按 uuid 记下来源笔记，粘贴时从来源笔记搬到新 uuid，跨笔记也能取到资产；编辑器内拖拽移动沿用原 uuid，不复制目录。
 - 资产文件按 `NoteFileLocation` 定位：`ComponentDataStore` 支持显式传入来源笔记，`copyComponentFiles` 从源笔记读、写入当前笔记。
 

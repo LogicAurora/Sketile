@@ -120,7 +120,7 @@ const createEmbedElement = (
   const embed = definition?.embed;
   if (!definition || !embed) return null;
   const props = embed.toProps({ ...definition.defaultConfig(), ...configOverrides });
-  const element = document.createElement('div');
+  const element = document.createElement('span');
   element.setAttribute('data-vue-component', '');
   element.setAttribute('data-component-name', nodeName);
   element.setAttribute('data-props', JSON.stringify(props));

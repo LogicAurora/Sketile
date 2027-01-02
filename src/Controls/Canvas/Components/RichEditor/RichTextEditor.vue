@@ -28,6 +28,7 @@
                 ref="editorMount"
                 class="editor-mount"
                 :style="isTouchPointerOnEditor ? TOUCH_SELECTING_STYLE : undefined"
+                @focusin="props.base.handlers.selectBlock"
               />
             </div>
             <!-- 原生 ::selection 只能方角，所以按行铺圆角块自绘；节点在滚动容器外，不随内容滚动 -->
@@ -258,10 +259,12 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { useRouter } from 'vue-router';
 
 import { richTextExtension } from './extension.ts';
+import { EMBED_TEXT_WRAP_GAP } from './extensions/vue-component.ts';
 import { createEditor, NodeJSON } from '@prosekit/core';
 import { useTextSelectionHighlight } from './extensions/useTextSelectionHighlight.ts';
 import { bindEditorGlobalEvent } from './extensions/editorGlobalEvents.ts';
 import { TextSelection } from 'prosekit/pm/state';
+import type { Node as ProseMirrorNode } from 'prosekit/pm/model';
 import { isFontSizeOption, type FontSizeOption } from './extensions/font-size.ts';
 import {
   getCanvasZoom,
@@ -275,6 +278,8 @@ import {
 } from './extensions/blockHandleUtils.ts';
 import SkCanvasComponentBase from '../../Core/SkCanvasComponentBase.vue';
 import { describeBlockText, textOfBlockContent } from '../../Sdk/blockDescription.ts';
+import { embeddedBlockOf } from '../../Sdk/blockRegistry.ts';
+import { normalizeConstraints } from '../../Registry/resizeConstraints.ts';
 import { Z_LAYER } from '../../Core/zIndex.ts';
 import { getErrorMessage } from '../../../../utils/getErrorMessage.ts';
 import { showSnackbar } from '../../../../utils/appSnackbar';
@@ -308,7 +313,13 @@ const props = defineProps<
 // 根是 Teleport，父级传来的 resizestart/resizing/resizestop/dragstart 监听须手动转给块壳
 defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
-const shellProps = computed(() => ({ ...props.base, ...attrs }));
+const minimumEmbeddedWidth = shallowRef(0);
+const requiredCanvasMinWidth = shallowRef(0);
+const shellProps = computed(() => ({
+  ...props.base,
+  ...attrs,
+  minWidth: Math.max(props.base.minWidth ?? 0, requiredCanvasMinWidth.value),
+}));
 
 const router = useRouter();
 const openNote = useOpenNote();
@@ -376,6 +387,33 @@ const onAutoHeightToggle = (value: unknown) => {
 };
 
 const editor = createEditor({ extension: richTextExtension });
+const getMinimumEmbeddedWidth = (doc: ProseMirrorNode): number => {
+  let minimumWidth = 0;
+  doc.descendants((node) => {
+    if (node.type.name !== 'vueComponent') return;
+    const definition = embeddedBlockOf(node.attrs.componentName as string);
+    const minWidth = normalizeConstraints(definition?.constraints).minWidth ?? 0;
+    minimumWidth = Math.max(minimumWidth, minWidth);
+  });
+  return minimumWidth;
+};
+const syncEmbeddedMinimumWidth = () => {
+  if (!editorMounted) return;
+  const nextMinimumWidth = getMinimumEmbeddedWidth(editor.state.doc);
+  if (nextMinimumWidth === minimumEmbeddedWidth.value) return;
+  minimumEmbeddedWidth.value = nextMinimumWidth;
+  if (!nextMinimumWidth) {
+    requiredCanvasMinWidth.value = 0;
+    return;
+  }
+  const availableWidth = editor.view.dom.clientWidth;
+  // 实测块壳与滚动轨道占宽，避免把它们的固定像素重复写进约束
+  const requiredWidth = props.base.width + nextMinimumWidth + EMBED_TEXT_WRAP_GAP - availableWidth;
+  requiredCanvasMinWidth.value = Math.max(props.base.minWidth ?? 0, requiredWidth);
+  if (requiredWidth > props.base.width) {
+    baseRef.value?.controller.resizeTo({ width: requiredWidth });
+  }
+};
 const selectionToolbarState = shallowRef(editor.state);
 const editorMount = ref<HTMLDivElement>();
 const wrapperRef = ref<HTMLDivElement>();
@@ -668,14 +706,27 @@ function resolveDropAtElement(el: HTMLElement | null, preferBefore: boolean): nu
   let block: HTMLElement = el;
   while (block.parentElement && block.parentElement !== view.dom) block = block.parentElement;
   if (block.parentElement !== view.dom) return preferBefore ? 0 : view.state.doc.content.size;
-  const at = view.posAtDOM(block, 0);
-  const $pos = view.state.doc.resolve(at);
-  // 原子块对应文档级位置，所以需按节点自身取前后
-  if ($pos.depth === 0) {
-    const node = view.state.doc.nodeAt(at);
-    return node && !preferBefore ? at + node.nodeSize : at;
+  const $pos = view.state.doc.resolve(view.posAtDOM(block, 0));
+  for (let depth = $pos.depth; depth > 0; depth -= 1) {
+    if ($pos.node(depth).isTextblock) {
+      return preferBefore ? $pos.start(depth) : $pos.end(depth);
+    }
   }
-  return preferBefore ? $pos.before($pos.depth) : $pos.after($pos.depth);
+  const blockPos = $pos.depth ? $pos.before(1) : $pos.pos;
+  const blockNode = view.state.doc.nodeAt(blockPos);
+  if (!blockNode) return null;
+  if (blockNode.isTextblock) {
+    return preferBefore ? blockPos + 1 : blockPos + blockNode.nodeSize - 1;
+  }
+  let firstTextPosition: number | null = null;
+  let lastTextPosition: number | null = null;
+  blockNode.descendants((child, offset) => {
+    if (!child.isTextblock) return;
+    const start = blockPos + offset + 2;
+    firstTextPosition ??= start;
+    lastTextPosition = start + child.content.size;
+  });
+  return preferBefore ? firstTextPosition : lastTextPosition;
 }
 
 // 画布拖拽贴边时滚动块内内容
@@ -2107,15 +2158,37 @@ const scheduleScrollMetrics = () => {
   });
 };
 
-// 程序化 setContent 后 RO 通知要等一次渲染时机、滚动条会滞后到用户滚动才出现，所以此处同步补测（内容入口低频，不需 rAF 合并）
+// 旧存档把组件当 block 保存，行内 schema 需要把文本块外的节点迁入段落
+const normalizeLegacyEmbedNodes = (node: NodeJSON): NodeJSON => {
+  if (!node.content) return node;
+  let changed = false;
+  const content = node.content.flatMap((child) => {
+    const normalizedChild = normalizeLegacyEmbedNodes(child);
+    if (normalizedChild !== child) changed = true;
+    if (
+      node.type !== 'paragraph' &&
+      node.type !== 'heading' &&
+      normalizedChild.type === 'vueComponent'
+    ) {
+      changed = true;
+      return [{ type: 'paragraph', content: [normalizedChild] }];
+    }
+    return [normalizedChild];
+  });
+  return changed ? { ...node, content } : node;
+};
+
+// 程序化 setContent 后 RO 通知要等一次渲染时机、滚动条会滞后到用户滚动才出现，所以此处同步补测
 const applyContent = (json: NodeJSON) => {
-  editor.setContent(json);
+  editor.setContent(normalizeLegacyEmbedNodes(json));
+  syncEmbeddedMinimumWidth();
   updateScrollMetrics();
 };
 
 // 编辑时实时跟随块高
 useDocChange(
   () => {
+    syncEmbeddedMinimumWidth();
     naturalLanguageDescription.value = describeBlockText(
       '富文本',
       textOfBlockContent(editor.state.doc.toJSON()),

@@ -16,6 +16,7 @@ import {
   nextTick,
 } from 'vue';
 import { mdiArrowBottomRight, mdiCogOutline, mdiExportVariant } from '@mdi/js';
+import type { Node as ProseMirrorNode } from 'prosekit/pm/model';
 import { NodeSelection } from 'prosekit/pm/state';
 import { Z_LAYER } from '../../../Core/zIndex.ts';
 import {
@@ -63,6 +64,7 @@ async function loadComponent(name: string) {
 
 export const EMBED_DEFAULT_WIDTH = 360;
 export const EMBED_DEFAULT_HEIGHT = 240;
+export const EMBED_TEXT_WRAP_GAP = 12;
 
 // 剪贴板里的属性是外部输入，JSON 损坏时退回默认值，否则整次粘贴都会解析失败
 const parsePropsAttr = (raw: string | null): Record<string, unknown> => {
@@ -82,7 +84,8 @@ const parseSizeAttr = (raw: string | null, fallback: number): number => {
 
 export const vueComponentNode = defineNodeSpec({
   name: 'vueComponent',
-  group: 'block',
+  group: 'inline',
+  inline: true,
   atom: true,
   isolating: true,
   attrs: {
@@ -93,26 +96,24 @@ export const vueComponentNode = defineNodeSpec({
     // 嵌入态也需要组件数据目录，拖出成块时按它迁移文件
     uuid: { default: '' },
   },
-  parseDOM: [
-    {
-      tag: 'div[data-vue-component]',
-      getAttrs(dom) {
-        const el = dom as HTMLElement;
-        const uuid = el.getAttribute('data-uuid') || '';
-        return {
-          componentName: el.getAttribute('data-component-name') || 'MyCard',
-          props: parsePropsAttr(el.getAttribute('data-props')),
-          width: parseSizeAttr(el.getAttribute('data-width'), EMBED_DEFAULT_WIDTH),
-          height: parseSizeAttr(el.getAttribute('data-height'), EMBED_DEFAULT_HEIGHT),
-          // uuid 会直接拼进组件数据目录，外部粘贴来的非法值一律丢弃
-          uuid: isValidComponentUuid(uuid) ? uuid : '',
-        };
-      },
+  parseDOM: ['span', 'div'].map((tag) => ({
+    tag: `${tag}[data-vue-component]`,
+    getAttrs(dom: Node | string) {
+      const el = dom as HTMLElement;
+      const uuid = el.getAttribute('data-uuid') || '';
+      return {
+        componentName: el.getAttribute('data-component-name') || 'MyCard',
+        props: parsePropsAttr(el.getAttribute('data-props')),
+        width: parseSizeAttr(el.getAttribute('data-width'), EMBED_DEFAULT_WIDTH),
+        height: parseSizeAttr(el.getAttribute('data-height'), EMBED_DEFAULT_HEIGHT),
+        // uuid 会直接拼进组件数据目录，外部粘贴来的非法值一律丢弃
+        uuid: isValidComponentUuid(uuid) ? uuid : '',
+      };
     },
-  ],
+  })),
   toDOM(node) {
     return [
-      'div',
+      'span',
       {
         'data-vue-component': '',
         'data-component-name': node.attrs.componentName,
@@ -507,8 +508,10 @@ const ResizableContainer = defineComponent({
           style: {
             display: 'inline-flex',
             flexDirection: 'column',
+            float: 'left',
             width: currentWidth.value + 'px',
             maxWidth,
+            margin: `0 ${EMBED_TEXT_WRAP_GAP}px ${EMBED_TEXT_WRAP_GAP}px 0`,
             verticalAlign: 'top',
           },
         },
@@ -687,12 +690,12 @@ export const vueComponentNodeView = defineVueNodeView({
 
       const effectiveMaxWidth = computed(() => {
         const constraintsMax = state.constraints.maxWidth;
-        const containerW = containerWidth.value;
+        // view.dom 已避开右侧滚动轨道，浮动块的右边距仍需从可用宽度扣除
+        const maxContentWidth = Math.max(0, containerWidth.value - EMBED_TEXT_WRAP_GAP);
 
-        if (constraintsMax === null) {
-          return containerW;
-        }
-        return Math.min(constraintsMax, containerW);
+        return constraintsMax === null
+          ? maxContentWidth
+          : Math.min(constraintsMax, maxContentWidth);
       });
 
       const handleResize = (newWidth: number, newHeight: number) => {
@@ -723,30 +726,55 @@ export const vueComponentNodeView = defineVueNodeView({
       // 落位成功后从文档删除该节点（画布块已接管其内容）
       const handleExtract = (point: { clientX: number; clientY: number }) => {
         if (readOnly.value) return;
-        const pos = getPos();
-        if (typeof pos !== 'number') return;
+        const sourceNode = node.value;
         const payload = {
-          componentName: node.value.attrs.componentName as string,
-          props: node.value.attrs.props as Record<string, any>,
-          uuid: node.value.attrs.uuid as string,
+          componentName: sourceNode.attrs.componentName as string,
+          props: sourceNode.attrs.props as Record<string, any>,
+          uuid: sourceNode.attrs.uuid as string,
           clientX: point.clientX,
           clientY: point.clientY,
           accepted: false,
         };
         window.dispatchEvent(new CustomEvent('Sketile:extract-component', { detail: payload }));
         if (!payload.accepted) return;
-        // doc 需 block+，抽走最后一个非文本块时补空段落，否则删除会留下非法空文档
-        const tr = view.state.tr;
-        if (view.state.doc.childCount <= 1) {
-          tr.replaceWith(
-            pos,
-            pos + node.value.nodeSize,
-            view.state.schema.nodes.paragraph.create(),
-          );
-        } else {
-          tr.delete(pos, pos + node.value.nodeSize);
+        const doc = view.state.doc;
+        let pos = getPos();
+        let currentNode = typeof pos === 'number' ? doc.nodeAt(pos) : null;
+        const isSourceNode =
+          currentNode === sourceNode ||
+          (currentNode?.type.name === 'vueComponent' &&
+            !!payload.uuid &&
+            currentNode.attrs.uuid === payload.uuid &&
+            currentNode.attrs.componentName === payload.componentName);
+        if (!isSourceNode) {
+          let matchingPos: number | null = null;
+          doc.descendants((candidate: ProseMirrorNode, candidatePos: number) => {
+            if (candidate === sourceNode) {
+              matchingPos = candidatePos;
+              return false;
+            }
+            if (
+              matchingPos === null &&
+              candidate.type.name === 'vueComponent' &&
+              payload.uuid &&
+              candidate.attrs.uuid === payload.uuid &&
+              candidate.attrs.componentName === payload.componentName
+            ) {
+              matchingPos = candidatePos;
+            }
+          });
+          if (matchingPos === null) {
+            view.focus();
+            return;
+          }
+          pos = matchingPos;
+          currentNode = doc.nodeAt(pos);
         }
+        if (typeof pos !== 'number' || currentNode?.type.name !== 'vueComponent') return;
+        const tr = view.state.tr;
+        tr.delete(pos, pos + currentNode.nodeSize);
         view.dispatch(tr);
+        view.focus();
       };
 
       const enforceMaxWidth = () => {
