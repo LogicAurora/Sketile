@@ -25,7 +25,15 @@
       }"
       @click="enterEdit"
     >
-      <pre class="code-static-pre"><code v-html="highlightedHtml"></code></pre>
+      <pre class="code-static-pre"><code
+        class="code-static-code"
+        :style="{ '--line-digits': lineDigitCount }"
+      ><span
+          v-for="(line, index) in highlightedLines"
+          :key="index"
+          class="code-static-line"
+          v-html="line"
+        /></code></pre>
     </div>
     <div
       v-else
@@ -194,23 +202,58 @@ const HTML_ESCAPES: Record<string, string> = {
 
 const escapeHtml = (text: string): string => text.replace(/[&<>]/g, (char) => HTML_ESCAPES[char]);
 
+interface HighlightRange {
+  from: number;
+  to: number;
+  classes: string;
+}
+
 // 静态视图复用 CodeMirror 语言包的 Lezer 语法树做高亮，不创建 EditorView
-const highlightToHtml = (code: string, language: string): string => {
+const highlightToLines = (code: string, language: string): string[] => {
   const parser = highlightParserOf(language);
-  if (!parser) return escapeHtml(code);
+  const lines = code.split('\n');
+  if (!parser) return lines.map(escapeHtml);
+
   const tree = parser.parse(code);
-  let html = '';
-  let cursor = 0;
+  const ranges: HighlightRange[] = [];
   highlightTree(tree, classHighlighter, (from, to, classes) => {
-    if (from > cursor) html += escapeHtml(code.slice(cursor, from));
-    html += `<span class="${classes}">${escapeHtml(code.slice(from, to))}</span>`;
-    cursor = to;
+    ranges.push({ from, to, classes });
   });
-  if (cursor < code.length) html += escapeHtml(code.slice(cursor));
+
+  let lineStart = 0;
+  return lines.map((line) => {
+    const lineEnd = lineStart + line.length;
+    const html = highlightLine(code, ranges, lineStart, lineEnd);
+    lineStart = lineEnd + 1;
+    return html;
+  });
+};
+
+const highlightLine = (
+  code: string,
+  ranges: HighlightRange[],
+  lineStart: number,
+  lineEnd: number,
+): string => {
+  let html = '';
+  let cursor = lineStart;
+  for (const range of ranges) {
+    if (range.to <= lineStart || range.from >= lineEnd) continue;
+    const from = Math.max(range.from, lineStart);
+    const to = Math.min(range.to, lineEnd);
+    if (from > cursor) html += escapeHtml(code.slice(cursor, from));
+    html += `<span class="${range.classes}">${escapeHtml(code.slice(from, to))}</span>`;
+    cursor = to;
+  }
+  if (cursor < lineEnd) html += escapeHtml(code.slice(cursor, lineEnd));
   return html;
 };
 
-const highlightedHtml = computed(() => highlightToHtml(props.code, props.language));
+const highlightedLines = computed(() => highlightToLines(props.code, props.language));
+const lineDigitCount = computed(() => {
+  const lineCount = props.code.split('\n').length;
+  return String(lineCount).length;
+});
 
 // 只读用 EditorState.readOnly 控制行为，EditorView.editable 控制能否获得焦点/弹出键盘
 const readOnlyExtensionOf = (readOnly: boolean): Extension[] => [
@@ -406,14 +449,15 @@ onBeforeUnmount(() => {
 
 .code-static-pre {
   margin: 0;
-  padding: 8px 10px;
+  padding: 4px 0;
   height: 100%;
   box-sizing: border-box;
-  overflow: hidden;
+  overflow: auto;
   white-space: pre;
   font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Consolas', 'Courier New', monospace;
   font-size: 14px;
   line-height: 1.5;
+  tab-size: 2;
   --tok-comment: #8a8f98;
   --tok-keyword: #a626a4;
   --tok-atom: #0184bc;
@@ -439,6 +483,30 @@ onBeforeUnmount(() => {
   --tok-function: #61afef;
   --tok-operator: #56b6c2;
   --tok-punctuation: #abb2bf;
+}
+
+.code-static-code {
+  counter-reset: code-line;
+}
+
+.code-static-line {
+  display: block;
+  position: relative;
+  min-height: 1.5em;
+  padding: 0 4px 0 calc(var(--line-digits) * 1ch + 18px);
+  counter-increment: code-line;
+}
+
+.code-static-line::before {
+  content: counter(code-line);
+  position: absolute;
+  left: 0;
+  width: calc(var(--line-digits) * 1ch + 12px);
+  box-sizing: border-box;
+  padding-right: 8px;
+  color: #858899;
+  text-align: right;
+  user-select: none;
 }
 
 .code-static-pre :deep(.tok-comment) {

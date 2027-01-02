@@ -5947,7 +5947,9 @@ defineExpose({
 }
 
 .canvas :deep(.cm-editor),
-.canvas :deep(.cm-editor *) {
+.canvas :deep(.cm-editor *),
+.canvas :deep(.code-static-pre),
+.canvas :deep(.code-static-pre *) {
   font-family:
     'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Consolas', 'Courier New', monospace !important;
 }
